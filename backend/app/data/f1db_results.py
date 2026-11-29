@@ -43,6 +43,27 @@ def race_schedule(year: int) -> list[dict]:
     return [{"round": int(r["round"]), "name": r["name"], "location": r["location"]} for r in rows]
 
 
+def grand_prix_names(year: int, round_number: int) -> tuple[str, ...]:
+    """The names a round's Grand Prix goes by: f1db's full name, then its place's.
+
+    ``("Qatar Grand Prix", "Lusail Grand Prix")``; the FIA's "Mexico City Grand
+    Prix" is f1db's "Mexican Grand Prix", found by the second. Empty for a round
+    not on the calendar.
+    """
+    with connect() as conn:
+        row = conn.execute(
+            """
+            SELECT gp.full_name AS full_name, c.place_name AS place
+            FROM race r
+            JOIN grand_prix gp ON gp.id = r.grand_prix_id
+            JOIN circuit c ON c.id = r.circuit_id
+            WHERE r.year = ? AND r.round = ?
+            """,
+            (year, round_number),
+        ).fetchone()
+    return (row["full_name"], f"{row['place']} Grand Prix") if row else ()
+
+
 # The two orderings this module queries by, as complete literal statements.
 #
 # A column name cannot be a bound parameter, so selecting the ordering at all

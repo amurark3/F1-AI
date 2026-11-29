@@ -16,10 +16,11 @@ from tests.fia_documents_support import MEXICO_2026, held
 pytestmark = pytest.mark.unit
 
 MEXICO = "Mexico City Grand Prix"
-SCHEDULE = [
-    {"round": 19, "name": "Mexico City Grand Prix", "location": "rodriguez"},
-    {"round": 21, "name": "Las Vegas Grand Prix", "location": "vegas"},
-]
+# As f1db names them: full name, then the circuit's place + "Grand Prix".
+SCHEDULE = {
+    19: ("Mexican Grand Prix", "Mexico City Grand Prix"),
+    21: ("Las Vegas Grand Prix", "Las Vegas Grand Prix"),
+}
 
 
 class Clock:
@@ -42,7 +43,7 @@ def mexico_held(tmp_path, monkeypatch, clock) -> FileFiaStore:
     files = FileFiaStore(tmp_path / "fia")
     files.save(2026, [held(title) for title in MEXICO_2026])
     monkeypatch.setattr(store, "STORE", files)
-    monkeypatch.setattr(feed, "race_schedule", lambda year: SCHEDULE)
+    monkeypatch.setattr(feed, "grand_prix_names", lambda year, number: SCHEDULE.get(number, ()))
     return files
 
 
@@ -115,9 +116,19 @@ def test_a_round_with_no_documents_or_not_on_the_calendar_has_an_empty_feed(roun
 
 
 def test_the_event_name_matches_the_calendar_whatever_its_accents_and_spacing(monkeypatch):
-    monkeypatch.setattr(
-        feed, "race_schedule", lambda year: [{"round": 19, "name": "Mexico  City Grand Prix", "location": "x"}]
-    )
+    monkeypatch.setattr(feed, "grand_prix_names", lambda year, number: ("Mexico  City Grand Prix",))
+
+    assert fia_event(2026, 19) == MEXICO
+
+
+def test_the_event_is_found_by_the_place_when_f1db_names_the_grand_prix_otherwise():
+    """f1db's "Mexican Grand Prix" is the FIA's "Mexico City Grand Prix"."""
+    assert fia_event(2026, 19) == MEXICO
+
+
+def test_the_event_is_found_by_the_full_name_f1db_gives(monkeypatch):
+    """f1db's short name ("Qatar") never matched the FIA's "Qatar Grand Prix"."""
+    monkeypatch.setattr(feed, "grand_prix_names", lambda year, number: ("Mexico City Grand Prix", "Lusail Grand Prix"))
 
     assert fia_event(2026, 19) == MEXICO
 

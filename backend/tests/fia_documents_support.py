@@ -56,5 +56,7 @@ def hold(
     files = FileFiaStore(root)
     files.save(2026, list(documents) if documents is not None else [held(title) for title in MEXICO_2026])
     monkeypatch.setattr(store, "STORE", files)
-    monkeypatch.setattr(feed, "race_schedule", lambda year: [{"round": round_number, "name": MEXICO_EVENT}])
+    monkeypatch.setattr(
+        feed, "grand_prix_names", lambda year, number: (MEXICO_EVENT,) if number == round_number else ()
+    )
     return files

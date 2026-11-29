@@ -22,7 +22,7 @@ import re
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
-from app.data.f1db_results import race_schedule
+from app.data.f1db_results import grand_prix_names
 from app.data.fia_documents import store
 from app.data.fia_documents.kinds import (
     KIND_CLASSIFICATION,
@@ -115,11 +115,10 @@ def document_event(document: SourceDocument) -> dict:
 
 def fia_event(year: int, round_number: int) -> str | None:
     """The FIA's name for a round's event, as the store holds it; ``None`` before its first document."""
-    name = next((race["name"] for race in race_schedule(year) if race["round"] == round_number), None)
-    if name is None:
+    wanted = {compact(name) for name in grand_prix_names(year, round_number)}
+    if not wanted:
         return None
-    wanted = compact(name)
-    return next((event for event in sorted(store.events(year)) if compact(event) == wanted), None)
+    return next((event for event in sorted(store.events(year)) if compact(event) in wanted), None)
 
 
 def _with_withdrawals(documents: tuple[SourceDocument, ...]) -> tuple[dict, ...]:

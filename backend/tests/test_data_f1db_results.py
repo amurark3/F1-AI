@@ -18,6 +18,7 @@ import pytest
 from app.data import f1db_results
 from app.data.f1db_results import (
     driver_teams,
+    grand_prix_names,
     qualifying_positions,
     race_results,
     race_retirements,
@@ -51,6 +52,17 @@ def test_race_schedule_is_empty_for_a_season_not_in_the_dataset(fake_f1db):
 @pytest.mark.integration
 def test_race_schedule_is_empty_when_the_dataset_has_no_races(empty_f1db):
     assert race_schedule(2026) == []
+
+
+@pytest.mark.integration
+def test_grand_prix_names_are_the_full_name_then_the_place_named_grand_prix(fake_f1db):
+    """The FIA names an event either way: "Qatar Grand Prix", "Mexico City Grand Prix"."""
+    assert grand_prix_names(2026, 3) == ("Italian Grand Prix", "Monza Grand Prix")
+
+
+@pytest.mark.integration
+def test_grand_prix_names_are_empty_for_a_round_not_on_the_calendar(fake_f1db):
+    assert grand_prix_names(2026, 30) == ()
 
 
 # ---------------------------------------------------------------------------

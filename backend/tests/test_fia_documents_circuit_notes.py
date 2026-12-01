@@ -100,6 +100,17 @@ def test_qatar_gives_the_tyres_and_the_layout_each_with_the_document_they_came_f
     }
 
 
+def test_qatar_cites_the_v2_preview_that_supersedes_doc_2(held):
+    held(
+        doc(2, PIRELLI_TITLE, fixture_text("qatar_doc2_pirelli_preview.txt")),
+        doc(13, PIRELLI_TITLE + " V2", fixture_text("qatar_doc13_pirelli_preview_v2.txt")),
+    )
+
+    tyres = build_circuit_notes(2026, 19)["tyres"]
+
+    assert (tyres["hard"], tyres["medium"], tyres["soft"], tyres["source"]["number"]) == ("C1", "C2", "C3", 13)
+
+
 def test_monaco_has_no_zones_but_has_overtake_points(held):
     held(doc(7, MAP_TITLE, fixture_text("monaco_doc7_circuit_map.txt")))
 

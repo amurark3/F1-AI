@@ -104,8 +104,8 @@ EXPECTED = {
             zone("A3", a("170m after T7", 7, 170), a("230m after T7", 7, 230)),
             zone("A4", a("130m after T10", 10, 130), a("180m after T10", 10, 180)),
         ],
-        "detection": a("Entry T11", None, None),
-        "activation": a("T11", None, None),
+        "detection": a("Entry T11", 11, 0),
+        "activation": a("T11", 11, 0),
     },
     "australian_doc5_circuit_map.txt": {
         "lap_km": 5.278,
@@ -120,7 +120,7 @@ EXPECTED = {
             zone("A5", a("60m after T10", 10, 60), NA),
         ],
         "detection": a("15m after T13", 13, 15),
-        "activation": a("Entry T14", None, None),
+        "activation": a("Entry T14", 14, 0),
     },
 }
 
@@ -128,6 +128,16 @@ EXPECTED = {
 @pytest.mark.parametrize("name", sorted(EXPECTED))
 def test_every_fixture_reads_to_the_values_printed_in_it(name):
     assert as_dict(name) == EXPECTED[name]
+
+
+@pytest.mark.parametrize(
+    ("text", "corner", "offset"),
+    [("Entry T11", 11, 0), ("T7", 7, 0), ("Exit T16", 16, 0), ("10m after Pit Exit", None, None)],
+)
+def test_entry_and_bare_corner_anchors_sit_on_the_corner_but_pit_exit_names_none(text, corner, offset):
+    zone = parse_circuit_map(read("qatar_doc7_circuit_map.txt").replace("Exit T16\n", text + "\n")).overtake.detection
+
+    assert (zone.text, zone.corner, zone.offset_m) == (text, corner, offset)
 
 
 def test_the_notes_are_immutable_anchors():

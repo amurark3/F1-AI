@@ -122,6 +122,88 @@ EXPECTED = {
         "detection": a("15m after T13", 13, 15),
         "activation": a("Entry T14", 14, 0),
     },
+    "chinese_doc7_circuit_map.txt": {
+        "lap_km": 5.451,
+        "sectors_km": [1.430, 1.569, 2.452],
+        "sector_lines": [a("150m before T6", 6, -150), a("145m before T11", 11, -145)],
+        "speed_trap": a("240m before T14", 14, -240),
+        # A5 prints n/a for both grips: it has no opening to draw, so it is not listed.
+        "straight_mode": [
+            zone("A1", a("100m after T16", 16, 100), a("150m after T16", 16, 150)),
+            zone("A2", a("60m after T4", 4, 60), a("100m after T4", 4, 100)),
+            zone("A3", a("100m after T10", 10, 100), a("140m after T10", 10, 140)),
+            zone("A4", a("60m after T13", 13, 60), a("130m after T13", 13, 130)),
+        ],
+        "detection": a("Entry T16", 16, 0),
+        "activation": a("100m after T16", 16, 100),
+    },
+    "japanese_doc6_circuit_map.txt": {
+        "lap_km": 5.807,
+        "sectors_km": [2.184, 2.526, 1.097],
+        "sector_lines": [a("110m before T8", 8, -110), a("270m before T15", 15, -270)],
+        "speed_trap": a("70m after T15", 15, 70),
+        "straight_mode": [
+            zone("A1", a("Exit T18", 18, 0), a("100m after T18", 18, 100)),
+            zone("A2", a("Exit T14", 14, 0), a("70m after T14", 14, 70)),
+        ],
+        "detection": a("Exit T17", 17, 0),
+        "activation": a("Apex T18", 18, 0),
+    },
+    "barcelona_catalunya_doc8_circuit_map.txt": {
+        "lap_km": 4.657,
+        "sectors_km": [1.619, 1.765, 1.273],
+        "sector_lines": [a("50m before T4", 4, -50), a("90m before T10", 10, -90)],
+        "speed_trap": a("220m before T1", 1, -220),
+        "straight_mode": [
+            zone("A1", a("45m after T14", 14, 45), a("85m after T14", 14, 85)),
+            zone("A2", a("40m before T3 exit", 3, -40), a("T3 exit", 3, 0)),
+            zone("A3", a("90m after T5", 5, 90), a("90m after T5", 5, 90)),
+            zone("A4", a("40m after T9", 9, 40), a("90m after T9", 9, 90)),
+        ],
+        "detection": a("Apex T13", 13, 0),
+        "activation": a("Entry T14", 14, 0),
+    },
+    "british_doc6_circuit_map.txt": {
+        "lap_km": 5.891,
+        "sectors_km": [1.823, 2.464, 1.604],
+        "sector_lines": [a("110m before T6", 6, -110), a("50m after T14", 14, 50)],
+        "speed_trap": a("140m before T15", 15, -140),
+        "straight_mode": [
+            zone("A1", a("65m after T18", 18, 65), a("115m after T18", 18, 115)),
+            zone("A2", a("55m after T5", 5, 55), a("115m after T5", 5, 115)),
+            zone("A3", a("155m after T7", 7, 155), NA),
+            zone("A4", a("65m after T14", 14, 65), a("125m after T14", 14, 125)),
+        ],
+        "detection": a("Exit of T17", 17, 0),
+        "activation": a("95m after T17", 17, 95),
+    },
+    "bahrain_doc7_circuit_map.txt": {
+        "lap_km": 5.543,
+        "sectors_km": [1.435, 1.839, 2.269],
+        "sector_lines": [a("145m before T4", 4, -145), a("Entry T10", 10, 0)],
+        "speed_trap": a("205m before T15", 15, -205),
+        "straight_mode": [
+            zone("A1", a("65m after T15", 15, 65), a("85m after T15", 15, 85)),
+            zone("A2", a("10m after T3", 3, 10), a("50m after T3", 3, 50)),
+            zone("A3", a("65m after T8", 8, 65), a("95m after T8", 8, 95)),
+            zone("A4", a("65m after T14", 14, 65), a("80m after T14", 14, 80)),
+        ],
+        "detection": a("45m before T15 Exit", 15, -45),
+        "activation": a("T15 Exit", 15, 0),
+    },
+    "mexico_city_doc7_circuit_map.txt": {
+        "lap_km": 4.304,
+        "sectors_km": [1.914, 1.494, 0.896],
+        "sector_lines": [a("135m before T4", 4, -135), a("240m before T12", 12, -240)],
+        "speed_trap": a("230m before T1", 1, -230),
+        "straight_mode": [
+            zone("A1", a("70m after T17 / Pit Exit", 17, 70), a("150m after T17 / Pit Exit", 17, 150)),
+            zone("A2", a("150m after T3", 3, 150), a("230m after T3", 3, 230)),
+            zone("A3", a("70m after T11", 11, 70), a("150m after T11", 11, 150)),
+        ],
+        "detection": a("Mid-T15", 15, 0),
+        "activation": a("Mid-T17", 17, 0),
+    },
 }
 
 
@@ -138,6 +220,19 @@ def test_entry_and_bare_corner_anchors_sit_on_the_corner_but_pit_exit_names_none
     zone = parse_circuit_map(read("qatar_doc7_circuit_map.txt").replace("Exit T16\n", text + "\n")).overtake.detection
 
     assert (zone.text, zone.corner, zone.offset_m) == (text, corner, offset)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "austrian_doc7_circuit_map.txt",  # the PDF text scatters sector, trap and zone values: which is which is unknowable
+        "hungarian_doc5_circuit_map.txt",  # four zones named, three zones' values and one overtake point printed
+        "sao_paulo_doc7_circuit_map.txt",  # two zones, three values, one of them inline
+    ],
+)
+def test_maps_whose_text_does_not_say_which_value_is_which_are_refused(name):
+    with pytest.raises(DocumentParseError):
+        parse_circuit_map(read(name))
 
 
 def test_the_notes_are_immutable_anchors():

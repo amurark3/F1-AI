@@ -176,4 +176,23 @@ describe("a locked option", () => {
     await user.keyboard("{ArrowRight}");
     expect(onChange).toHaveBeenCalledWith("rookies");
   });
+
+  it("is an unselected, disabled tab when the control is a tab list", () => {
+    render(
+      <Harness
+        semantics="tablist"
+        controls="phase-panel"
+        label="Prediction phase"
+        options={[
+          { value: "drivers", label: "Drivers" },
+          { value: "teams", label: "Teams", locked: "Unlocks after the first race." },
+        ]}
+      />,
+    );
+
+    const teams = screen.getByRole("tab", { name: "Teams" });
+    expect(teams).toHaveAttribute("aria-selected", "false");
+    expect(teams).toHaveAttribute("aria-disabled", "true");
+    expect(teams).toHaveAccessibleDescription("Unlocks after the first race.");
+  });
 });

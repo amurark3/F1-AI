@@ -66,7 +66,7 @@ Files: `app/data/fia_documents/parsers/pirelli.py`, new `app/data/fia_documents/
 Files: `app/globals.css` + `app/ui/tokens.ts` (+ test), new `app/race-control/grand-prix/circuitNotes.ts` (types + pure geometry), new `TyreAllocation.tsx`, new `CircuitZones*.tsx` as needed, `WeekendTabHero.tsx`, `app/ui/CircuitMap.tsx` (extend: optional overlay layer and a dimmed track; never a look-alike map), tests, MSW handlers, one Playwright spec.
 
 1. Tokens (above) in `globals.css` `:root` and `@theme inline`, mirrored in `tokens.ts`; `tokens.test.ts` stays green.
-2. TDD, pure geometry in `circuitNotes.ts`, against `CircuitMapData` (`points`, `corners[{number,x,y}]` in viewBox units):
+2. TDD, pure geometry in `circuitNotes.ts`, against `CircuitMapData` (`points`, `corners[{label,x,y}]` in viewBox units; an anchor's `corner` matches the corner whose `label` is that number):
    - cumulative length along `points` (closed loop) scaled so a lap equals `lap_km × 1000` m;
    - corner distance is the cumulative distance at the point nearest the corner;
    - anchor → distance = corner + `offset_m` (mod lap);

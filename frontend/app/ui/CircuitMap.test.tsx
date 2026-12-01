@@ -116,4 +116,26 @@ describe("CircuitMap", () => {
     expect(html).toContain('aria-label="Interlagos layout"');
     expect(html).not.toContain("animateMotion");
   });
+
+  it("dims the track under an overlay, keeps the corner numbers on top, and drops the lapping marker", () => {
+    vi.mocked(useReducedMotion).mockReturnValue(false);
+    const { container } = render(
+      <CircuitMap
+        map={MAP}
+        name="Interlagos"
+        label="Interlagos: 2 zones"
+        overlay={<circle data-testid="mark" r={1} />}
+      />,
+    );
+
+    expect(screen.getByRole("img", { name: "Interlagos: 2 zones" })).toBeInTheDocument();
+    const paths = [...container.querySelectorAll("path")];
+    expect(paths).toHaveLength(1);
+    expect(paths[0]).toHaveAttribute("stroke", rc.dim);
+    expect(lappingMarkers(container)).toBe(0);
+    const svg = container.querySelector("svg");
+    const order = [...(svg?.children ?? [])].map((node) => node.tagName + (node.getAttribute("data-testid") ?? ""));
+    expect(order.indexOf("path")).toBeLessThan(order.indexOf("circlemark"));
+    expect(order.indexOf("circlemark")).toBeLessThan(order.indexOf("g"));
+  });
 });

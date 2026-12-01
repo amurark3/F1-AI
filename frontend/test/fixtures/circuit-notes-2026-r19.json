@@ -1,0 +1,68 @@
+{
+  "full": {
+    "year": 2026,
+    "round": 19,
+    "tyres": {
+      "hard": "C2",
+      "medium": "C3",
+      "soft": "C4",
+      "q3": null,
+      "mandatory_race": [],
+      "source": {
+        "number": 13,
+        "title": "Doc 13 - Competition Notes - Pirelli Preview V2",
+        "url": "https://example.test/doc13.pdf",
+        "published_at": "2026-10-23T09:00:00Z"
+      }
+    },
+    "tyres_unread": null,
+    "layout": {
+      "lap_km": 4.304,
+      "sectors_km": [1.4, 1.5, 1.404],
+      "sector_lines": [
+        { "text": "10m after T4", "corner": 4, "offset_m": 10 },
+        { "text": "20m before T13", "corner": 13, "offset_m": -20 }
+      ],
+      "speed_trap": null,
+      "straight_mode": [
+        {
+          "zone": "A1",
+          "normal_grip": { "text": "60m after T17", "corner": 17, "offset_m": 60 },
+          "low_grip": { "text": "110m after T17", "corner": 17, "offset_m": 110 }
+        },
+        {
+          "zone": "A2",
+          "normal_grip": { "text": "70m after T3", "corner": 3, "offset_m": 70 },
+          "low_grip": null
+        }
+      ],
+      "overtake": {
+        "detection": { "text": "40m after T16", "corner": 16, "offset_m": 40 },
+        "activation": { "text": "Exit T17", "corner": 17, "offset_m": 0 }
+      },
+      "source": {
+        "number": 7,
+        "title": "Doc 7 - Competition Notes - Circuit Map",
+        "url": "https://example.test/doc7.pdf",
+        "published_at": "2026-10-22T09:00:00Z"
+      }
+    },
+    "layout_unread": null
+  },
+  "unpublished": {
+    "year": 2026,
+    "round": 19,
+    "tyres": null,
+    "tyres_unread": null,
+    "layout": null,
+    "layout_unread": null
+  },
+  "unread": {
+    "year": 2026,
+    "round": 19,
+    "tyres": null,
+    "tyres_unread": "The Pirelli preview names 4 compounds, not 3.",
+    "layout": null,
+    "layout_unread": "The circuit-map note's sector lengths do not add up to the lap."
+  }
+}

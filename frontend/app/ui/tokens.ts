@@ -29,6 +29,10 @@ export const rc = {
    * highlighted bar).
    */
   dim: "#3a4254",
+  /** Timing sectors 1, 2 and 3 on the circuit map; no other meaning. */
+  sector1: "#3fc6dc",
+  sector2: "#e46fc0",
+  sector3: "#ff9a4d",
   /** Primary text. */
   ink: "#f0f2f6",
   /** Secondary text. */
@@ -58,6 +62,8 @@ export const f1 = {
   red: "#e10600",
   /** DRS. */
   drs: "#00ff78",
+  /** 2026 straight-mode zones on the circuit map (DRS's replacement). */
+  straightMode: "#00ff78",
   /** Fastest overall. */
   sectorBest: "#be3aff",
   /** Personal best. */

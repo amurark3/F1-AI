@@ -208,6 +208,7 @@
 import type { ClinchResponse } from "@/app/lib/clinch";
 import type { RaceWinner, StatsResponse } from "@/app/lib/server/champions";
 import type { StrategyContext, WeatherCard } from "@/app/race-control/components/CommandCenterPanels";
+import type { CircuitNotesResponse } from "@/app/race-control/grand-prix/circuitNotes";
 import type { StartingGridResponse } from "@/app/race-control/grand-prix/gridModel";
 import type { DriverPrediction, PredictionsResponse, RaceEvent } from "@/app/race-control/grand-prix/predictionModel";
 import type { RaceResultsResponse } from "@/app/race-control/grand-prix/resultsModel";
@@ -239,6 +240,7 @@ import type { CircuitMapData } from "@/app/ui/outlinePath";
 
 import championStats from "./champions-stats.json";
 import circuitMaps from "./circuit-maps.json";
+import circuitNotes2026 from "./circuit-notes-2026-r19.json";
 import circuitRecords from "./circuit-records.json";
 import circuitRound2026 from "./circuit-round-2026-r19.json";
 import clinch2026 from "./clinch-2026.json";
@@ -452,6 +454,8 @@ export const MEXICO_CITY_2026 = {
   circuit: circuitRound2026 as unknown as RoundCircuit,
   strategy: raceStrategy2026 as unknown as RaceStrategyResponse,
   glance: glance2026,
+  /** `GET /api/race-control/circuit-notes/2026/19`: the FIA notes read, not yet published, and unreadable. */
+  notes: circuitNotes2026 as unknown as Record<"full" | "unpublished" | "unread", CircuitNotesResponse>,
 };
 
 /**

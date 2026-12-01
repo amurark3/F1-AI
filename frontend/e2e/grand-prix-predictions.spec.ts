@@ -27,7 +27,8 @@ test("?tab=predictions&view=review scores the call: DNF rows read DNF and a reas
   const hamilton = page.getByRole("listitem").filter({ hasText: "Hamilton" }).first();
   await expect(hamilton).toContainText("+2");
 
-  await expect(page.getByRole("table")).toHaveCount(0);
+  // The hero's straight-mode zone table is on every tab; no other table is here.
+  await expect(page.getByRole("table").filter({ hasNotText: "Opens · normal grip" })).toHaveCount(0);
   await expect(page.getByText("Predicted vs actual")).toHaveCount(0);
   await expect(page.getByRole("columnheader", { name: "Outcome" })).toHaveCount(0);
 });

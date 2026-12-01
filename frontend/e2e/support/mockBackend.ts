@@ -81,6 +81,10 @@ export async function mockBackend(page: Page, { readiness = READY }: { readiness
   await page.route(`${E2E_API_ORIGIN}/api/race-control/circuit/2026/*`, (route) =>
     fulfillJson(route, MEXICO_CITY_2026.circuit),
   );
+  // The Weekend hero's tyre allocation and zone map: the FIA notes, read.
+  await page.route(`${E2E_API_ORIGIN}/api/race-control/circuit-notes/2026/*`, (route) =>
+    fulfillJson(route, MEXICO_CITY_2026.notes.full),
+  );
   await page.route(`${E2E_API_ORIGIN}/api/race-control/stints/2026/*`, (route) =>
     fulfillJson(route, MEXICO_CITY_2026.strategy),
   );

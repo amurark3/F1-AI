@@ -147,3 +147,52 @@ describe("Segmented", () => {
     expect(screen.getByRole("tab", { name: "Teams" })).toHaveFocus();
   });
 });
+
+describe("a locked option", () => {
+  it("shows a lock, explains itself on hover, can't be chosen and is skipped by the arrow keys", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <Harness
+        onChange={onChange}
+        options={[
+          { value: "drivers", label: "Drivers" },
+          { value: "teams", label: "Teams", locked: "Unlocks after the first race." },
+          { value: "rookies", label: "Rookies" },
+        ]}
+      />,
+    );
+
+    const teams = screen.getByRole("radio", { name: "Teams" });
+    expect(teams).toHaveAttribute("aria-disabled", "true");
+    expect(teams).not.toBeChecked();
+    expect(teams).toHaveAttribute("tabindex", "-1");
+    await user.hover(teams);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Unlocks after the first race.");
+    await user.click(teams);
+    expect(onChange).not.toHaveBeenCalled();
+
+    screen.getByRole("radio", { name: "Drivers" }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(onChange).toHaveBeenCalledWith("rookies");
+  });
+
+  it("is an unselected, disabled tab when the control is a tab list", () => {
+    render(
+      <Harness
+        semantics="tablist"
+        controls="phase-panel"
+        label="Prediction phase"
+        options={[
+          { value: "drivers", label: "Drivers" },
+          { value: "teams", label: "Teams", locked: "Unlocks after the first race." },
+        ]}
+      />,
+    );
+
+    const teams = screen.getByRole("tab", { name: "Teams" });
+    expect(teams).toHaveAttribute("aria-selected", "false");
+    expect(teams).toHaveAttribute("aria-disabled", "true");
+    expect(teams).toHaveAccessibleDescription("Unlocks after the first race.");
+  });
+});

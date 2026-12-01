@@ -5,18 +5,22 @@ import Link from "next/link";
 import { API_BASE } from "@/app/constants/api";
 import { grandPrixHref } from "@/app/lib/entityLinks";
 import { getTeamColor } from "@/app/lib/teamColors";
-import { CIRCUIT_FRAME, CircuitMap } from "@/app/ui/CircuitMap";
+import { CIRCUIT_FRAME } from "@/app/ui/CircuitMap";
 import { Countdown } from "@/app/ui/Countdown";
 import { DriverName } from "@/app/ui/names/DriverName";
 import { TeamName } from "@/app/ui/names/TeamName";
 import { nextUp } from "@/app/ui/nextUp";
-import { Section } from "@/app/ui/section/Section";
+import { Section, SectionSkeleton } from "@/app/ui/section/Section";
 import { useSection, type SectionResult } from "@/app/ui/section/useSection";
 import { DISPLAY, EYEBROW } from "@/app/ui/typography";
 import { useClock } from "@/app/ui/useClock";
 
+import { CircuitFigure } from "./CircuitFigure";
+import { layoutLock, type CircuitNotesResponse } from "./circuitNotes";
+import { CircuitZones } from "./CircuitZones";
 import { STATUS_LABELS } from "./HubHeader";
 import { StateTag, type StateTone } from "./StateTag";
+import { TyreAllocation } from "./TyreAllocation";
 import { raceWinner, type RoundCircuit } from "./weekendTabModel";
 
 import type { RaceEvent } from "./predictionModel";
@@ -79,30 +83,6 @@ function Winner({ year, round }: { year: number; round: number }) {
   );
 }
 
-function MapFigure({ circuit, name }: { circuit: RoundCircuit | undefined; name: string }) {
-  if (!circuit?.map) {
-    return (
-      <div
-        className={`flex h-full items-center justify-center rounded-md border border-dashed border-rc-line text-sm text-rc-ink-3 ${CIRCUIT_FRAME}`}
-      >
-        Circuit map unavailable
-      </div>
-    );
-  }
-  return (
-    <figure
-      className={`flex h-full flex-col rounded-md border border-rc-line bg-rc-hero p-5 sm:p-[22px] ${CIRCUIT_FRAME}`}
-    >
-      <div className="relative flex-1">
-        <CircuitMap map={circuit.map} name={name} />
-      </div>
-      <figcaption className="mt-2 text-right font-mono text-[10px] uppercase tracking-[0.16em] text-rc-ink-3">
-        Layout · {circuit.map.source} {circuit.map.season}
-      </figcaption>
-    </figure>
-  );
-}
-
 const STATUS_TONES: Record<string, StateTone> = { upcoming: "blue", in_progress: "red", live: "red" };
 
 /** "Las Vegas, United States" → city and country; the calendar may carry the city alone. */
@@ -130,38 +110,57 @@ export function WeekendHero({
 }) {
   const { city, country } = placeParts(race.location);
   const name = circuit.data?.record?.name ?? race.circuit?.circuit_name ?? city;
+  const notes = useSection<CircuitNotesResponse>(`${API_BASE}/api/race-control/circuit-notes/${year}/${race.round}`, {
+    config: { revalidateOnFocus: false, dedupingInterval: 120_000 },
+  });
+  const layout = notes.data?.layout ?? null;
   return (
-    <section className="grid gap-8 lg:grid-cols-[5fr_6fr]">
-      <div className="flex flex-col justify-between gap-9">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <p className={EYEBROW}>
-              Round {race.round} / {totalRounds}
-              {country ? ` · ${country}` : ""}
+    <div className="flex flex-col gap-8">
+      <section className="grid gap-8 lg:grid-cols-[5fr_6fr]">
+        <div className="flex flex-col justify-between gap-9">
+          <div>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className={EYEBROW}>
+                Round {race.round} / {totalRounds}
+                {country ? ` · ${country}` : ""}
+              </p>
+              <StateTag tone={STATUS_TONES[race.status] ?? "neutral"}>
+                {STATUS_LABELS[race.status] ?? race.status}
+              </StateTag>
+            </div>
+            {/* A no-break space keeps "Grand Prix" on one line when the name wraps. */}
+            <h1 className={`${DISPLAY} mt-3.5 text-[clamp(48px,5.6vw,84px)] text-rc-ink`}>
+              {race.name.replace(" Prix", "\u00a0Prix")}
+            </h1>
+            <div
+              aria-hidden="true"
+              className="my-[22px] h-[3px] w-24 origin-left bg-f1-red motion-safe:animate-fill-x"
+            />
+            <p className="text-[15px] text-rc-ink-2">
+              {name}
+              {name === city ? "" : ` · ${city}`}
             </p>
-            <StateTag tone={STATUS_TONES[race.status] ?? "neutral"}>
-              {STATUS_LABELS[race.status] ?? race.status}
-            </StateTag>
           </div>
-          {/* A no-break space keeps "Grand Prix" on one line when the name wraps. */}
-          <h1 className={`${DISPLAY} mt-3.5 text-[clamp(48px,5.6vw,84px)] text-rc-ink`}>
-            {race.name.replace(" Prix", "\u00a0Prix")}
-          </h1>
-          <div aria-hidden="true" className="my-[22px] h-[3px] w-24 origin-left bg-f1-red motion-safe:animate-fill-x" />
-          <p className="text-[15px] text-rc-ink-2">
-            {name}
-            {name === city ? "" : ` · ${city}`}
-          </p>
+          <Section state={notes} label="Pirelli allocation" skeletonClassName="h-[132px]">
+            {notes.data && <TyreAllocation notes={notes.data} />}
+          </Section>
+          {race.status === "completed" ? (
+            <Winner year={year} round={race.round} />
+          ) : (
+            <NextSession sessions={race.sessions ?? {}} />
+          )}
         </div>
-        {race.status === "completed" ? (
-          <Winner year={year} round={race.round} />
-        ) : (
-          <NextSession sessions={race.sessions ?? {}} />
-        )}
-      </div>
-      <Section state={circuit} label="Circuit map" skeletonClassName={`h-full ${CIRCUIT_FRAME}`} className="h-full">
-        <MapFigure circuit={circuit.data} name={name} />
-      </Section>
-    </section>
+        <Section state={circuit} label="Circuit map" skeletonClassName={`h-full ${CIRCUIT_FRAME}`} className="h-full">
+          <CircuitFigure
+            circuit={circuit.data}
+            name={name}
+            layout={layout}
+            lock={layoutLock(notes.status, notes.data)}
+          />
+        </Section>
+      </section>
+      {notes.status === "pending" && <SectionSkeleton className="h-40" />}
+      {layout && <CircuitZones layout={layout} />}
+    </div>
   );
 }

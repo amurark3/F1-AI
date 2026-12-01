@@ -1,12 +1,17 @@
 "use client";
 
+import { LockKeyhole } from "lucide-react";
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
+
+import { Tooltip } from "./Tooltip";
 
 export interface SegmentedOption<V extends string> {
   value: V;
   label: ReactNode;
   /** Shown but not choosable yet, such as "After qualifying" before qualifying has run. */
   disabled?: boolean;
+  /** Shown with a lock and not choosable; the text, shown as a tooltip, says what unlocks it. */
+  locked?: string;
 }
 
 export interface SegmentedProps<V extends string> {
@@ -42,6 +47,31 @@ const TAB_MOVES: Partial<Record<string, Move>> = {
 /** A radio group also answers the vertical arrows (WAI-ARIA radio group pattern). */
 const RADIO_MOVES: Partial<Record<string, Move>> = { ...TAB_MOVES, ArrowUp: previous, ArrowDown: next };
 
+const OPTION_CLASS =
+  "inline-flex min-h-6 items-center rounded px-3 py-1.5 font-mono text-[11px] font-semibold uppercase leading-none tracking-[0.14em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rc-red-text";
+
+/** A locked option: never chosen, out of the tab order, its tooltip saying what unlocks it. */
+function LockedOption({ label, reason, role }: { label: ReactNode; reason: string; role: "radio" | "tab" }) {
+  const state = role === "tab" ? { "aria-selected": false } : { "aria-checked": false };
+  return (
+    <Tooltip
+      role={role}
+      {...state}
+      aria-disabled="true"
+      tabIndex={-1}
+      label={
+        <span className="inline-flex items-center gap-1.5">
+          {label}
+          <LockKeyhole aria-hidden="true" className="size-3 shrink-0" />
+        </span>
+      }
+      className={`${OPTION_CLASS} text-rc-ink-3 cursor-not-allowed!`}
+    >
+      {reason}
+    </Tooltip>
+  );
+}
+
 /**
  * A segmented control (the mockups' `.seg`): two to four options, one chosen.
  *
@@ -60,7 +90,7 @@ export function Segmented<V extends string>({
 }: SegmentedProps<V>) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const tabs = semantics === "tablist";
-  const enabled = options.filter((option) => !option.disabled);
+  const enabled = options.filter((option) => !option.disabled && !option.locked);
   // The tab stop: the chosen option, or the first enabled one when the choice is not available.
   const tabStop = enabled.some((option) => option.value === value) ? value : enabled.at(0)?.value;
 
@@ -90,6 +120,16 @@ export function Segmented<V extends string>({
       className={`inline-flex max-w-full flex-wrap rounded-md border border-rc-line bg-background p-0.5 ${className}`}
     >
       {options.map((option, index) => {
+        if (option.locked) {
+          return (
+            <LockedOption
+              key={option.value}
+              label={option.label}
+              reason={option.locked}
+              role={tabs ? "tab" : "radio"}
+            />
+          );
+        }
         const chosen = option.value === value;
         const state = tabs
           ? { role: "tab", "aria-selected": chosen, "aria-controls": controls }
@@ -106,7 +146,7 @@ export function Segmented<V extends string>({
             disabled={option.disabled}
             onClick={() => choose(option.value)}
             onKeyDown={(event) => onKeyDown(event, option.value)}
-            className={`inline-flex min-h-6 items-center rounded px-3 py-1.5 font-mono text-[11px] font-semibold uppercase leading-none tracking-[0.14em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rc-red-text disabled:cursor-not-allowed disabled:opacity-40 ${
+            className={`${OPTION_CLASS} disabled:cursor-not-allowed disabled:opacity-40 ${
               chosen ? "bg-rc-raised text-rc-ink" : "text-rc-ink-3 enabled:hover:text-rc-ink-2"
             }`}
           >

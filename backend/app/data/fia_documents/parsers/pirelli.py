@@ -25,9 +25,9 @@ import re
 
 from app.data.fia_documents.text import DocumentParseError, clean
 
-_COMPOUNDS = re.compile(r"^Compound\s*\n(?P<lines>(?:C[1-5]\s*\n)+)", re.MULTILINE)
-_Q3 = re.compile(r"^Q3 tyre\s*\n(?P<compound>C[1-5])\s*$", re.MULTILINE)
-_MANDATORY = re.compile(r"^Mandatory race tyres\s*\n(?P<lines>(?:C[1-5]\s*(?:\n|\Z))+)", re.MULTILINE)
+_COMPOUNDS = re.compile(r"^(?P<above>(?:C[1-6]\s*\n)*)Compound\s*\n(?P<lines>(?:C[1-6]\s*\n)+)", re.MULTILINE)
+_Q3 = re.compile(r"^Q3 tyre\s*\n(?P<compound>C[1-6])\s*$", re.MULTILINE)
+_MANDATORY = re.compile(r"^Mandatory race tyres\s*\n(?P<lines>(?:C[1-6]\s*(?:\n|\Z))+)", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -45,8 +45,10 @@ def parse_pirelli_preview(text: str) -> TyreNomination:
     """Read the nominated compounds. Raises :class:`DocumentParseError` unless there are exactly three."""
     text = clean(text)
     block = _COMPOUNDS.search(text)
-    found = sorted(set(block["lines"].split())) if block else []
-    if len(found) != 3 or len(block["lines"].split()) != 3:
+    # A wrapped column can leave one nominated compound directly above the heading.
+    listed = (block["above"] + block["lines"]).split() if block else []
+    found = sorted(set(listed))
+    if len(found) != 3 or len(listed) != 3:
         raise DocumentParseError(f"expected three distinct compounds, found {found}")
     q3 = _Q3.search(text)
     mandatory = _MANDATORY.search(text)

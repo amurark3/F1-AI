@@ -71,7 +71,7 @@ The FIA's **Final Race Classification** (document 86, published 01 Nov 19:50 loc
 | Lap deletions  | `Infringement - Qualifying Deleted Lap Times (- Double Yellow)`                                                                                   | Correct "fastest lap" picks; already a known OpenF1 trap                                                                    |
 | Entry list     | `Entry List`, `Revised Entry List`, `Decision - Driver Change TGR Haas F1 Team`                                                                   | Substitutes, such as Hirakawa in the Haas at Mexico                                                                         |
 | Power units    | `New PU Elements…`, `PU Elements used per Driver up to now`, `Infringement - Car 77 - PU elements`                                                | Already ingested by the Power Unit tracker                                                                                  |
-| Context        | `Timetable`, `Race Director's Competition Notes`, `Pirelli Preview`, `Circuit Map, Pit Lane Drawing`                                              | Session times, track limits, tyre compounds (C1–C5)                                                                         |
+| Context        | `Timetable`, `Race Director's Competition Notes`, `Pirelli Preview`, `Circuit Map, Pit Lane Drawing`                                              | Session times, track limits, tyre compounds (C1–C6); the circuit map note gives sector lengths, straight-mode zones and overtake points, each as printed (distance from a corner)                                                                       |
 
 ## Source of truth, per fact
 

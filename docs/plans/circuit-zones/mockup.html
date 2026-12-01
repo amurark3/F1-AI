@@ -1,0 +1,184 @@
+<title>Circuit Zones Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: the shipped Grand Prix hub hero (5fr text | 6fr map) with the tyre strip in the text column and the zone table under the map. Dark only, like the app. */
+:root {
+  color-scheme: dark;
+  --background:#07090d; --surface:#0d111b; --rc-hero:#0b0f18; --rc-raised:#121826;
+  --rc-line:#1e2633; --rc-line-soft:#161d28; --rc-dim:#3a4254;
+  --rc-ink:#f0f2f6; --rc-ink-2:#aeb6c6; --rc-ink-3:#7f8797;
+  --f1-red:#e10600; --rc-red-text:#ff4655;
+  --f1-tyre-soft:#e8002d; --f1-tyre-medium:#f5c542; --f1-tyre-hard:#e7e9ee;
+  /* proposed new tokens */
+  --f1-straight-mode:#00ff78;
+  --rc-sector-1:#3fc6dc; --rc-sector-2:#e46fc0; --rc-sector-3:#ff9a4d;
+  --font-display:"Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-sans:"Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:"Geist Mono", ui-monospace, Menlo, monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--background);color:var(--rc-ink);font-family:var(--font-sans);margin:0}
+.wrap{max-width:1280px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.note{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--rc-ink-3);border:1px dashed var(--rc-line);border-radius:6px;padding:10px 14px;margin-bottom:28px;line-height:1.6}
+.note b{color:var(--rc-ink-2);font-weight:600}
+.eyebrow{font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--rc-ink-3);margin:0}
+.hero{display:grid;gap:32px;grid-template-columns:5fr 6fr;align-items:start}
+@media (max-width:1000px){.hero{grid-template-columns:1fr}}
+.left{display:flex;flex-direction:column;gap:36px;min-width:0}
+.tag{display:inline-block;font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--rc-ink-2);border:1px solid var(--rc-line);border-radius:4px;padding:3px 8px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+h1{font-family:var(--font-display);font-weight:800;text-transform:uppercase;line-height:.9;font-size:clamp(48px,5.6vw,84px);margin:14px 0 0;text-wrap:balance}
+.rule{height:3px;width:96px;background:var(--f1-red);margin:22px 0}
+.place{font-size:15px;color:var(--rc-ink-2);margin:0}
+/* tyre strip */
+.tyres{display:flex;flex-direction:column;gap:14px}
+.scale{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.cell{height:56px;border-radius:4px;border:1px solid var(--rc-line);background:var(--surface);display:flex;flex-direction:column;justify-content:space-between;padding:7px 8px;font-family:var(--font-mono)}
+.cell .c{font-size:12px;font-weight:600;color:var(--rc-ink-3)}
+.cell .r{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--rc-ink-3)}
+.cell.on{border-color:transparent;background:var(--rc-raised);position:relative}
+.cell.on::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:4px 4px 0 0;background:var(--tc)}
+.cell.on .c{color:var(--rc-ink);font-size:14px}
+.cell.on .r{color:var(--rc-ink)}
+.ends{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--rc-ink-3)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--rc-line);border-radius:999px;padding:5px 12px 5px 5px;font-family:var(--font-mono);font-size:13px;color:var(--rc-ink);font-variant-numeric:tabular-nums}
+.tyre{width:24px;height:24px;border-radius:50%;border:3px solid var(--tc);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--rc-ink);background:#111}
+.chip small{color:var(--rc-ink-3);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.src{font-family:var(--font-mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--rc-ink-3);margin:0}
+.placeholder{border:1px dashed var(--rc-line);border-radius:6px;padding:18px;color:var(--rc-ink-3);font-size:13px}
+/* map */
+figure{margin:0;border:1px solid var(--rc-line);border-radius:6px;background:var(--rc-hero);padding:18px 22px 14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.fighead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.seg{display:inline-flex;border:1px solid var(--rc-line);border-radius:6px;padding:3px;background:var(--surface)}
+.seg button{all:unset;cursor:pointer;font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--rc-ink-3);padding:6px 12px;border-radius:4px}
+.seg button[aria-pressed="true"]{background:var(--rc-raised);color:var(--rc-ink)}
+.seg button:focus-visible{outline:2px solid var(--rc-red-text);outline-offset:2px}
+.map{position:relative;width:100%;aspect-ratio:14671/11106;max-width:100%}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.base{fill:none;stroke:var(--rc-dim);stroke-width:120;stroke-linejoin:round}
+.zone{fill:none;stroke:var(--f1-straight-mode);stroke-width:210;stroke-linecap:round;stroke-linejoin:round}
+.lead{stroke:var(--rc-ink-3);stroke-width:30}
+.pill{fill:var(--rc-raised);stroke:var(--f1-straight-mode);stroke-width:36}
+.pilltx{font-family:var(--font-mono);font-weight:600;font-size:300px;fill:var(--rc-ink);text-anchor:middle;dominant-baseline:middle}
+.otd{fill:var(--rc-hero);stroke:var(--rc-ink);stroke-width:60}
+.ota{fill:var(--rc-ink)}
+.otlab{font-family:var(--font-mono);font-weight:600;font-size:290px;fill:var(--rc-ink);text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:var(--rc-hero);stroke-width:90}
+.cn text{font-family:var(--font-mono);font-size:270px;fill:var(--rc-ink-3);text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:var(--rc-hero);stroke-width:80}
+.sec{fill:none;stroke-width:190;stroke-linejoin:round}
+.s1{stroke:var(--rc-sector-1)} .s2{stroke:var(--rc-sector-2)} .s3{stroke:var(--rc-sector-3)}
+.tick{fill:var(--rc-hero);stroke:var(--rc-ink);stroke-width:55}
+.slab{font-family:var(--font-mono);font-weight:600;font-size:280px;fill:var(--rc-ink-2);text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:var(--rc-hero);stroke-width:90}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-family:var(--font-mono);font-size:11px;color:var(--rc-ink-2);letter-spacing:.06em}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:22px;height:6px;border-radius:3px;background:var(--c)}
+.dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--rc-ink);background:var(--rc-hero)}
+.dia{width:9px;height:9px;background:var(--rc-ink);transform:rotate(45deg);margin:0 2px}
+.legend b{color:var(--rc-ink);font-weight:600;font-variant-numeric:tabular-nums}
+/* zone table */
+.below{margin-top:28px;display:grid;grid-template-columns:5fr 6fr;gap:32px}
+@media (max-width:1000px){.below{grid-template-columns:1fr}}
+.tablewrap{overflow-x:auto;min-width:0}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--rc-ink-3);text-align:left;padding:0 12px 10px 0;border-bottom:1px solid var(--rc-line)}
+td{padding:10px 12px 10px 0;border-bottom:1px solid var(--rc-line-soft);color:var(--rc-ink-2);vertical-align:top}
+td:first-child{font-family:var(--font-mono);font-weight:600;color:var(--rc-ink);white-space:nowrap}
+.zk{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--f1-straight-mode);margin-right:8px}
+.na{color:var(--rc-ink-3)}
+.why{font-size:13px;line-height:1.6;color:var(--rc-ink-2);margin:0;max-width:60ch}
+.why strong{color:var(--rc-ink);font-weight:600}
+[hidden]{display:none!important}
+</style>
+
+<div class="wrap">
+  <p class="note"><b>Mockup</b> · Grand Prix hub, Weekend tab hero · Qatar 2026 geometry from MultiViewer · zones, sectors and compounds from FIA docs 7 and 13 · existing parts shown dashed</p>
+
+  <section class="hero">
+    <div class="left">
+      <div>
+        <div class="row"><p class="eyebrow">Round 23 / 24 · Qatar</p><span class="tag">Completed</span></div>
+        <h1>Qatar Grand&nbsp;Prix</h1>
+        <div class="rule"></div>
+        <p class="place">Lusail International Circuit · Lusail</p>
+      </div>
+
+      <div class="tyres" aria-labelledby="tyre-h">
+        <p class="eyebrow" id="tyre-h">Pirelli allocation</p>
+        <div>
+          <div class="scale" role="img" aria-label="Pirelli range C1 to C6; this weekend runs C1 hard, C2 medium, C3 soft">
+            <div class="cell on" style="--tc:var(--f1-tyre-hard)"><span class="c">C1</span><span class="r">Hard</span></div>
+            <div class="cell on" style="--tc:var(--f1-tyre-medium)"><span class="c">C2</span><span class="r">Medium</span></div>
+            <div class="cell on" style="--tc:var(--f1-tyre-soft)"><span class="c">C3</span><span class="r">Soft</span></div>
+            <div class="cell"><span class="c">C4</span></div>
+            <div class="cell"><span class="c">C5</span></div>
+            <div class="cell"><span class="c">C6</span></div>
+          </div>
+          <div class="ends" style="margin-top:6px"><span>← Hardest</span><span>Softest →</span></div>
+        </div>
+        <p class="src">FIA doc 13 · Pirelli Preview V2</p>
+      </div>
+
+      <div class="placeholder">Winner block and "Final classification →" link stay as they are today.</div>
+    </div>
+
+    <figure>
+      <div class="fighead">
+        <p class="eyebrow" id="map-title">4 straight-mode zones · overtake detection after T16</p>
+        <div class="seg" role="group" aria-label="Map view">
+          <button type="button" id="v-over" aria-pressed="true">Overtaking</button>
+          <button type="button" id="v-sec" aria-pressed="false">Sectors</button>
+        </div>
+      </div>
+      <div class="map" id="m-over"><svg viewBox="0 0 14671 11106" role="img" aria-label="Lusail: four straight-mode zones and the overtake detection point after turn 16"><path class="base" d="M9444 10156L9334 10156L9223 10156L9067 10155L9022 10155L8842 10155L8636 10155L8522 10155L8301 10155L8197 10155L8020 10154L7855 10154L7771 10155L7663 10154L7482 10154L7361 10154L7249 10153L7077 10153L6990 10153L6879 10153L6657 10156L6557 10156L6445 10158L6283 10160L6170 10160L6019 10162L5918 10164L5715 10165L5588 10167L5371 10169L5332 10169L5049 10172L4797 10175L4693 10176L4537 10178L4311 10180L4126 10182L3848 10190L3757 10193L3574 10199L3399 10203L3170 10206L3054 10202L2979 10199L2878 10192L2725 10182L2621 10172L2550 10163L2439 10141L2343 10114L2273 10087L2191 10046L2131 10006L2086 9971L2033 9919L2001 9880L1981 9848L1956 9802L1933 9750L1918 9705L1902 9644L1895 9603L1889 9539L1889 9491L1893 9437L1910 9351L1932 9284L1986 9178L2011 9140L2065 9073L2107 9031L2163 8982L2240 8926L2313 8880L2390 8835L2463 8796L2514 8769L2582 8734L2675 8686L2728 8658L2804 8619L2915 8561L2979 8527L3066 8481L3154 8434L3221 8398L3258 8378L3346 8332L3430 8285L3477 8259L3521 8233L3624 8167L3682 8121L3715 8091L3759 8045L3807 7978L3846 7904L3876 7816L3892 7737L3896 7686L3894 7609L3889 7566L3878 7507L3856 7434L3817 7348L3778 7286L3726 7224L3652 7156L3602 7119L3543 7081L3504 7058L3330 6962L3262 6927L3219 6904L3132 6859L3067 6824L2972 6775L2818 6696L2740 6655L2640 6602L2568 6561L2430 6479L2347 6419L2287 6370L2224 6308L2141 6214L2061 6102L1979 5956L1927 5844L1861 5684L1825 5594L1781 5473L1762 5416L1702 5237L1676 5160L1641 5055L1600 4938L1594 4919L1564 4831L1487 4603L1431 4443L1421 4412L1386 4310L1329 4145L1272 3979L1212 3799L1172 3682L1129 3560L1073 3390L1067 3372L1007 3197L1002 3183L972 3091L928 2947L902 2812L900 2755L910 2661L931 2582L966 2495L1019 2403L1084 2318L1145 2255L1192 2215L1242 2178L1289 2150L1412 2087L1489 2056L1563 2028L1639 2001L1724 1973L1800 1951L1947 1916L2050 1899L2119 1895L2215 1897L2342 1915L2393 1929L2467 1954L2550 1990L2632 2037L2713 2105L2746 2143L2779 2190L2826 2282L2865 2388L2878 2431L2907 2537L2930 2618L2951 2701L2963 2740L2977 2793L3002 2890L3018 2946L3045 3046L3060 3105L3104 3262L3128 3340L3152 3418L3185 3511L3213 3593L3241 3674L3272 3762L3301 3846L3321 3901L3342 3955L3389 4061L3415 4113L3462 4201L3481 4232L3512 4279L3537 4314L3584 4367L3611 4390L3664 4425L3714 4446L3763 4456L3820 4454L3864 4441L3906 4421L3931 4404L3975 4367L4010 4326L4026 4302L4056 4241L4071 4208L4099 4123L4107 4084L4119 4026L4133 3937L4141 3882L4149 3826L4152 3804L4159 3757L4179 3605L4193 3494L4202 3434L4223 3241L4230 3175L4239 3078L4247 2993L4252 2899L4258 2820L4261 2779L4271 2613L4285 2426L4291 2348L4303 2224L4313 2126L4325 1989L4334 1899L4354 1726L4365 1638L4379 1551L4392 1479L4416 1385L4445 1305L4471 1253L4526 1168L4568 1117L4650 1042L4709 1000L4759 973L4812 948L4892 921L4964 906L5021 900L5128 901L5223 918L5322 955L5374 983L5467 1051L5537 1131L5576 1189L5600 1230L5640 1324L5668 1436L5687 1520L5709 1611L5761 1777L5802 1890L5861 2025L5886 2080L5943 2190L5989 2272L6051 2377L6095 2447L6132 2501L6191 2583L6253 2666L6349 2780L6428 2866L6517 2955L6569 3004L6624 3057L6711 3156L6756 3215L6842 3371L6857 3404L6894 3522L6907 3629L6906 3718L6883 3881L6869 3953L6849 4037L6824 4142L6794 4247L6754 4375L6708 4513L6661 4647L6648 4684L6617 4777L6579 4896L6548 4999L6534 5049L6518 5161L6521 5252L6544 5346L6567 5400L6595 5451L6630 5502L6639 5514L6700 5580L6735 5610L6769 5635L6812 5663L6848 5678L6892 5693L6942 5704L6985 5709L7046 5710L7125 5703L7207 5692L7332 5666L7391 5653L7451 5637L7537 5612L7619 5583L7729 5538L7839 5488L7991 5411L8126 5335L8207 5284L8255 5254L8322 5207L8382 5164L8483 5087L8550 5033L8629 4965L8687 4910L8752 4849L8802 4798L8896 4698L8979 4600L9043 4520L9097 4446L9154 4361L9215 4262L9254 4195L9318 4082L9402 3923L9451 3822L9506 3701L9573 3548L9638 3393L9687 3275L9748 3126L9772 3066L9830 2925L9897 2763L9904 2745L9943 2652L9980 2559L10014 2471L10048 2382L10086 2277L10112 2204L10148 2110L10220 1950L10279 1846L10314 1790L10367 1719L10410 1669L10484 1595L10609 1497L10668 1460L10729 1427L10812 1388L10891 1357L10973 1332L11095 1303L11189 1288L11335 1274L11417 1270L11500 1268L11551 1268L11645 1269L11781 1274L11871 1279L11943 1284L11965 1286L12162 1314L12214 1326L12301 1352L12454 1422L12530 1471L12594 1522L12610 1537L12667 1595L12740 1683L12784 1746L12835 1823L12864 1869L12927 1978L13017 2150L13053 2225L13121 2361L13167 2454L13212 2546L13248 2620L13280 2685L13320 2767L13344 2820L13339 2811L13362 2864L13391 2964L13405 3065L13402 3173L13396 3214L13379 3300L13359 3370L13317 3456L13281 3516L13231 3593L13194 3645L13155 3699L13096 3776L13039 3846L12953 3944L12847 4063L12744 4178L12619 4315L12550 4391L12469 4483L12386 4578L12328 4646L12244 4745L12153 4851L12098 4916L12022 5008L11992 5046L11934 5117L11850 5226L11801 5292L11772 5332L11754 5357L11715 5420L11669 5509L11649 5561L11635 5610L11614 5732L11611 5798L11613 5857L11618 5912L11636 6005L11668 6106L11693 6166L11722 6226L11764 6306L11797 6365L11863 6476L11892 6522L11949 6608L11991 6666L12068 6773L12144 6876L12205 6959L12273 7051L12353 7159L12438 7277L12493 7351L12581 7470L12670 7595L12721 7666L12799 7779L12884 7903L12929 7970L12980 8045L13036 8131L13117 8251L13221 8407L13306 8537L13386 8661L13467 8785L13553 8923L13595 8992L13630 9054L13667 9122L13693 9176L13712 9221L13724 9252L13760 9378L13768 9430L13771 9479L13770 9521L13755 9628L13731 9705L13709 9758L13671 9826L13635 9878L13606 9915L13573 9950L13537 9983L13492 10019L13422 10063L13366 10091L13317 10111L13278 10123L13207 10143L13151 10153L13016 10167L12880 10172L12789 10171L12731 10170L12611 10168L12582 10167L12439 10164L12252 10161L12164 10161L12032 10160L11923 10159L11864 10159L11682 10159L11576 10159L11458 10159L11311 10160L11199 10160L11075 10160L10960 10160L10873 10160L10775 10160L10607 10160L10456 10160L10385 10160L10200 10159L10107 10158L9961 10157L9889 10156L9804 10156L9636 10156L9529 10156Z"/><path class="zone" d="M13556 9965L13436 10054L13301 10116L13157 10152L13009 10168L12860 10172L12711 10170L12561 10166L12412 10163L12263 10161L12114 10161L11965 10160L11816 10159L11667 10159L11518 10159L11369 10159L11220 10160L11071 10160L10922 10160L10772 10160L10623 10160L10474 10160L10325 10159L10176 10159L10027 10157L9878 10156L9729 10156L9580 10156L9431 10156L9282 10156L9132 10155L8983 10155L8834 10155L8685 10155L8536 10155L8387 10155L8238 10155L8089 10155L7940 10154L7791 10155L7642 10154L7492 10154L7343 10154L7194 10153L7045 10153L6896 10153L6747 10155L6598 10156L6449 10158L6300 10160L6151 10161L6002 10162L5852 10164L5703 10165L5554 10167L5405 10169L5256 10170L5107 10172L4958 10173L4809 10174L4660 10176L4511 10178L4362 10180L4213 10181L4064 10184L3914 10188L3765 10193L3616 10197L3467 10201L3318 10204L3169 10206L3020 10200L2871 10192L2723 10182L2643 10174"/><path class="zone" d="M1911 5805L1855 5667L1801 5528L1752 5387L1705 5246L1657 5104L1609 4963L1561 4822L1513 4681L1465 4540L1416 4399L1368 4258L1319 4117L1271 3976L1224 3835L1176 3694L1127 3553L1080 3411L1032 3270L1024 3248"/><path class="zone" d="M7356 5661L7501 5622L7641 5574L7778 5515L7913 5450L8044 5381L8173 5305L8298 5224L8418 5136L8536 5044L8648 4946L8757 4844L8860 4736L8958 4625L9052 4508L9137 4386L9216 4260L9291 4131L9361 3999L9429 3867L9492 3732L9552 3595L9611 3458L9668 3320L9725 3183L9781 3045L9838 2907L9895 2769L9951 2631L10006 2492L10039 2405"/><path class="zone" d="M11725 6233L11796 6364L11873 6492L11956 6616L12043 6738L12131 6858L12219 6978L12307 7098L12396 7218L12484 7338L12573 7458L12659 7580L12745 7701L12830 7824L12913 7948L12997 8071L13080 8195L13163 8319L13245 8443L13326 8568L13407 8693L13478 8804"/><circle class="otd" cx="13556" cy="9965" r="190"/><rect class="ota" x="13570" y="9505" width="340" height="340" transform="rotate(45 13740 9675)"/><line class="lead" x1="13556" y1="9965" x2="14176" y2="10405"/><g transform="translate(14176 10405)"><rect class="pill" x="-330" y="-210" width="660" height="420" rx="70"/><text class="pilltx" y="10">A1</text></g><line class="lead" x1="1911" y1="5805" x2="1152" y2="5840"/><g transform="translate(1152 5840)"><rect class="pill" x="-330" y="-210" width="660" height="420" rx="70"/><text class="pilltx" y="10">A2</text></g><line class="lead" x1="7356" y1="5661" x2="7498" y2="6408"/><g transform="translate(7498 6408)"><rect class="pill" x="-330" y="-210" width="660" height="420" rx="70"/><text class="pilltx" y="10">A3</text></g><line class="lead" x1="11725" y1="6233" x2="12476" y2="6349"/><g transform="translate(12476 6349)"><rect class="pill" x="-330" y="-210" width="660" height="420" rx="70"/><text class="pilltx" y="10">A4</text></g><text class="otlab" x="12822" y="9444">OT D · OT A</text><g class="cn"><text x="1470" y="9739">1</text></g><g class="cn"><text x="3448" y="7876">2</text></g><g class="cn"><text x="1710" y="6384">3</text></g><g class="cn"><text x="622" y="2079">4</text></g><g class="cn"><text x="2049" y="1645">5</text></g><g class="cn"><text x="3438" y="4238">6</text></g><g class="cn"><text x="4905" y="431">7</text></g><g class="cn"><text x="5856" y="1895">8</text></g><g class="cn"><text x="6727" y="2864">9</text></g><g class="cn"><text x="6180" y="5602">10</text></g><g class="cn"><text x="9644" y="3968">11</text></g><g class="cn"><text x="10936" y="1092">12</text></g><g class="cn"><text x="12859" y="1095">13</text></g><g class="cn"><text x="13881" y="3027">14</text></g><g class="cn"><text x="12169" y="5562">15</text></g><g class="cn"><text x="14194" y="9907">16</text></g></svg></div>
+      <div class="map" id="m-sec" hidden><svg viewBox="0 0 14671 11106" role="img" aria-label="Lusail split into its three timing sectors"><path class="base" d="M9444 10156L9334 10156L9223 10156L9067 10155L9022 10155L8842 10155L8636 10155L8522 10155L8301 10155L8197 10155L8020 10154L7855 10154L7771 10155L7663 10154L7482 10154L7361 10154L7249 10153L7077 10153L6990 10153L6879 10153L6657 10156L6557 10156L6445 10158L6283 10160L6170 10160L6019 10162L5918 10164L5715 10165L5588 10167L5371 10169L5332 10169L5049 10172L4797 10175L4693 10176L4537 10178L4311 10180L4126 10182L3848 10190L3757 10193L3574 10199L3399 10203L3170 10206L3054 10202L2979 10199L2878 10192L2725 10182L2621 10172L2550 10163L2439 10141L2343 10114L2273 10087L2191 10046L2131 10006L2086 9971L2033 9919L2001 9880L1981 9848L1956 9802L1933 9750L1918 9705L1902 9644L1895 9603L1889 9539L1889 9491L1893 9437L1910 9351L1932 9284L1986 9178L2011 9140L2065 9073L2107 9031L2163 8982L2240 8926L2313 8880L2390 8835L2463 8796L2514 8769L2582 8734L2675 8686L2728 8658L2804 8619L2915 8561L2979 8527L3066 8481L3154 8434L3221 8398L3258 8378L3346 8332L3430 8285L3477 8259L3521 8233L3624 8167L3682 8121L3715 8091L3759 8045L3807 7978L3846 7904L3876 7816L3892 7737L3896 7686L3894 7609L3889 7566L3878 7507L3856 7434L3817 7348L3778 7286L3726 7224L3652 7156L3602 7119L3543 7081L3504 7058L3330 6962L3262 6927L3219 6904L3132 6859L3067 6824L2972 6775L2818 6696L2740 6655L2640 6602L2568 6561L2430 6479L2347 6419L2287 6370L2224 6308L2141 6214L2061 6102L1979 5956L1927 5844L1861 5684L1825 5594L1781 5473L1762 5416L1702 5237L1676 5160L1641 5055L1600 4938L1594 4919L1564 4831L1487 4603L1431 4443L1421 4412L1386 4310L1329 4145L1272 3979L1212 3799L1172 3682L1129 3560L1073 3390L1067 3372L1007 3197L1002 3183L972 3091L928 2947L902 2812L900 2755L910 2661L931 2582L966 2495L1019 2403L1084 2318L1145 2255L1192 2215L1242 2178L1289 2150L1412 2087L1489 2056L1563 2028L1639 2001L1724 1973L1800 1951L1947 1916L2050 1899L2119 1895L2215 1897L2342 1915L2393 1929L2467 1954L2550 1990L2632 2037L2713 2105L2746 2143L2779 2190L2826 2282L2865 2388L2878 2431L2907 2537L2930 2618L2951 2701L2963 2740L2977 2793L3002 2890L3018 2946L3045 3046L3060 3105L3104 3262L3128 3340L3152 3418L3185 3511L3213 3593L3241 3674L3272 3762L3301 3846L3321 3901L3342 3955L3389 4061L3415 4113L3462 4201L3481 4232L3512 4279L3537 4314L3584 4367L3611 4390L3664 4425L3714 4446L3763 4456L3820 4454L3864 4441L3906 4421L3931 4404L3975 4367L4010 4326L4026 4302L4056 4241L4071 4208L4099 4123L4107 4084L4119 4026L4133 3937L4141 3882L4149 3826L4152 3804L4159 3757L4179 3605L4193 3494L4202 3434L4223 3241L4230 3175L4239 3078L4247 2993L4252 2899L4258 2820L4261 2779L4271 2613L4285 2426L4291 2348L4303 2224L4313 2126L4325 1989L4334 1899L4354 1726L4365 1638L4379 1551L4392 1479L4416 1385L4445 1305L4471 1253L4526 1168L4568 1117L4650 1042L4709 1000L4759 973L4812 948L4892 921L4964 906L5021 900L5128 901L5223 918L5322 955L5374 983L5467 1051L5537 1131L5576 1189L5600 1230L5640 1324L5668 1436L5687 1520L5709 1611L5761 1777L5802 1890L5861 2025L5886 2080L5943 2190L5989 2272L6051 2377L6095 2447L6132 2501L6191 2583L6253 2666L6349 2780L6428 2866L6517 2955L6569 3004L6624 3057L6711 3156L6756 3215L6842 3371L6857 3404L6894 3522L6907 3629L6906 3718L6883 3881L6869 3953L6849 4037L6824 4142L6794 4247L6754 4375L6708 4513L6661 4647L6648 4684L6617 4777L6579 4896L6548 4999L6534 5049L6518 5161L6521 5252L6544 5346L6567 5400L6595 5451L6630 5502L6639 5514L6700 5580L6735 5610L6769 5635L6812 5663L6848 5678L6892 5693L6942 5704L6985 5709L7046 5710L7125 5703L7207 5692L7332 5666L7391 5653L7451 5637L7537 5612L7619 5583L7729 5538L7839 5488L7991 5411L8126 5335L8207 5284L8255 5254L8322 5207L8382 5164L8483 5087L8550 5033L8629 4965L8687 4910L8752 4849L8802 4798L8896 4698L8979 4600L9043 4520L9097 4446L9154 4361L9215 4262L9254 4195L9318 4082L9402 3923L9451 3822L9506 3701L9573 3548L9638 3393L9687 3275L9748 3126L9772 3066L9830 2925L9897 2763L9904 2745L9943 2652L9980 2559L10014 2471L10048 2382L10086 2277L10112 2204L10148 2110L10220 1950L10279 1846L10314 1790L10367 1719L10410 1669L10484 1595L10609 1497L10668 1460L10729 1427L10812 1388L10891 1357L10973 1332L11095 1303L11189 1288L11335 1274L11417 1270L11500 1268L11551 1268L11645 1269L11781 1274L11871 1279L11943 1284L11965 1286L12162 1314L12214 1326L12301 1352L12454 1422L12530 1471L12594 1522L12610 1537L12667 1595L12740 1683L12784 1746L12835 1823L12864 1869L12927 1978L13017 2150L13053 2225L13121 2361L13167 2454L13212 2546L13248 2620L13280 2685L13320 2767L13344 2820L13339 2811L13362 2864L13391 2964L13405 3065L13402 3173L13396 3214L13379 3300L13359 3370L13317 3456L13281 3516L13231 3593L13194 3645L13155 3699L13096 3776L13039 3846L12953 3944L12847 4063L12744 4178L12619 4315L12550 4391L12469 4483L12386 4578L12328 4646L12244 4745L12153 4851L12098 4916L12022 5008L11992 5046L11934 5117L11850 5226L11801 5292L11772 5332L11754 5357L11715 5420L11669 5509L11649 5561L11635 5610L11614 5732L11611 5798L11613 5857L11618 5912L11636 6005L11668 6106L11693 6166L11722 6226L11764 6306L11797 6365L11863 6476L11892 6522L11949 6608L11991 6666L12068 6773L12144 6876L12205 6959L12273 7051L12353 7159L12438 7277L12493 7351L12581 7470L12670 7595L12721 7666L12799 7779L12884 7903L12929 7970L12980 8045L13036 8131L13117 8251L13221 8407L13306 8537L13386 8661L13467 8785L13553 8923L13595 8992L13630 9054L13667 9122L13693 9176L13712 9221L13724 9252L13760 9378L13768 9430L13771 9479L13770 9521L13755 9628L13731 9705L13709 9758L13671 9826L13635 9878L13606 9915L13573 9950L13537 9983L13492 10019L13422 10063L13366 10091L13317 10111L13278 10123L13207 10143L13151 10153L13016 10167L12880 10172L12789 10171L12731 10170L12611 10168L12582 10167L12439 10164L12252 10161L12164 10161L12032 10160L11923 10159L11864 10159L11682 10159L11576 10159L11458 10159L11311 10160L11199 10160L11075 10160L10960 10160L10873 10160L10775 10160L10607 10160L10456 10160L10385 10160L10200 10159L10107 10158L9961 10157L9889 10156L9804 10156L9636 10156L9529 10156Z"/><path class="sec s1" d="M8877 10155L8728 10155L8579 10155L8430 10155L8281 10155L8132 10155L7982 10154L7833 10154L7684 10154L7535 10154L7386 10154L7237 10153L7088 10153L6939 10153L6790 10154L6641 10156L6492 10157L6342 10159L6193 10160L6044 10162L5895 10164L5746 10165L5597 10167L5448 10168L5299 10169L5150 10171L5001 10173L4852 10174L4703 10176L4553 10178L4404 10179L4255 10181L4106 10182L3957 10187L3808 10192L3659 10196L3510 10200L3361 10204L3212 10205L3063 10202L2914 10195L2765 10185L2617 10171L2470 10147L2326 10107L2191 10046L2072 9956L1978 9842L1918 9705L1891 9559L1898 9411L1940 9268L2012 9138L2111 9027L2228 8935L2354 8856L2485 8784L2618 8716L2750 8647L2882 8578L3014 8508L3146 8438L3277 8368L3408 8297L3537 8222L3660 8138L3766 8034L3844 7908L3886 7765L3894 7617L3867 7470L3808 7334L3718 7216L3604 7120L3477 7043L3346 6971L3214 6902L3082 6832L2950 6764L2817 6695L2685 6626L2555 6554L2427 6477L2308 6387L2202 6283L2107 6168L2027 6042L1958 5910L1898 5774L1842 5636L1789 5496L1741 5355L1694 5213L1646 5072L1598 4931L1550 4790L1502 4649L1454 4508L1405 4367L1357 4226L1308 4085L1261 3944L1213 3802L1165 3661L1116 3520L1069 3379L1021 3238L974 3096L930 2954L901 2808L910 2659L957 2518L1030 2389L1126 2274L1241 2180L1371 2108L1508 2048L1648 1998L1791 1954L1935 1919L2083 1897L2232 1899L2378 1925L2518 1976L2647 2050L2753 2153L2827 2283L2876 2424L2916 2567L2955 2711L2993 2855L3032 2999L3071 3143L3111 3287L3156 3429L3205 3570L3254 3711L3303 3851L3357 3990L3369 4017"/><path class="sec s2" d="M3369 4017L3435 4151L3512 4279L3611 4390L3744 4452L3888 4430L4002 4335L4072 4204L4112 4061L4136 3914L4157 3766L4177 3618L4197 3471L4214 3323L4230 3174L4244 3026L4254 2877L4264 2728L4274 2580L4284 2431L4298 2282L4312 2134L4326 1986L4341 1837L4358 1689L4380 1542L4413 1396L4468 1258L4553 1135L4661 1034L4790 959L4931 913L5079 901L5226 920L5364 977L5481 1068L5573 1185L5638 1319L5674 1463L5709 1608L5753 1751L5803 1891L5862 2028L5928 2161L6001 2292L6078 2419L6161 2543L6251 2662L6346 2776L6448 2886L6554 2990L6659 3096L6753 3212L6826 3342L6881 3480L6907 3626L6898 3774L6875 3922L6842 4067L6805 4211L6761 4354L6714 4495L6665 4636L6617 4777L6572 4919L6532 5063L6520 5211L6549 5356L6620 5487L6720 5597L6845 5677L6990 5710L7138 5701L7285 5676L7431 5642L7573 5599L7712 5545L7848 5483L7981 5416L8111 5343L8238 5265L8360 5180L8479 5090L8594 4995L8704 4894L8810 4790L8911 4680L9007 4566L9096 4447L9178 4322L9255 4194L9327 4064L9397 3932L9462 3798L9523 3662L9582 3525L9640 3388L9697 3250L9754 3112L9810 2974L9867 2836L9923 2698L9980 2560L10033 2421L10085 2281L10136 2141L10142 2125"/><path class="sec s3" d="M10142 2125L10202 1989L10272 1857L10356 1734L10456 1623L10570 1528L10694 1446L10829 1382L10969 1333L11115 1300L11263 1281L11411 1271L11560 1268L11709 1271L11858 1278L12007 1292L12154 1313L12298 1351L12434 1413L12559 1494L12668 1595L12760 1712L12843 1836L12919 1964L12989 2096L13055 2229L13122 2363L13188 2497L13253 2631L13319 2764L13368 2885L13400 3030L13401 3179L13372 3325L13314 3462L13234 3588L13147 3709L13055 3826L12957 3939L12858 4050L12759 4161L12659 4271L12559 4382L12460 4493L12362 4606L12266 4720L12168 4833L12072 4947L11978 5063L11886 5180L11796 5298L11713 5423L11651 5558L11619 5703L11613 5851L11635 5999L11682 6140L11747 6274L11820 6404L11898 6531L11982 6654L12070 6775L12158 6895L12246 7015L12335 7135L12423 7255L12512 7375L12600 7496L12686 7617L12771 7739L12856 7862L12939 7986L13022 8110L13105 8233L13188 8357L13270 8482L13351 8607L13432 8732L13512 8858L13590 8985L13663 9115L13724 9251L13762 9395L13767 9543L13736 9689L13673 9823L13581 9941L13466 10035L13335 10104L13192 10146L13044 10164L12895 10171L12746 10171L12597 10167L12448 10164L12299 10161L12150 10161L12001 10160L11851 10159L11702 10159L11553 10159L11404 10159L11255 10160L11106 10160L10957 10160L10808 10160L10659 10160L10510 10160L10361 10160L10212 10159L10062 10157L9913 10157L9764 10156L9615 10156L9466 10156L9317 10156L9168 10156L9019 10155L8877 10155"/><circle class="tick" cx="3369" cy="4017" r="150"/><circle class="tick" cx="10142" cy="2125" r="150"/><circle class="tick" cx="8877" cy="10155" r="150"/><text class="slab" x="2642" y="3735">S1 | S2</text><text class="slab" x="10636" y="1521">S2 | S3</text><text class="slab" x="9125" y="10895">Control line</text><g class="cn"><text x="1470" y="9739">1</text></g><g class="cn"><text x="3448" y="7876">2</text></g><g class="cn"><text x="1710" y="6384">3</text></g><g class="cn"><text x="622" y="2079">4</text></g><g class="cn"><text x="2049" y="1645">5</text></g><g class="cn"><text x="3438" y="4238">6</text></g><g class="cn"><text x="4905" y="431">7</text></g><g class="cn"><text x="5856" y="1895">8</text></g><g class="cn"><text x="6727" y="2864">9</text></g><g class="cn"><text x="6180" y="5602">10</text></g><g class="cn"><text x="9644" y="3968">11</text></g><g class="cn"><text x="10936" y="1092">12</text></g><g class="cn"><text x="12859" y="1095">13</text></g><g class="cn"><text x="13881" y="3027">14</text></g><g class="cn"><text x="12169" y="5562">15</text></g><g class="cn"><text x="14194" y="9907">16</text></g></svg></div>
+      <div class="legend" id="l-over">
+        <span><i class="sw" style="--c:var(--f1-straight-mode)"></i>Straight mode, normal grip</span>
+        <span><i class="dot"></i>Overtake detection</span>
+        <span><i class="dia"></i>Overtake activation</span>
+      </div>
+      <div class="legend" id="l-sec" hidden>
+        <span><i class="sw" style="--c:var(--rc-sector-1)"></i>S1 <b>2.073 km</b></span>
+        <span><i class="sw" style="--c:var(--rc-sector-2)"></i>S2 <b>1.594 km</b></span>
+        <span><i class="sw" style="--c:var(--rc-sector-3)"></i>S3 <b>1.752 km</b></span>
+        <span>Lap <b>5.419 km</b></span>
+      </div>
+      <p class="src" style="text-align:right">Layout · MultiViewer 2026 · Zones · FIA doc 7, v1 issued 24.11.26</p>
+    </figure>
+  </section>
+
+  <section class="below">
+    <p class="why"><strong>Where overtakes happen.</strong> Straight mode opens at the point the FIA sets and closes when the driver brakes, so each zone is drawn to the next corner. A car within one second at the detection point gets overtake mode. In low grip, race control can move the zones later or shut them.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Zone</th><th>Opens · normal grip</th><th>Opens · low grip</th></tr></thead>
+        <tbody>
+          <tr><td><i class="zk"></i>A1</td><td>40 m after T16 / 10 m after pit exit</td><td>100 m after T16 / 10 m after pit exit</td></tr>
+          <tr><td><i class="zk"></i>A2</td><td>60 m after T3</td><td>120 m after T3</td></tr>
+          <tr><td><i class="zk"></i>A3</td><td>70 m after T10</td><td class="na">Closed</td></tr>
+          <tr><td><i class="zk"></i>A4</td><td>70 m after T15</td><td>110 m after T15</td></tr>
+          <tr><td>Overtake</td><td>Detection 40 m after T16</td><td>Activation at T16 exit</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var views = {over: ["m-over", "l-over", "4 straight-mode zones · overtake detection after T16"],
+               sec: ["m-sec", "l-sec", "3 sectors · 5.419 km lap"]};
+  function show(k) {
+    Object.keys(views).forEach(function (v) {
+      var on = v === k;
+      document.getElementById(views[v][0]).hidden = !on;
+      document.getElementById(views[v][1]).hidden = !on;
+      document.getElementById("v-" + v).setAttribute("aria-pressed", String(on));
+    });
+    document.getElementById("map-title").textContent = views[k][2];
+  }
+  document.getElementById("v-over").addEventListener("click", function () { show("over"); });
+  document.getElementById("v-sec").addEventListener("click", function () { show("sec"); });
+})();
+</script>

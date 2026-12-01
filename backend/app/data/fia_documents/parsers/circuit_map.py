@@ -18,7 +18,8 @@ The PDF text comes out in a jumbled but stable order::
 A zone's two values can sit inline on its own "ZONE" line instead (Las Vegas
 A3). Every point is printed as a distance from a corner; the text is kept as
 printed and the corner and offset are read from the first "40m after T16",
-"80m before T6", "Exit T16", "Entry T11" or bare "T11" in it ("Pit Exit" alone names no corner).
+"80m before T6", or a bare corner ("Exit T16", "Apex T18", "T3 exit") in it, which sits on the
+corner (offset 0); "Pit Exit" alone names no corner.
 """
 
 from __future__ import annotations
@@ -40,8 +41,8 @@ _LINES = re.compile(
 _ZONE = re.compile(r"^-\s+ZONE\s+(?P<name>A\d+)\s+-(?P<rest>.*)$", re.MULTILINE)
 _INLINE_VALUE = re.compile(rf"{_POINT}|N/A", re.IGNORECASE)
 _BLOCK = re.compile(r"ACTIVATION\s*\nDETECTION[ \t]*(?P<block>.*)", re.DOTALL)
-_ENTRY = re.compile(r"^(?:\d+m\s+(?:after|before)\s+.+|(?:Exit|Entry)\s+T\d+|T\d+|N/A)$", re.IGNORECASE)
-_CORNER = re.compile(r"(?P<metres>\d+)m\s+(?P<way>after|before)\s+T(?P<corner>\d+)|(?:Exit\s+|Entry\s+)?\bT(?P<on>\d+)")
+_ENTRY = re.compile(r"^(?:.*\bT\d+\b.*|\d+m\s+(?:after|before)\s+.+|N/A)$", re.IGNORECASE)
+_CORNER = re.compile(r"(?P<metres>\d+)m\s+(?P<way>after|before)\s+T(?P<corner>\d+)|\bT(?P<on>\d+)")
 
 
 @dataclass(frozen=True)
@@ -85,7 +86,7 @@ def _anchor(text: str) -> Anchor:
     found = _CORNER.search(text)
     if found is None:
         return Anchor(text=text, corner=None, offset_m=None)
-    if found["on"]:  # "Exit T16", "Entry T11", "T11": on the corner
+    if found["on"]:  # "Exit T16", "Entry T11", "Apex T18", "Mid-T17", "T3 exit": on the corner
         return Anchor(text=text, corner=int(found["on"]), offset_m=0)
     sign = -1 if found["way"].lower() == "before" else 1
     return Anchor(text=text, corner=int(found["corner"]), offset_m=sign * int(found["metres"]))
@@ -129,8 +130,11 @@ def _zones(text: str, entries: list[str]) -> tuple[tuple[StraightModeZone, ...],
         raise DocumentParseError("circuit map: zone values do not match the zones named")
     normal, low = iter(entries[:open_count]), iter(entries[open_count : 2 * open_count])
     pairs = [(name, *(inline or (next(normal), next(low)))) for name, inline in named]
+    # A zone printed n/a for both grips has no opening to place, so it is left out.
     zones = tuple(
-        StraightModeZone(name, _required(normal_grip), _grip(low_grip)) for name, normal_grip, low_grip in pairs
+        StraightModeZone(name, _required(normal_grip), _grip(low_grip))
+        for name, normal_grip, low_grip in pairs
+        if (normal_grip.upper(), low_grip.upper()) != ("N/A", "N/A")
     )
     return zones, entries[2 * open_count :]
 

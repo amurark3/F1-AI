@@ -35,7 +35,9 @@ const MEXICO = SEASON_2026.schedule.find((race) => race.round === 19)!;
 const LAS_VEGAS = SEASON_2026.schedule.find((race) => race.round === 21)!;
 const SHELL = { race: MEXICO, stakes: SAO_PAULO_2026.stakes };
 
-function backend(overrides: { circuit?: unknown; results?: unknown; shell?: unknown; glance?: unknown } = {}): void {
+function backend(
+  overrides: { circuit?: unknown; results?: unknown; shell?: unknown; glance?: unknown; notes?: unknown } = {},
+): void {
   const json = (body: unknown) => HttpResponse.json(body as Record<string, unknown>);
   server.use(
     http.get(apiUrl("/api/profiles/:year/directory"), () => json(DIRECTORY_2026)),
@@ -47,6 +49,9 @@ function backend(overrides: { circuit?: unknown; results?: unknown; shell?: unkn
     ),
     http.get(apiUrl("/api/race-control/overview/:year/shell"), () => json(overrides.shell ?? SHELL)),
     http.get(apiUrl("/api/race-control/glance/:year/:round"), () => json(overrides.glance ?? MEXICO_CITY_2026.glance)),
+    http.get(apiUrl("/api/race-control/circuit-notes/:year/:round"), () =>
+      json(overrides.notes ?? MEXICO_CITY_2026.notes.unpublished),
+    ),
     http.get(apiUrl("/api/weekend/:year/:round/feed"), () => json(WEEKEND_FEED_2026_R19)),
   );
 }
@@ -98,6 +103,51 @@ describe("WeekendPanel", () => {
     expect(await screen.findByText("What's at stake")).toBeInTheDocument();
     expect(await screen.findByText(/2025 pole/)).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "24 decisions, 98 laps deleted" })).toBeInTheDocument();
+  });
+
+  it("puts the tyre allocation under the circuit name and the zone table under the hero", async () => {
+    backend({ notes: MEXICO_CITY_2026.notes.full });
+    renderWithProviders(<Weekend race={MEXICO} />);
+
+    expect(await screen.findByText("Pirelli allocation")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /this weekend runs C2 hard, C3 medium, C4 soft/ })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Straight-mode zones" })).toBeInTheDocument();
+    expect(screen.getByRole("radiogroup", { name: "Map view" })).toBeInTheDocument();
+  });
+
+  it("shows a skeleton for the notes while they load, and never holds the map back", async () => {
+    backend();
+    server.use(http.get(apiUrl("/api/race-control/circuit-notes/:year/:round"), () => new Promise(() => undefined)));
+    renderWithProviders(<Weekend race={MEXICO} />);
+
+    expect(await screen.findByRole("img", { name: /layout/ })).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: "Map view" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Pirelli allocation")).not.toBeInTheDocument();
+    expect((await screen.findAllByText("Max Verstappen")).length).toBeGreaterThan(0);
+  });
+
+  it("says the notes are unavailable when they fail, and keeps the map and winner", async () => {
+    backend();
+    server.use(
+      http.get(apiUrl("/api/race-control/circuit-notes/:year/:round"), () => HttpResponse.json({}, { status: 500 })),
+    );
+    renderWithProviders(<Weekend race={MEXICO} />);
+
+    expect(await screen.findByText("Pirelli allocation unavailable")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /layout/ })).toBeInTheDocument();
+    expect((await screen.findAllByText("Max Verstappen")).length).toBeGreaterThan(0);
+  });
+
+  it("says why a circuit-map note could not be read, and keeps the plain map", async () => {
+    backend({ notes: MEXICO_CITY_2026.notes.unread });
+    renderWithProviders(<Weekend race={MEXICO} />);
+
+    expect(
+      await screen.findByText("The circuit-map note's sector lengths do not add up to the lap."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("The Pirelli preview names 4 compounds, not 3.")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /layout/ })).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: "Map view" })).not.toBeInTheDocument();
   });
 
   it("leaves the stakes out on a round the shell is not about", async () => {

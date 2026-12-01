@@ -9,6 +9,7 @@
   --f1-red-dim: rgba(225, 6, 0, 0.18);
   --f1-red-glow: rgba(225, 6, 0, 0.35);
   --f1-drs: #00ff78;
+  --f1-straight-mode: #00ff78; /* 2026 straight-mode zones; replaced DRS */
   --f1-drs-glow: rgba(0, 255, 120, 0.3);
   --f1-sector-best: #be3aff;
   --f1-sector-pb: #00cc00;
@@ -33,6 +34,9 @@
   --rc-raised: #121826; /* raised surfaces: chart tooltips, popovers */
   --rc-line: #1e2633; /* hairlines and borders on panels and tooltips */
   --rc-line-soft: #161d28; /* row dividers in ranked lists and tables */
+  --rc-sector-1: #3fc6dc; /* timing sector 1 on the circuit map */
+  --rc-sector-2: #e46fc0; /* sector 2 */
+  --rc-sector-3: #ff9a4d; /* sector 3 */
   --rc-dim: #3a4254; /* marks with no colour of their own: context series, not the story */
   /* Text tones, each at least 4.5:1 on --surface. */
   --rc-ink: #f0f2f6;
@@ -72,6 +76,9 @@
   --color-rc-raised: var(--rc-raised);
   --color-rc-line: var(--rc-line);
   --color-rc-line-soft: var(--rc-line-soft);
+  --color-rc-sector-1: var(--rc-sector-1);
+  --color-rc-sector-2: var(--rc-sector-2);
+  --color-rc-sector-3: var(--rc-sector-3);
   --color-rc-dim: var(--rc-dim);
   --color-rc-ink: var(--rc-ink);
   --color-rc-ink-2: var(--rc-ink-2);

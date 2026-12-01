@@ -329,6 +329,11 @@ _SEGMENTS = [
         {"year": 2026, "round": 14, "record": None, "lap_record": None, "map": None},
     ),
     (
+        "/race-control/circuit-notes/2026/14",
+        "build_circuit_notes",
+        {"year": 2026, "round": 14, "tyres": None, "layout": None},
+    ),
+    (
         "/race-control/results/2026/14",
         "build_race_results",
         {"year": 2026, "round": 14, "race": None, "sprint": None},

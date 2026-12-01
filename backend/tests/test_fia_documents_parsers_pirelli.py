@@ -37,3 +37,10 @@ def test_the_q3_and_mandatory_tyres_are_optional():
 def test_anything_but_three_distinct_compounds_is_refused(text):
     with pytest.raises(DocumentParseError):
         parse_pirelli_preview(text)
+
+
+def test_the_range_runs_from_c1_to_c6():
+    result = parse_pirelli_preview("Compound\nC6\nC4\nC5\nIntermediate\nQ3 tyre\nC6\nMandatory race tyres\nC4\nC5\n")
+
+    assert (result.hard, result.medium, result.soft, result.q3) == ("C4", "C5", "C6", "C6")
+    assert result.mandatory_race == ("C4", "C5")

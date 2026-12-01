@@ -8,6 +8,7 @@ from fastapi import APIRouter
 
 from app.api.errors import client_error
 from app.api.schemas.race_control import RulebookSearchRequest
+from app.data.fia_documents.circuit_notes import build_circuit_notes
 from app.services import rulebook
 from app.services.debrief_laps import build_debrief_laps
 from app.services.debrief_overtakes import build_debrief_overtakes
@@ -100,6 +101,21 @@ async def get_round_circuit(year: int, round_num: int) -> dict:
             "lap_record": None,
             "map": None,
             **client_error("api.race_control_circuit.error", exc, year=year, round=round_num),
+        }
+
+
+@router.get("/circuit-notes/{year}/{round_num}")
+async def get_circuit_notes(year: int, round_num: int) -> dict:
+    """The round's tyre allocation and circuit layout (sectors, straight-mode zones, overtake points) from the FIA."""
+    try:
+        return await asyncio.to_thread(build_circuit_notes, year, round_num)
+    except Exception as exc:
+        return {
+            "year": year,
+            "round": round_num,
+            "tyres": None,
+            "layout": None,
+            **client_error("api.race_control_circuit_notes.error", exc, year=year, round=round_num),
         }
 
 

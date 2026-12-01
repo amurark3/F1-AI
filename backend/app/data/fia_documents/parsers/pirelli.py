@@ -25,9 +25,9 @@ import re
 
 from app.data.fia_documents.text import DocumentParseError, clean
 
-_COMPOUNDS = re.compile(r"^Compound\s*\n(?P<lines>(?:C[1-5]\s*\n)+)", re.MULTILINE)
-_Q3 = re.compile(r"^Q3 tyre\s*\n(?P<compound>C[1-5])\s*$", re.MULTILINE)
-_MANDATORY = re.compile(r"^Mandatory race tyres\s*\n(?P<lines>(?:C[1-5]\s*(?:\n|\Z))+)", re.MULTILINE)
+_COMPOUNDS = re.compile(r"^Compound\s*\n(?P<lines>(?:C[1-6]\s*\n)+)", re.MULTILINE)
+_Q3 = re.compile(r"^Q3 tyre\s*\n(?P<compound>C[1-6])\s*$", re.MULTILINE)
+_MANDATORY = re.compile(r"^Mandatory race tyres\s*\n(?P<lines>(?:C[1-6]\s*(?:\n|\Z))+)", re.MULTILINE)
 
 
 @dataclass(frozen=True)

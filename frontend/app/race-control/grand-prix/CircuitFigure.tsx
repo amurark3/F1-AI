@@ -62,7 +62,7 @@ function LayoutMap({
   const title = overlayTitle(layout, view);
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3 flex flex-col items-start gap-3">
         <p id={titleId} className={EYEBROW}>
           {title}
         </p>

@@ -1,4 +1,5 @@
 import type { CircuitMapData } from "@/app/ui/outlinePath";
+import type { SectionStatus } from "@/app/ui/section/sectionState";
 
 /** A point in the FIA circuit-map note: its wording, and the corner and distance read from it. */
 export interface Anchor {
@@ -55,7 +56,11 @@ export interface CircuitNotesResponse {
   layout_unread: string | null;
 }
 
-export type MapView = "overtaking" | "sectors";
+/** The map's views: the plain circuit (the default), then the two the FIA note unlocks. */
+export type MapView = "circuit" | "overtaking" | "sectors";
+
+/** The views drawn from the FIA note. */
+export type LayoutView = Exclude<MapView, "circuit">;
 
 export interface Pt {
   x: number;
@@ -242,12 +247,27 @@ export function anchorPhrase(anchor: Anchor): string | null {
 }
 
 /** The map figure's title, computed from the note. */
-export function overlayTitle(layout: CircuitLayout, view: MapView): string {
+export function overlayTitle(layout: CircuitLayout, view: LayoutView): string {
   if (view === "sectors") return `3 sectors · ${layout.lap_km.toFixed(3)} km lap`;
   const count = layout.straight_mode.length;
   const zones = count === 0 ? "No straight-mode zones" : `${count} straight-mode zone${count === 1 ? "" : "s"}`;
   const detection = layout.overtake.detection && anchorPhrase(layout.overtake.detection);
   return detection ? `${zones} · overtake detection ${detection}` : zones;
+}
+
+/** The plain circuit view's title: "16 corners · 5.419 km lap". */
+export function circuitTitle(map: CircuitMapData, layout: CircuitLayout | null): string {
+  const corners = `${map.corners.length} corners`;
+  return layout ? `${corners} · ${layout.lap_km.toFixed(3)} km lap` : corners;
+}
+
+/** Why the overtaking and sectors views are locked; null once the FIA circuit-map note is read. */
+export function layoutLock(status: SectionStatus, notes: CircuitNotesResponse | undefined): string | null {
+  if (notes?.layout) return null;
+  if (status === "pending") return "Reading the FIA circuit map…";
+  if (!notes) return "The FIA circuit map could not be loaded. Try again shortly.";
+  if (notes.layout_unread) return "This round's FIA circuit map was published but could not be read.";
+  return "Unlocks when the FIA publishes this round's circuit map.";
 }
 
 export function overlayAriaLabel(name: string, title: string): string {

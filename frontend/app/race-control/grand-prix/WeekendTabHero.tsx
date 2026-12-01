@@ -16,13 +16,13 @@ import { DISPLAY, EYEBROW } from "@/app/ui/typography";
 import { useClock } from "@/app/ui/useClock";
 
 import { CircuitFigure } from "./CircuitFigure";
+import { layoutLock, type CircuitNotesResponse } from "./circuitNotes";
 import { CircuitZones } from "./CircuitZones";
 import { STATUS_LABELS } from "./HubHeader";
 import { StateTag, type StateTone } from "./StateTag";
 import { TyreAllocation } from "./TyreAllocation";
 import { raceWinner, type RoundCircuit } from "./weekendTabModel";
 
-import type { CircuitNotesResponse } from "./circuitNotes";
 import type { RaceEvent } from "./predictionModel";
 import type { RaceResultsResponse } from "./resultsModel";
 
@@ -151,14 +151,16 @@ export function WeekendHero({
           )}
         </div>
         <Section state={circuit} label="Circuit map" skeletonClassName={`h-full ${CIRCUIT_FRAME}`} className="h-full">
-          <CircuitFigure circuit={circuit.data} name={name} layout={layout} />
+          <CircuitFigure
+            circuit={circuit.data}
+            name={name}
+            layout={layout}
+            lock={layoutLock(notes.status, notes.data)}
+          />
         </Section>
       </section>
       {notes.status === "pending" && <SectionSkeleton className="h-40" />}
       {layout && <CircuitZones layout={layout} />}
-      {notes.data && !layout && notes.data.layout_unread && (
-        <p className="text-sm text-rc-ink-2">{notes.data.layout_unread}</p>
-      )}
     </div>
   );
 }

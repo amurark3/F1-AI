@@ -22,24 +22,51 @@ const LAYOUT = FULL.layout!;
 
 const anchor = (corner: number | null, text: string): Anchor => ({ text, corner, offset_m: 10 });
 
-describe("CircuitFigure", () => {
-  it("is the plain outline, as before, without the FIA note", () => {
-    render(<CircuitFigure circuit={CIRCUIT} name="Hermanos Rodriguez" layout={null} />);
+const LOCK = "Unlocks when the FIA publishes this round's circuit map.";
 
+/** The figure with the FIA note read, switched to one of its views. */
+async function openView(view: "Overtaking" | "Sectors", layout: CircuitLayout = LAYOUT) {
+  const user = userEvent.setup();
+  const result = render(<CircuitFigure circuit={CIRCUIT} name="Hermanos Rodriguez" layout={layout} lock={null} />);
+  await user.click(screen.getByRole("radio", { name: view }));
+  return result;
+}
+
+describe("CircuitFigure", () => {
+  it("opens on the plain circuit, as before, titled with its corners and lap", () => {
+    render(<CircuitFigure circuit={CIRCUIT} name="Hermanos Rodriguez" layout={LAYOUT} lock={null} />);
+
+    expect(screen.getByRole("radio", { name: "Circuit" })).toBeChecked();
     expect(screen.getByRole("img", { name: "Hermanos Rodriguez layout" })).toBeInTheDocument();
-    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    expect(screen.getByText(`${CIRCUIT.map!.corners.length} corners · 4.304 km lap`)).toBeInTheDocument();
+    expect(screen.queryByText("A1")).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Map key" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Zones · FIA doc 7 · Circuit Map/)).toBeInTheDocument();
+  });
+
+  it("locks overtaking and sectors, saying why, until the FIA note is read", async () => {
+    const user = userEvent.setup();
+    render(<CircuitFigure circuit={CIRCUIT} name="Hermanos Rodriguez" layout={null} lock={LOCK} />);
+
+    expect(screen.getByText(`${CIRCUIT.map!.corners.length} corners`)).toBeInTheDocument();
+    const sectors = screen.getByRole("radio", { name: "Sectors" });
+    expect(sectors).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("radio", { name: "Overtaking" })).toHaveAttribute("aria-disabled", "true");
+    await user.hover(sectors);
+    expect(sectors).toHaveAccessibleDescription(LOCK);
+    await user.click(sectors);
+    expect(screen.getByRole("radio", { name: "Circuit" })).toBeChecked();
     expect(screen.getByText(/^Layout · /)).not.toHaveTextContent("Zones");
   });
 
   it("says the map is unavailable when the circuit has none", () => {
-    render(<CircuitFigure circuit={{ ...CIRCUIT, map: null }} name="x" layout={LAYOUT} />);
+    render(<CircuitFigure circuit={{ ...CIRCUIT, map: null }} name="x" layout={LAYOUT} lock={null} />);
 
     expect(screen.getByText("Circuit map unavailable")).toBeInTheDocument();
   });
 
-  it("opens on overtaking: titled from the data, one labelled pill per zone, a key", () => {
-    render(<CircuitFigure circuit={CIRCUIT} name="Hermanos Rodriguez" layout={LAYOUT} />);
+  it("shows overtaking: titled from the data, one labelled pill per zone, a key", async () => {
+    await openView("Overtaking");
 
     expect(screen.getByText("2 straight-mode zones · overtake detection after T16")).toBeInTheDocument();
     const map = screen.getByRole("img", {
@@ -51,15 +78,10 @@ describe("CircuitFigure", () => {
     const key = screen.getByRole("list", { name: "Map key" });
     expect(within(key).getByText("Overtake detection · ring")).toBeInTheDocument();
     expect(within(key).getByText("Overtake activation · diamond")).toBeInTheDocument();
-    expect(screen.getByText(/Zones · FIA doc 7 · Circuit Map/)).toBeInTheDocument();
   });
 
-  it("switches to the three timing sectors, with their lengths", async () => {
-    const user = userEvent.setup();
-    const { container } = render(<CircuitFigure circuit={CIRCUIT} name="Hermanos Rodriguez" layout={LAYOUT} />);
-
-    expect(screen.getByRole("radio", { name: "Overtaking" })).toBeChecked();
-    await user.click(screen.getByRole("radio", { name: "Sectors" }));
+  it("shows the three timing sectors, with their lengths", async () => {
+    const { container } = await openView("Sectors");
 
     expect(screen.getByText("3 sectors · 4.304 km lap")).toBeInTheDocument();
     expect(container.querySelectorAll("path[data-sector]")).toHaveLength(3);
@@ -71,33 +93,30 @@ describe("CircuitFigure", () => {
   });
 
   it("draws no sector marks, and keeps the dimmed track, when a timing line is at an unknown corner", async () => {
-    const user = userEvent.setup();
-    const layout: CircuitLayout = { ...LAYOUT, sector_lines: [anchor(null, "pit exit"), LAYOUT.sector_lines[1]] };
-    const { container } = render(<CircuitFigure circuit={CIRCUIT} name="x" layout={layout} />);
-    await user.click(screen.getByRole("radio", { name: "Sectors" }));
+    const { container } = await openView("Sectors", {
+      ...LAYOUT,
+      sector_lines: [anchor(null, "pit exit"), LAYOUT.sector_lines[1]],
+    });
 
     expect(container.querySelectorAll("path[data-sector]")).toHaveLength(0);
   });
 
-  it("leaves the overtake marks and key entries out when the note gives none", () => {
-    const layout: CircuitLayout = { ...LAYOUT, overtake: { detection: null, activation: null } };
-    render(<CircuitFigure circuit={CIRCUIT} name="x" layout={layout} />);
+  it("leaves the overtake marks and key entries out when the note gives none", async () => {
+    await openView("Overtaking", { ...LAYOUT, overtake: { detection: null, activation: null } });
 
     expect(screen.queryByText("OT D · OT A")).not.toBeInTheDocument();
     expect(screen.queryByText("Overtake detection · ring")).not.toBeInTheDocument();
   });
 
-  it("marks only the detection point when there is no activation point", () => {
-    const layout: CircuitLayout = { ...LAYOUT, overtake: { detection: LAYOUT.overtake.detection, activation: null } };
-    render(<CircuitFigure circuit={CIRCUIT} name="x" layout={layout} />);
+  it("marks only the detection point when there is no activation point", async () => {
+    await openView("Overtaking", { ...LAYOUT, overtake: { detection: LAYOUT.overtake.detection, activation: null } });
 
     expect(screen.getByText("OT D")).toBeInTheDocument();
     expect(screen.queryByText("Overtake activation · diamond")).not.toBeInTheDocument();
   });
 
-  it("marks only the activation point when there is no detection point", () => {
-    const layout: CircuitLayout = { ...LAYOUT, overtake: { detection: null, activation: LAYOUT.overtake.activation } };
-    render(<CircuitFigure circuit={CIRCUIT} name="x" layout={layout} />);
+  it("marks only the activation point when there is no detection point", async () => {
+    await openView("Overtaking", { ...LAYOUT, overtake: { detection: null, activation: LAYOUT.overtake.activation } });
 
     expect(screen.getByText("OT A")).toBeInTheDocument();
     expect(screen.queryByText("Overtake detection · ring")).not.toBeInTheDocument();

@@ -1,19 +1,21 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { CIRCUIT_FRAME, CircuitMap } from "@/app/ui/CircuitMap";
 import { Legend, type LegendItem } from "@/app/ui/Legend";
-import { Segmented } from "@/app/ui/Segmented";
+import { Segmented, type SegmentedOption } from "@/app/ui/Segmented";
 import { f1, rc } from "@/app/ui/tokens";
 import { EYEBROW } from "@/app/ui/typography";
 
 import {
   buildOverlay,
+  circuitTitle,
   overlayAriaLabel,
   overlayTitle,
   sourceLine,
   type CircuitLayout,
+  type LayoutView,
   type MapView,
   type Overlay,
 } from "./circuitNotes";
@@ -22,13 +24,19 @@ import { CircuitOverlay } from "./CircuitOverlay";
 import type { RoundCircuit } from "./weekendTabModel";
 
 const VIEWS = [
+  { value: "circuit", label: "Circuit" },
   { value: "overtaking", label: "Overtaking" },
   { value: "sectors", label: "Sectors" },
 ] as const;
 
+/** The three views; overtaking and sectors carry the lock reason until the FIA note is read. */
+function viewOptions(lock: string | null): ReadonlyArray<SegmentedOption<MapView>> {
+  return VIEWS.map((view) => (view.value === "circuit" || lock === null ? view : { ...view, locked: lock }));
+}
+
 const SECTOR_SWATCHES = [rc.sector1, rc.sector2, rc.sector3] as const;
 
-function legendItems(layout: CircuitLayout, overlay: Overlay, view: MapView): LegendItem[] {
+function legendItems(layout: CircuitLayout, overlay: Overlay, view: LayoutView): LegendItem[] {
   if (view === "sectors") {
     return [
       ...layout.sectors_km.map((km, i) => ({
@@ -46,33 +54,28 @@ function legendItems(layout: CircuitLayout, overlay: Overlay, view: MapView): Le
   ];
 }
 
-/** The circuit map with its overtaking and sectors views, for a round whose FIA circuit-map note was read. */
-function LayoutMap({
+type CircuitMapData = NonNullable<RoundCircuit["map"]>;
+
+/** One of the two views the FIA note unlocks: the map with its overlay, and a key. */
+function LayoutView({
   map,
   name,
   layout,
+  view,
 }: {
-  map: NonNullable<RoundCircuit["map"]>;
+  map: CircuitMapData;
   name: string;
   layout: CircuitLayout;
+  view: LayoutView;
 }) {
-  const [view, setView] = useState<MapView>("overtaking");
   const overlay = useMemo(() => buildOverlay(map, layout), [map, layout]);
-  const titleId = useId();
-  const title = overlayTitle(layout, view);
   return (
     <>
-      <div className="mb-3 flex flex-col items-start gap-3">
-        <p id={titleId} className={EYEBROW}>
-          {title}
-        </p>
-        <Segmented options={VIEWS} value={view} onChange={setView} label="Map view" />
-      </div>
       <div className="relative flex-1">
         <CircuitMap
           map={map}
           name={name}
-          label={overlayAriaLabel(name, title)}
+          label={overlayAriaLabel(name, overlayTitle(layout, view))}
           overlay={<CircuitOverlay map={map} overlay={overlay} view={view} />}
         />
       </div>
@@ -81,19 +84,53 @@ function LayoutMap({
   );
 }
 
+/** The map and its view switch: the plain circuit first, overtaking and sectors locked until the note is read. */
+function MapViews({
+  map,
+  name,
+  layout,
+  lock,
+}: {
+  map: CircuitMapData;
+  name: string;
+  layout: CircuitLayout | null;
+  lock: string | null;
+}) {
+  const [view, setView] = useState<MapView>("circuit");
+  // Overtaking and sectors need the note; without it (only after a failed first load) the circuit shows.
+  const layoutView = layout && view !== "circuit" ? view : null;
+  return (
+    <>
+      <div className="mb-3 flex flex-col items-start gap-3">
+        <p className={EYEBROW}>{layout && layoutView ? overlayTitle(layout, layoutView) : circuitTitle(map, layout)}</p>
+        <Segmented options={viewOptions(lock)} value={layoutView ?? "circuit"} onChange={setView} label="Map view" />
+      </div>
+      {layout && layoutView ? (
+        <LayoutView map={map} name={name} layout={layout} view={layoutView} />
+      ) : (
+        <div className="relative flex-1">
+          <CircuitMap map={map} name={name} />
+        </div>
+      )}
+    </>
+  );
+}
+
 /**
- * The hero's circuit figure. Without the FIA circuit-map note it is the plain
- * outline; with it, a toggle between where straight mode and overtaking
- * happen and the three timing sectors.
+ * The hero's circuit figure: the plain circuit by default, and the views the
+ * FIA circuit-map note unlocks (where straight mode and overtaking happen,
+ * and the three timing sectors), locked with the reason until it is read.
  */
 export function CircuitFigure({
   circuit,
   name,
   layout,
+  lock,
 }: {
   circuit: RoundCircuit | undefined;
   name: string;
   layout: CircuitLayout | null;
+  lock: string | null;
 }) {
   if (!circuit?.map) {
     return (
@@ -108,13 +145,7 @@ export function CircuitFigure({
     <figure
       className={`flex h-full flex-col rounded-md border border-rc-line bg-rc-hero p-5 sm:p-[22px] ${CIRCUIT_FRAME}`}
     >
-      {layout ? (
-        <LayoutMap map={circuit.map} name={name} layout={layout} />
-      ) : (
-        <div className="relative flex-1">
-          <CircuitMap map={circuit.map} name={name} />
-        </div>
-      )}
+      <MapViews map={circuit.map} name={name} layout={layout} lock={lock} />
       <figcaption className="mt-2 text-right font-mono text-[10px] uppercase tracking-[0.16em] text-rc-ink-3">
         Layout · {circuit.map.source} {circuit.map.season}
         {layout ? ` · Zones · ${sourceLine(layout.source)}` : ""}

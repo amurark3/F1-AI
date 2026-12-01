@@ -26,9 +26,12 @@ test("the Weekend hero shows the nominated Pirelli compounds on the C1 to C6 sca
   await expect(page.getByText("FIA doc 13 · Pirelli Preview V2")).toBeVisible();
 });
 
-test("the map's toggle switches between the overtaking zones and the timing sectors", async ({ page }) => {
+test("the map opens on the circuit and switches to the overtaking zones and the timing sectors", async ({ page }) => {
   await page.goto("/race-control/grand-prix?round=19&tab=weekend");
 
+  await expect(page.getByRole("radio", { name: "Circuit" })).toBeChecked();
+  await expect(page.getByText("17 corners · 4.304 km lap")).toBeVisible();
+  await page.getByRole("radio", { name: "Overtaking" }).click();
   await expect(page.getByText("2 straight-mode zones · overtake detection after T16")).toBeVisible();
   await expect(page.getByRole("img", { name: /straight-mode zones/ }).getByText("A1")).toBeVisible();
   await expect(page.getByRole("table")).toContainText("60m after T17");
@@ -40,4 +43,20 @@ test("the map's toggle switches between the overtaking zones and the timing sect
 
   await page.getByRole("radio", { name: "Overtaking" }).click();
   await expect(page.getByText("2 straight-mode zones · overtake detection after T16")).toBeVisible();
+});
+
+test("overtaking and sectors stay locked, saying why, until the FIA circuit map is read", async ({ page }) => {
+  await page.route(`${E2E_API_ORIGIN}/api/race-control/circuit-notes/*/*`, (route) =>
+    fulfillJson(route, { year: 2026, round: 19, tyres: null, tyres_unread: null, layout: null, layout_unread: null }),
+  );
+  await page.goto("/race-control/grand-prix?round=19&tab=weekend");
+
+  const sectors = page.getByRole("radio", { name: "Sectors" });
+  await expect(sectors).toHaveAttribute("aria-disabled", "true");
+  await sectors.hover();
+  await expect(page.getByRole("tooltip").filter({ visible: true })).toHaveText(
+    "Unlocks when the FIA publishes this round's circuit map.",
+  );
+  await sectors.click({ force: true });
+  await expect(page.getByRole("radio", { name: "Circuit" })).toBeChecked();
 });

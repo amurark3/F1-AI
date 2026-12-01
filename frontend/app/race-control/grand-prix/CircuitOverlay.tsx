@@ -1,7 +1,7 @@
 import { CIRCUIT_TRACK, circuitLabelSizing, type CircuitMapData } from "@/app/ui/outlinePath";
 import { f1, font, rc } from "@/app/ui/tokens";
 
-import type { MapView, Overlay, Pt } from "./circuitNotes";
+import type { LayoutView, Overlay, Pt } from "./circuitNotes";
 
 const SECTOR_COLORS = [rc.sector1, rc.sector2, rc.sector3] as const;
 const SECTOR_NAMES = ["S1", "S2", "S3"] as const;
@@ -147,7 +147,7 @@ function Sectors({ overlay, size }: { overlay: Overlay; size: number }) {
  * sectors. Zone and sector names and marker shapes carry the meaning, so
  * colour is never the only signal.
  */
-export function CircuitOverlay({ map, overlay, view }: { map: CircuitMapData; overlay: Overlay; view: MapView }) {
+export function CircuitOverlay({ map, overlay, view }: { map: CircuitMapData; overlay: Overlay; view: LayoutView }) {
   const { fontSize } = circuitLabelSizing(map);
   return view === "overtaking" ? (
     <g>

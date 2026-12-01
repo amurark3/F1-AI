@@ -6,7 +6,9 @@ import {
   anchorDistance,
   anchorPhrase,
   buildOverlay,
+  circuitTitle,
   cornerDistance,
+  layoutLock,
   overlayAriaLabel,
   overlayTitle,
   sourceLine,
@@ -261,5 +263,38 @@ describe("sourceLine", () => {
       "FIA doc 13 · Pirelli Preview V2",
     );
     expect(sourceLine({ ...SOURCE, number: 2, title: "Circuit Map" })).toBe("FIA doc 2 · Circuit Map");
+  });
+});
+
+describe("circuitTitle", () => {
+  it("counts the corners, and adds the lap once the FIA note is read", () => {
+    expect(circuitTitle(SQUARE, null)).toBe("4 corners");
+    expect(circuitTitle(SQUARE, layout())).toBe("4 corners · 0.800 km lap");
+  });
+});
+
+describe("layoutLock", () => {
+  const notes = (over: object = {}) => ({
+    year: 2026,
+    round: 1,
+    tyres: null,
+    tyres_unread: null,
+    layout: null,
+    layout_unread: null,
+    ...over,
+  });
+
+  it("unlocks once the note is read, even on stale data", () => {
+    expect(layoutLock("ready", notes({ layout: layout() }))).toBeNull();
+    expect(layoutLock("stale", notes({ layout: layout() }))).toBeNull();
+  });
+
+  it("says what unlocks the views otherwise", () => {
+    expect(layoutLock("pending", undefined)).toBe("Reading the FIA circuit map…");
+    expect(layoutLock("failed", undefined)).toBe("The FIA circuit map could not be loaded. Try again shortly.");
+    expect(layoutLock("ready", notes({ layout_unread: "zone values do not match" }))).toBe(
+      "This round's FIA circuit map was published but could not be read.",
+    );
+    expect(layoutLock("ready", notes())).toBe("Unlocks when the FIA publishes this round's circuit map.");
   });
 });

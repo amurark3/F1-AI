@@ -121,7 +121,8 @@ describe("WeekendPanel", () => {
     renderWithProviders(<Weekend race={MEXICO} />);
 
     expect(await screen.findByRole("img", { name: /layout/ })).toBeInTheDocument();
-    expect(screen.queryByRole("radiogroup", { name: "Map view" })).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Circuit" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Sectors" })).toHaveAccessibleDescription("Reading the FIA circuit map…");
     expect(screen.queryByText("Pirelli allocation")).not.toBeInTheDocument();
     expect((await screen.findAllByText("Max Verstappen")).length).toBeGreaterThan(0);
   });
@@ -138,16 +139,15 @@ describe("WeekendPanel", () => {
     expect((await screen.findAllByText("Max Verstappen")).length).toBeGreaterThan(0);
   });
 
-  it("says why a circuit-map note could not be read, and keeps the plain map", async () => {
+  it("locks the note's views, saying it could not be read, and keeps the plain map", async () => {
     backend({ notes: MEXICO_CITY_2026.notes.unread });
     renderWithProviders(<Weekend race={MEXICO} />);
 
-    expect(
-      await screen.findByText("The circuit-map note's sector lengths do not add up to the lap."),
-    ).toBeInTheDocument();
-    expect(screen.getByText("The Pirelli preview names 4 compounds, not 3.")).toBeInTheDocument();
+    expect(await screen.findByText("The Pirelli preview names 4 compounds, not 3.")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /layout/ })).toBeInTheDocument();
-    expect(screen.queryByRole("radiogroup", { name: "Map view" })).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Overtaking" })).toHaveAccessibleDescription(
+      "This round's FIA circuit map was published but could not be read.",
+    );
   });
 
   it("leaves the stakes out on a round the shell is not about", async () => {

@@ -11,6 +11,7 @@ import { Panel } from "../components/RaceControlPrimitives";
 import { DriverLink } from "../profiles/EntityLinks";
 
 import type { CircuitEdition, CircuitRecord } from "./weekendTypes";
+import type { ReactNode } from "react";
 
 const EDITIONS_SHOWN = 6;
 /** Winning from this far back reads as places gained. */
@@ -69,7 +70,13 @@ function EditionRow({ edition, index }: { edition: CircuitEdition; index: number
   );
 }
 
-export function CircuitHistoryPanel({ record }: { record: CircuitRecord | null | undefined }) {
+interface CircuitHistoryPanelProps {
+  record: CircuitRecord | null | undefined;
+  /** The link at the panel's foot to the screen with the full story (`PanelExit`). */
+  exit?: ReactNode;
+}
+
+export function CircuitHistoryPanel({ record, exit }: CircuitHistoryPanelProps) {
   return (
     <Panel className="flex h-full flex-col p-5 sm:p-6">
       <PanelHeading as="h2" eyebrow="At this circuit" title="History" />
@@ -110,6 +117,7 @@ export function CircuitHistoryPanel({ record }: { record: CircuitRecord | null |
           )}
         </>
       )}
+      {exit}
     </Panel>
   );
 }

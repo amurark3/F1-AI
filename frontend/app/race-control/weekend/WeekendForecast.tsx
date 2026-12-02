@@ -15,7 +15,7 @@ import { WeatherGlyph } from "./WeatherGlyph";
 import { compassPoint, railFill, rainColor, summariseWeekend } from "./weekendModel";
 
 import type { SessionForecast, SessionPhase, SessionWeather, SessionWeatherRow } from "./weekendTypes";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 const RACE = "Race";
 const stagger = (index: number, step = 0.08): CSSProperties => ({ animationDelay: `${index * step}s` });
@@ -225,7 +225,13 @@ function SummaryChips({ sessions }: { sessions: SessionWeatherRow[] }) {
   );
 }
 
-export function WeekendForecast({ weather }: { weather: SessionWeather | null | undefined }) {
+interface WeekendForecastProps {
+  weather: SessionWeather | null | undefined;
+  /** The link at the panel's foot to the screen with the full story (`PanelExit`). */
+  exit?: ReactNode;
+}
+
+export function WeekendForecast({ weather, exit }: WeekendForecastProps) {
   const sessions = weather?.sessions ?? [];
   return (
     <Panel className="p-5 sm:p-6">
@@ -267,6 +273,7 @@ export function WeekendForecast({ weather }: { weather: SessionWeather | null | 
         whether any reading reported rainfall, never an amount.{" "}
         {weather?.attribution ?? "Weather data by Open-Meteo.com"}.
       </p>
+      {exit}
     </Panel>
   );
 }

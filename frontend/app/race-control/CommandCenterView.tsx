@@ -3,9 +3,12 @@
 import { Suspense, use } from "react";
 
 import { API_BASE } from "@/app/constants/api";
+import { grandPrixHref, predictedOrderHref } from "@/app/lib/entityLinks";
 import { PageHero } from "@/app/ui/PageHero";
 import { Section, SectionSkeleton } from "@/app/ui/section/Section";
 import { useSection, type SectionResult } from "@/app/ui/section/useSection";
+import { SectionHead } from "@/app/ui/SectionHead";
+import { ENGINEER_LINK, RACE_VIEWS } from "@/app/ui/shell/navConfig";
 
 import { BaselineStrategyPanel } from "./components/BaselineStrategyPanel";
 import {
@@ -17,7 +20,11 @@ import {
 } from "./components/CommandCenterPanels";
 import { Disclosure } from "./components/Disclosure";
 import { LiveTimingTower } from "./components/LiveTimingTower";
+import { PanelExit } from "./components/PanelExit";
 import { SkeletonPanel } from "./components/RaceControlPrimitives";
+import { RecordBook } from "./glance/RecordBook";
+import { LastRaceBoard, RoundBoard } from "./glance/RoundBoard";
+import { SeasonBoard } from "./glance/SeasonBoard";
 import { ChampionshipStakes } from "./weekend/ChampionshipStakes";
 import { CircuitHistoryPanel } from "./weekend/CircuitHistoryPanel";
 import { FiaFeedPanel } from "./weekend/FiaFeedPanel";
@@ -87,6 +94,7 @@ function HeroSlot({ shell, circuit, weather }: HeroSlotProps) {
       circuitLoading={circuit.status === "pending"}
       forecast={weather.data?.session_weather?.sessions ?? []}
       forecastAsOf={weather.data?.session_weather?.as_of_label}
+      links={{ hub: grandPrixHref(race.round), circuit: grandPrixHref(race.round, "weekend") }}
     />
   );
 }
@@ -173,11 +181,41 @@ function LiveSlots({ year, seeds }: SlotProps) {
   );
 }
 
+/** The hub tab a panel's story continues on, for the round on now; the hub's own pick without one. */
+function hubTab(round: number | undefined, tab: "sessions" | "weekend"): string {
+  return round === undefined ? RACE_VIEWS["grand-prix"].href : grandPrixHref(round, tab);
+}
+
+function RoundGlance({ year, seeds }: SlotProps) {
+  const race = useSegment(year, "/shell", seeds.shell).data?.race;
+  const predictions = useSegment(year, "/predictions", seeds.predictions);
+  return <RoundBoard race={race} podium={predictions.data?.predicted_podium} />;
+}
+
+function LastRaceGlance({ year, seeds }: SlotProps) {
+  const race = useSegment(year, "/shell", seeds.shell).data?.race;
+  return <LastRaceBoard year={year} race={race} />;
+}
+
+function SeasonGlance({ year, seeds }: SlotProps) {
+  const shell = useSegment(year, "/shell", seeds.shell);
+  return <SeasonBoard year={year} shell={shell.data} />;
+}
+
+function RecordGlance({ year, seeds }: SlotProps) {
+  const race = useSegment(year, "/shell", seeds.shell).data?.race;
+  return <RecordBook raceName={race ? `the ${race.name}` : undefined} />;
+}
+
 function WeatherFeed({ year, seeds }: SlotProps) {
   const weather = useSegment(year, "/weather", seeds.weather);
+  const round = useSegment(year, "/shell", seeds.shell).data?.race?.round;
   return (
     <Section state={weather} label="Weather feed" skeletonClassName="h-[440px]">
-      <WeekendForecast weather={weather.data?.session_weather} />
+      <WeekendForecast
+        weather={weather.data?.session_weather}
+        exit={<PanelExit href={hubTab(round, "sessions")}>Session schedule</PanelExit>}
+      />
     </Section>
   );
 }
@@ -187,25 +225,34 @@ function Stakes({ year, seeds }: SlotProps) {
   const venue = shell.data?.race?.location.split(",")[0] ?? "this round";
   return (
     <Section state={shell} label="Championship standings" skeletonClassName="h-[420px]">
-      <ChampionshipStakes stakes={shell.data?.stakes} venue={venue} />
+      <ChampionshipStakes
+        stakes={shell.data?.stakes}
+        venue={venue}
+        exit={<PanelExit href="/race-control/standings">Full standings</PanelExit>}
+      />
     </Section>
   );
 }
 
 function Podium({ year, seeds }: SlotProps) {
   const predictions = useSegment(year, "/predictions", seeds.predictions);
+  const round = useSegment(year, "/shell", seeds.shell).data?.race?.round;
   return (
     <Section state={predictions} label="Prediction snapshot" skeletonClassName="h-[420px]">
-      <PodiumPanel podium={predictions.data?.predicted_podium ?? []} />
+      <PodiumPanel podium={predictions.data?.predicted_podium ?? []} orderHref={predictedOrderHref(round)} />
     </Section>
   );
 }
 
 function CircuitHistory({ year, seeds }: SlotProps) {
   const circuit = useSegment(year, "/circuit", seeds.circuit);
+  const round = useSegment(year, "/shell", seeds.shell).data?.race?.round;
   return (
     <Section state={circuit} label="Circuit history" skeletonClassName="h-[420px]">
-      <CircuitHistoryPanel record={circuit.data?.record} />
+      <CircuitHistoryPanel
+        record={circuit.data?.record}
+        exit={<PanelExit href={hubTab(round, "weekend")}>Circuit profile</PanelExit>}
+      />
     </Section>
   );
 }
@@ -214,7 +261,10 @@ function Baseline({ year, seeds }: SlotProps) {
   const strategy = useSegment(year, "/strategy", seeds.strategy);
   return (
     <Section state={strategy} label="Baseline strategy" skeletonClassName="h-[420px]" className="flex-1">
-      <BaselineStrategyPanel context={strategy.data?.strategy_context} />
+      <BaselineStrategyPanel
+        context={strategy.data?.strategy_context}
+        exit={<PanelExit href={RACE_VIEWS.telemetry.href}>Tyre degradation in Telemetry</PanelExit>}
+      />
     </Section>
   );
 }
@@ -223,7 +273,10 @@ function RiskRegister({ year, seeds }: SlotProps) {
   const weather = useSegment(year, "/weather", seeds.weather);
   return (
     <Section state={weather} label="Risk register" skeletonClassName="h-[420px]" className="xl:w-[400px] xl:shrink-0">
-      <RiskRegisterPanel risks={weather.data?.risk_register ?? []} />
+      <RiskRegisterPanel
+        risks={weather.data?.risk_register ?? []}
+        exit={<PanelExit href={ENGINEER_LINK.href}>Ask the AI Engineer</PanelExit>}
+      />
     </Section>
   );
 }
@@ -249,6 +302,25 @@ export function CommandCenterView({ year, seeds }: SlotProps) {
       <Suspense fallback={null}>
         <LiveSlots year={year} seeds={seeds} />
       </Suspense>
+
+      <SectionHead index={1} title="This round" className="pt-6" />
+      <Suspense fallback={<SectionSkeleton className="h-[460px]" />}>
+        <RoundGlance year={year} seeds={seeds} />
+      </Suspense>
+      <SectionHead index={2} title="Last race" className="pt-6" />
+      <Suspense fallback={<SectionSkeleton className="h-[150px]" />}>
+        <LastRaceGlance year={year} seeds={seeds} />
+      </Suspense>
+      <SectionHead index={3} title="The season" className="pt-6" />
+      <Suspense fallback={<SectionSkeleton className="h-[190px]" />}>
+        <SeasonGlance year={year} seeds={seeds} />
+      </Suspense>
+      <SectionHead index={4} title="Record book" className="pt-6" />
+      <Suspense fallback={<SectionSkeleton className="h-[320px]" />}>
+        <RecordGlance year={year} seeds={seeds} />
+      </Suspense>
+      <SectionHead index={5} title="Weekend detail" className="pt-6" />
+
       <Suspense fallback={<SectionSkeleton className="h-[440px]" />}>
         <WeatherFeed year={year} seeds={seeds} />
       </Suspense>

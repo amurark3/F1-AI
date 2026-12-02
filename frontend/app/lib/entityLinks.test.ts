@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { debriefHref, driverHref, grandPrixHref, teamHref } from "./entityLinks";
+import { debriefHref, driverHref, grandPrixHref, predictedOrderHref, teamHref } from "./entityLinks";
 
 describe("entity links", () => {
   it("escape ids into driver and team paths", () => {
@@ -18,5 +18,10 @@ describe("entity links", () => {
   it("open a Grand Prix round on a tab and a year when given", () => {
     expect(grandPrixHref(5)).toBe("/race-control/grand-prix?round=5");
     expect(grandPrixHref(5, "grid", 2025)).toBe("/race-control/grand-prix?round=5&tab=grid&year=2025");
+  });
+
+  it("open the predicted order of a round, or of the hub's own pick", () => {
+    expect(predictedOrderHref(5)).toBe("/race-control/grand-prix?round=5&tab=predictions&view=order#predictions");
+    expect(predictedOrderHref()).toBe("/race-control/grand-prix?tab=predictions&view=order#predictions");
   });
 });

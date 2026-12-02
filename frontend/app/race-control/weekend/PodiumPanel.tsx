@@ -1,13 +1,13 @@
 "use client";
 
-import Link from "next/link";
-
+import { predictedOrderHref } from "@/app/lib/entityLinks";
 import { getTeamColor } from "@/app/lib/teamColors";
 import { AnimatedNumber } from "@/app/ui/AnimatedNumber";
 import { DriverName } from "@/app/ui/names/DriverName";
 import { TeamName } from "@/app/ui/names/TeamName";
 import { PanelHeading } from "@/app/ui/PanelHeading";
 
+import { PanelExit } from "../components/PanelExit";
 import { Panel } from "../components/RaceControlPrimitives";
 import { DriverLink, TeamLink } from "../profiles/EntityLinks";
 
@@ -59,7 +59,16 @@ function Step({ pick, place, height, rise }: { pick: PodiumPick; place: number; 
   );
 }
 
-export function PodiumPanel({ podium }: { podium: PodiumPick[] }) {
+interface PodiumPanelProps {
+  podium: PodiumPick[];
+  /** Where "Full predicted order" goes: the hub's predictions tab, for a round when one is given. */
+  orderHref?: string;
+}
+
+export function PodiumPanel({
+  podium,
+  orderHref = predictedOrderHref(),
+}: PodiumPanelProps) {
   const ready = podium.length >= 3;
   return (
     <Panel className="flex h-full flex-col p-5 sm:p-6">
@@ -78,12 +87,7 @@ export function PodiumPanel({ podium }: { podium: PodiumPick[] }) {
         </p>
       )}
 
-      <Link
-        href="/race-control/grand-prix?tab=predictions&view=order#predictions"
-        className="mt-5 inline-block font-mono text-xs font-semibold uppercase tracking-[0.14em] text-rc-ink hover:underline"
-      >
-        Full predicted order →
-      </Link>
+      <PanelExit href={orderHref}>Full predicted order</PanelExit>
     </Panel>
   );
 }

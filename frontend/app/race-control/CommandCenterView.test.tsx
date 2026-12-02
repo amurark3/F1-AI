@@ -4,7 +4,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useLiveTiming } from "@/app/hooks/useLiveTiming";
 import { useServerStatus, type ServerState } from "@/app/hooks/useServerStatus";
-import { DIRECTORY_2026, OVERVIEW_SEGMENTS_2026 } from "@/test/fixtures";
+import {
+  CHAMPION_STATS,
+  DIRECTORY_2026,
+  OVERVIEW_SEGMENTS_2026,
+  POWER_UNITS_2026,
+  RACE_RESULTS_2026,
+  TEAMS_2026,
+} from "@/test/fixtures";
+import { CHAMPIONS } from "@/test/fixtures/champions";
 import { apiUrl, server } from "@/test/msw/server";
 import { renderWithProviders } from "@/test/render";
 
@@ -42,6 +50,12 @@ async function renderView(seeds: OverviewSeeds) {
 function serve(bodies: Bodies = {}) {
   server.use(
     http.get(apiUrl("/api/profiles/:year/directory"), () => HttpResponse.json(DIRECTORY_2026)),
+    // The glance boards: the last race, the power units and the champions.
+    http.get(apiUrl("/api/race-control/results/2026/:round"), () => HttpResponse.json(RACE_RESULTS_2026.mexicoCity)),
+    http.get(apiUrl("/api/race-control/power-units/2026"), () => HttpResponse.json(POWER_UNITS_2026)),
+    http.get(apiUrl("/api/race-control/teams/2026"), () => HttpResponse.json(TEAMS_2026)),
+    http.get(apiUrl("/api/champions/latest"), () => HttpResponse.json(CHAMPIONS.latest)),
+    http.get(apiUrl("/api/champions/stats"), () => HttpResponse.json(CHAMPION_STATS)),
     ...SEGMENTS.map((segment) =>
       http.get(apiUrl(`/api/race-control/overview/2026/${segment}`), () =>
         HttpResponse.json(segment in bodies ? bodies[segment] : OVERVIEW_SEGMENTS_2026[segment]),
@@ -88,6 +102,39 @@ describe("CommandCenterView", () => {
     expect(screen.getByText("Sources & assumptions")).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Running order" })).not.toBeInTheDocument();
     expect(useLiveTiming).toHaveBeenCalledWith(0, 0);
+  });
+
+  it("opens every screen from here: the hub, the glance boards and each panel's foot", async () => {
+    await renderView(seedOf());
+    const link = (name: string | RegExp) => screen.getByRole("link", { name });
+
+    expect(link("Open the Grand Prix")).toHaveAttribute("href", "/race-control/grand-prix?round=20");
+    expect(link("Corners & zones →")).toHaveAttribute("href", "/race-control/grand-prix?round=20&tab=weekend");
+    expect(link("Standings →")).toHaveAttribute("href", "/race-control/standings");
+    for (const name of ["This round", "Last race", "The season", "Record book", "Weekend detail"]) {
+      expect(screen.getByRole("heading", { level: 2, name })).toBeInTheDocument();
+    }
+    expect(link("Session schedule →")).toHaveAttribute("href", "/race-control/grand-prix?round=20&tab=sessions");
+    expect(link("Full standings →")).toHaveAttribute("href", "/race-control/standings");
+    expect(link("Full predicted order →")).toHaveAttribute(
+      "href",
+      "/race-control/grand-prix?round=20&tab=predictions&view=order#predictions",
+    );
+    expect(link("Circuit profile →")).toHaveAttribute("href", "/race-control/grand-prix?round=20&tab=weekend");
+    expect(link("Tyre degradation in Telemetry →")).toHaveAttribute("href", "/race-control/telemetry");
+    expect(link("Ask the AI Engineer →")).toHaveAttribute("href", "/race-control/engineer");
+    expect(link(/Ask the engineer/)).toHaveTextContent(`Ask about the ${OVERVIEW_SEGMENTS_2026.shell.race?.name}`);
+  });
+
+  it("sends a panel's link to the hub's own pick while there is no race", async () => {
+    serve({ shell: {} });
+    await renderView(seedOf({ shell: {} }));
+    expect(screen.getByRole("link", { name: "Session schedule →" })).toHaveAttribute(
+      "href",
+      "/race-control/grand-prix",
+    );
+    expect(screen.getByRole("link", { name: "Circuit profile →" })).toHaveAttribute("href", "/race-control/grand-prix");
+    expect(screen.getByRole("link", { name: /Ask the engineer/ })).toHaveTextContent("Ask about this weekend");
   });
 
   it("reads each panel's empty branches when the segments carry nothing", async () => {

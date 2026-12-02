@@ -33,3 +33,9 @@ export function grandPrixHref(round: number, tab?: GrandPrixTab, year?: number):
   if (year !== undefined) query.set("year", String(year));
   return `/race-control/grand-prix?${query.toString()}`;
 }
+
+/** The full predicted running order, on a round's Predictions tab; with no round, the hub picks it. */
+export function predictedOrderHref(round?: number): string {
+  const tab = round === undefined ? "/race-control/grand-prix?tab=predictions" : grandPrixHref(round, "predictions");
+  return `${tab}&view=order#predictions`;
+}

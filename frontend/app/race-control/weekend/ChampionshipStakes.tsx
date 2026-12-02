@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import type { ChampionshipTable } from "@/app/lib/clinch";
 import { getTeamColor } from "@/app/lib/teamColors";
@@ -123,7 +123,14 @@ function StakesTable({ stakes, table, venue }: { stakes: TableStakes; table: Tab
   );
 }
 
-export function ChampionshipStakes({ stakes, venue }: { stakes: Stakes | null | undefined; venue: string }) {
+interface ChampionshipStakesProps {
+  stakes: Stakes | null | undefined;
+  venue: string;
+  /** The link at the panel's foot to the screen with the full story (`PanelExit`). */
+  exit?: ReactNode;
+}
+
+export function ChampionshipStakes({ stakes, venue, exit }: ChampionshipStakesProps) {
   const [table, setTable] = useState<Table>("drivers");
   const current = stakes?.[table] ?? null;
   return (
@@ -153,6 +160,7 @@ export function ChampionshipStakes({ stakes, venue }: { stakes: Stakes | null | 
             : ""}
         </p>
       )}
+      {exit}
     </Panel>
   );
 }

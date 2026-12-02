@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { LocalTime } from "@/app/components/LocalTime";
 import { CIRCUIT_FRAME, CircuitMap } from "@/app/ui/CircuitMap";
 import { Countdown } from "@/app/ui/Countdown";
@@ -55,7 +57,15 @@ function NextSessionCountdown({ sessions }: { sessions: Record<string, string> }
   );
 }
 
-function MapSlot({ circuit, loading, name }: { circuit: OverviewCircuit | undefined; loading: boolean; name: string }) {
+interface MapSlotProps {
+  circuit: OverviewCircuit | undefined;
+  loading: boolean;
+  name: string;
+  /** Where the circuit is drawn in full, with its corners and zones. */
+  detailHref?: string;
+}
+
+function MapSlot({ circuit, loading, name, detailHref }: MapSlotProps) {
   if (loading) return <SkeletonPanel className={`h-full ${CIRCUIT_FRAME}`} />;
   if (!circuit?.map) {
     return (
@@ -73,8 +83,15 @@ function MapSlot({ circuit, loading, name }: { circuit: OverviewCircuit | undefi
       <div className="relative flex-1">
         <CircuitMap map={circuit.map} name={name} />
       </div>
-      <figcaption className="mt-2 text-right font-mono text-[10px] uppercase tracking-[0.16em] text-rc-ink-3">
-        Layout · {circuit.map.source} {circuit.map.season}
+      <figcaption className="mt-2 flex flex-wrap justify-end gap-x-6 gap-y-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-rc-ink-3">
+        <span>
+          Layout · {circuit.map.source} {circuit.map.season}
+        </span>
+        {detailHref && (
+          <Link href={detailHref} className="order-first mr-auto text-rc-ink hover:underline">
+            Corners &amp; zones →
+          </Link>
+        )}
       </figcaption>
     </figure>
   );
@@ -96,9 +113,19 @@ interface WeekendHeroProps {
   forecast: SessionWeatherRow[];
   /** The stored forecast's "as of" label, when the live feed failed. */
   forecastAsOf?: string | null;
+  /** On the Command Center: the hub to open this round in, and its circuit view. */
+  links?: { hub: string; circuit: string };
 }
 
-export function WeekendHero({ race, totalRounds, circuit, circuitLoading, forecast, forecastAsOf }: WeekendHeroProps) {
+export function WeekendHero({
+  race,
+  totalRounds,
+  circuit,
+  circuitLoading,
+  forecast,
+  forecastAsOf,
+  links,
+}: WeekendHeroProps) {
   const status = STATUS[race.status] ?? { label: race.status, tone: "neutral" as const };
   const starts = Object.values(race.sessions).sort((a, b) => a.localeCompare(b));
   const label = circuitLabel(race, circuit);
@@ -125,11 +152,25 @@ export function WeekendHero({ race, totalRounds, circuit, circuitLoading, foreca
             )}
           </>
         }
-        aside={<MapSlot circuit={circuit} loading={circuitLoading} name={label.name} />}
+        aside={<MapSlot circuit={circuit} loading={circuitLoading} name={label.name} detailHref={links?.circuit} />}
       >
         <div className="space-y-8">
           <SessionWeatherStrip rows={forecast} asOf={forecastAsOf} />
           <NextSessionCountdown sessions={race.sessions} />
+          {links && (
+            <Link
+              href={links.hub}
+              className="group inline-flex items-center gap-3 rounded bg-f1-red px-5 py-3.5 font-display text-[17px] font-bold uppercase leading-none tracking-[0.06em] text-rc-ink transition-[filter] hover:brightness-110"
+            >
+              Open the Grand Prix
+              <span
+                aria-hidden="true"
+                className="font-mono text-sm transition-transform duration-150 group-hover:translate-x-[3px] motion-reduce:transition-none"
+              >
+                →
+              </span>
+            </Link>
+          )}
         </div>
       </PageHero>
       <CircuitStats

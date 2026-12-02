@@ -19,6 +19,7 @@ import { compoundColor } from "../grand-prix/tyreCompounds";
 import { Panel } from "./RaceControlPrimitives";
 
 import type { StrategyContext, StrategyPlan, StrategySource } from "./CommandCenterPanels";
+import type { ReactNode } from "react";
 
 const NO_CONTEXT = "The baseline plan has not arrived yet.";
 
@@ -180,7 +181,13 @@ function Alternatives({ items }: { items: NonNullable<StrategyContext["alternati
   );
 }
 
-export function BaselineStrategyPanel({ context }: { context: StrategyContext | undefined }) {
+interface BaselineStrategyPanelProps {
+  context: StrategyContext | undefined;
+  /** The link at the panel's foot to the screen with the full story (`PanelExit`). */
+  exit?: ReactNode;
+}
+
+export function BaselineStrategyPanel({ context, exit }: BaselineStrategyPanelProps) {
   const source = context?.data_source;
   const measured = source?.mode === "edition" ? source : null;
   const plan = context?.plan;
@@ -213,6 +220,7 @@ export function BaselineStrategyPanel({ context }: { context: StrategyContext | 
       <Alternatives items={context?.alternatives ?? []} />
 
       {context && measured && <MeasuredGrid context={context} source={measured} />}
+      {exit}
     </Panel>
   );
 }

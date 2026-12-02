@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId } from "react";
 
 import { AnimatedNumber } from "@/app/ui/AnimatedNumber";
@@ -23,6 +24,8 @@ interface TileProps {
   sub: string;
   visual?: ReactNode;
   index: number;
+  /** The screen the figure comes from, linked under it once there is data. */
+  link?: { href: string; label: string };
 }
 
 /**
@@ -47,7 +50,7 @@ function shownFor(
   return { figure: value, unit, caption: sub };
 }
 
-function Tile({ label, state, value, unit, sub, visual, index }: TileProps) {
+function Tile({ label, state, value, unit, sub, visual, index, link }: TileProps) {
   const labelId = useId();
   const shown = shownFor(state, value, unit, sub);
   const hasData = state.status === "ready" || state.status === "stale";
@@ -66,6 +69,14 @@ function Tile({ label, state, value, unit, sub, visual, index }: TileProps) {
           unit={shown.unit}
           sub={shown.caption ?? undefined}
         />
+        {link && hasData && (
+          <Link
+            href={link.href}
+            className="mt-2 inline-block font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-rc-ink hover:underline"
+          >
+            {link.label} →
+          </Link>
+        )}
         {state.status === "stale" && <StaleMark state={state} className="mt-2" />}
         {state.status === "failed" && (
           <p className="mt-2">
@@ -154,6 +165,7 @@ export function KeyNumbers({ rain, pit, title, history }: KeyNumbersProps) {
         value={titleValue.value}
         unit={titleValue.unit}
         sub={titleValue.sub}
+        link={{ href: "/race-control/standings", label: "Standings" }}
       />
       <Tile
         index={3}

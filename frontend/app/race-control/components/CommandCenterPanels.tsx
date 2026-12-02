@@ -13,6 +13,7 @@ import { f1, rc } from "@/app/ui/tokens";
 import { Panel } from "./RaceControlPrimitives";
 
 import type { ChampionshipStakes, LapRecord, RiskCard, RiskLevel, SessionWeather } from "../weekend/weekendTypes";
+import type { ReactNode } from "react";
 
 export interface RaceEvent {
   round: number;
@@ -146,7 +147,13 @@ const RISK_STYLE: Record<RiskLevel, { rule: string; text: string }> = {
 };
 
 /** The risk register as short cards, graded from the race-day forecast and the standings. */
-export function RiskRegisterPanel({ risks }: { risks: RiskCard[] }) {
+interface RiskRegisterPanelProps {
+  risks: RiskCard[];
+  /** The link at the panel's foot to the screen with the full story (`PanelExit`). */
+  exit?: ReactNode;
+}
+
+export function RiskRegisterPanel({ risks, exit }: RiskRegisterPanelProps) {
   return (
     <Panel className="h-full p-5 sm:p-6">
       <PanelHeading as="h2" eyebrow="Risk register" title="Weekend risks" />
@@ -171,6 +178,7 @@ export function RiskRegisterPanel({ risks }: { risks: RiskCard[] }) {
           );
         })}
       </ul>
+      {exit}
     </Panel>
   );
 }

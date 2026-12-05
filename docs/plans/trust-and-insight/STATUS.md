@@ -15,6 +15,8 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | S7 Headers / CSP / CORS | todo | | |
 | S8 Rate limits + budget | todo | | after S4 |
 | S9 Secret scanning | todo | | phase close: security-review |
+| S10 Hardening sweep | todo | | audit §6 notes |
+| S11 Chat retention | todo | | after S3 |
 | O1–O4 | todo | | after S6; O4 after M2 |
 | E1–E4 | todo | | after S2, S4 |
 | M1 Simulator | in progress | worktree agent | own lane |
@@ -25,6 +27,8 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 ## Outside this plan
 
 Session f1-ai-81 (security audit, 2026-12-05) owns: TtlCache eviction and unbounded cache keys (`app/utils/ttl_cache.py`, power-units `report._cache`), and Jolpica budget spend on `/grid` and `/stints` cache misses (`app/data/jolpica.py` and the service layer, not `race_control.py`).
+
+Audit report (read-only, outside the repo): `~/security-audit-skill/F1-AI/run-1/REPORT.md`. All 11 findings are mapped to S1, S2, S8, S9 or the f1-ai-81 cache branch, and the §6 notes to S4, S7, S8, S9, S10 and S11.
 
 ## Handoff
 

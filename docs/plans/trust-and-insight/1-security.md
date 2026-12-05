@@ -37,6 +37,8 @@ def test_a_denied_operation_is_logged_as_a_security_event(caplog_structlog):
 - [ ] **Step 4: Run the file plus `tests/test_tools_reference.py`.** Expected: PASS.
 - [ ] **Step 5: Commit** `fix: deny non-read operations inside SQLite with an authorizer`
 
+Added 2026-12-05 (audit from session f1-ai-81): `SELECT randomblob(900000000)` passes both layers. Also `conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_VALUE_BYTES = 1_000_000)`; "too big" becomes `QueryValidationError("Query result is too large.")` with `security.sql_denied reason=too_large`. Test: `test_a_huge_value_is_refused` (`randomblob(2000000)`).
+
 ---
 
 ### Task S2: Server-signed assistant turns
@@ -68,6 +70,8 @@ def test_a_dropped_turn_is_logged(caplog_structlog): ...                    # ev
 ```
 
 Frontend: `"sends back the signature it received, on the exact text shown"`. Stream a fake answer with `[TURN_SIG]abc[/TURN_SIG]` and assert that the next request body has `{role: "assistant", content: <shown text>, sig: "abc"}` and that the marker is not displayed.
+
+Added 2026-12-05 (audit): **marker forgery.** Model text can emit its own `[ANSWER_DATA]…[/ANSWER_DATA]` (or `TURN_SIG` / `USER_TOKEN`), and the client takes the last one. Before streaming, `_final_chunk` strips every `STREAM_MARKER` match from the model's answer text, and only server code appends markers. The client takes markers only from the final server-appended block, never from answer text (`engineerModel.ts` `parseChatStream`). Tests: `test_markers_in_model_text_are_stripped` (backend) and `"ignores a marker inside answer text"` (frontend).
 
 - [ ] **Step 2: Run them.** Expected: FAIL (module missing).
 - [ ] **Step 3: Implement** the interfaces above. `CHAT_SIGNING_KEY` is read once in `config.py`. When `ENVIRONMENT == "production"` and the key is empty, log `security.signing_key_missing` at error level at startup; don't crash the boot.
@@ -230,6 +234,8 @@ def test_sentry_events_are_redacted(): ...
   - When the budget is exhausted, chat streams `BUDGET_SPENT_NOTICE` = "**Box, box:** The AI Engineer has used today's allowance. It's back at 00:00 UTC." and logs `security.llm_budget_spent` once per day.
   - WebSocket: `MAX_SOCKETS_PER_IP = 3` and `MAX_SOCKETS = 200`; refused with close code 1013.
   - Every 429 logs `security.rate_limited` with `limiter=<name>` (no IP; O1 adds the hashed one).
+  - Added 2026-12-05 (audit): `MAX_TOOL_CALLS_PER_QUESTION = 12` in `chat._run_tool_calls`. Calls past the cap get the tool message "Tool budget for this question is spent; answer from what you have." and log `security.tool_cap`.
+  - Added 2026-12-05 (audit): the live socket's `_shared_lookup` / `_fetch_feeds` go through `app/api/single_flight.py`, and every OpenF1 request goes through the shared pacer (the plan's OpenF1 rule).
 
 - [ ] **Step 1: Write the failing tests:**
   - `test_true_client_ip_cannot_choose_the_key`
@@ -240,6 +246,8 @@ def test_sentry_events_are_redacted(): ...
   - `test_a_spent_budget_streams_the_notice_without_calling_a_provider`
   - `test_a_budget_spent_mid_turn_ends_with_the_notice` (Review focus 4)
   - `test_a_fourth_socket_from_one_ip_is_refused`
+  - `test_tool_calls_past_the_cap_are_refused`
+  - `test_two_sockets_share_one_lookup` and `test_live_feeds_use_the_openf1_pacer`
 - [ ] **Step 2: Run them.** Expected: FAIL.
 - [ ] **Step 3: Implement.** Update the DECISIONS.md H4 row: `cf-connecting-ip` only. `shortcut:` the limiters stay in-process; move them to the store if Render ever runs more than one instance.
 - [ ] **Step 4: Run the full backend suite.** Expected: PASS.
@@ -251,7 +259,7 @@ def test_sentry_events_are_redacted(): ...
 
 **Files:**
 - Create: `.gitleaks.toml` (extend the default rules; allowlist `backend/tests/fixtures/**` sample strings only)
-- Modify: `.github/workflows/pr-auto-review.yml` (add a `gitleaks/gitleaks-action` job), `.github/workflows/retrain.yml:76-77` (move `secrets.RETRAIN_PAT` into `env:` and reference `$RETRAIN_PAT`), and every workflow without a top-level `permissions:` (add `contents: read`)
+- Modify: `.github/workflows/pr-auto-review.yml` (add a `gitleaks/gitleaks-action` job), `.github/workflows/retrain.yml:76-77` (move `secrets.RETRAIN_PAT` into `env:` and reference `$RETRAIN_PAT`; added 2026-12-05 (audit): bind the auto-merge to the pushed commit with `gh pr merge --match-head-commit "$HEAD_SHA"`), and every workflow without a top-level `permissions:` (add `contents: read`)
 - Create: `frontend/scripts/check-bundle.mjs`; Modify: `frontend/package.json` (`"check:bundle"`), `pr-auto-review.yml` (run it after `build`)
 - Modify: `backend/mcp_server.py` (`--sse` binds `127.0.0.1` only and refuses any other host)
 - Test: `frontend/scripts/check-bundle.test.mjs` (Vitest), `backend/tests/test_mcp_server.py`

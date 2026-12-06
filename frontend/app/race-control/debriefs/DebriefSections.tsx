@@ -12,8 +12,10 @@ import { GridToFinish } from "./GridToFinish";
 import { LapLeaders } from "./LapLeaders";
 import { OvertakesBoard } from "./OvertakesBoard";
 import { PenaltyTimeline } from "./PenaltyTimeline";
+import { RacePace } from "./RacePace";
 import { RaceTrace } from "./RaceTrace";
 import { RadioMoments } from "./RadioMoments";
+import { SatVsSun } from "./SatVsSun";
 import { TitleBanners } from "./TitleBanner";
 import {
   useDebriefLaps,
@@ -21,6 +23,7 @@ import {
   useDebriefPenalties,
   useDebriefRadio,
   useDebriefSummary,
+  useRacePace,
   type DebriefSeeds,
 } from "./useDebriefSections";
 
@@ -38,6 +41,7 @@ function Body({ year, round, seeds }: BodyProps) {
   const penalties = useDebriefPenalties(year, round);
   const overtakes = useDebriefOvertakes(year, round);
   const radio = useDebriefRadio(year, round);
+  const pace = useRacePace(year, round);
   const { data } = summary;
 
   return (
@@ -60,6 +64,12 @@ function Body({ year, round, seeds }: BodyProps) {
           </Section>
           <Section state={laps} label="Race trace" skeletonClassName="h-[420px]">
             {laps.data && <RaceTrace laps={laps.data} year={year} round={round} />}
+          </Section>
+          <Section state={pace} label="Race pace" skeletonClassName="h-[420px]">
+            {pace.data && data && <RacePace pace={pace.data} summary={data} />}
+          </Section>
+          <Section state={pace} label="Saturday against Sunday" skeletonClassName="h-[420px]">
+            {pace.data && data && <SatVsSun pace={pace.data} summary={data} />}
           </Section>
         </div>
       </section>

@@ -33,6 +33,7 @@ from app.services.race_control_debriefs import build_race_debrief
 from app.services.race_control_standings import build_intel, build_teams
 from app.services.race_glance import build_race_glance
 from app.services.race_grid import build_starting_grid
+from app.services.race_pace import build_race_pace
 from app.services.race_results import build_race_results
 from app.services.race_strategy_board import build_race_strategy
 from app.services.weekend_sessions import build_weekend_sessions
@@ -375,6 +376,11 @@ async def get_pit_window(year: int, round_num: int) -> dict:
             "unread": "The pit window could not be read",
             **client_error("api.race_control_pit_window.error", exc, year=year, round=round_num),
         }
+
+
+@router.get("/debrief/{year}/{round_num}/pace")
+async def get_debrief_pace(year: int, round_num: int) -> dict:
+    return await _debrief_part("pace", build_race_pace, year, round_num)
 
 
 @router.get("/health")

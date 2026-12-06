@@ -20,6 +20,7 @@ import type {
   DebriefPenalties,
   DebriefRadio,
   DebriefSummary,
+  RacePace,
 } from "@/app/race-control/debriefs/debriefTypes";
 
 import raw from "./debrief-2026-r19.json";
@@ -33,3 +34,48 @@ export const DEBRIEF_R19 = raw as unknown as {
 };
 
 export const DEBRIEF_RADIO_R19 = radioRaw as DebriefRadio;
+
+/**
+ * The shape of `/debrief/2026/19/pace` over the R19 classification above. The numbers are made up for the
+ * tests (nothing was captured), so no page may show them as data.
+ */
+export const DEBRIEF_PACE_R19: RacePace = {
+  drivers: [
+    {
+      driver_code: "HAM",
+      corrected_s: 0,
+      raw_s: 0.15,
+      laps_used: 41,
+      finish: { position: 2, status: "finished" },
+      quali: { gap_pct: 0.12, rank: 3, phase: "Q3" },
+    },
+    {
+      driver_code: "VER",
+      corrected_s: 0.09,
+      raw_s: 0,
+      laps_used: 40,
+      finish: { position: 1, status: "finished" },
+      quali: { gap_pct: 0, rank: 1, phase: "Q3" },
+    },
+    {
+      driver_code: "ANT",
+      corrected_s: 0.2,
+      raw_s: 0.3,
+      laps_used: 39,
+      finish: { position: 3, status: "finished" },
+      quali: { gap_pct: 0.05, rank: 2, phase: "Q3" },
+    },
+    {
+      driver_code: "ALO",
+      corrected_s: 0.8,
+      raw_s: 0.9,
+      laps_used: 12,
+      finish: { position: null, status: "dnf" },
+      quali: null,
+    },
+  ],
+  race_gap_pct: { HAM: 0, VER: 0.1, ANT: 0.22, ALO: 0.88 },
+  fuel_s_per_lap: 0.031,
+  traffic_filter: true,
+  too_few_laps: ["STR"],
+};

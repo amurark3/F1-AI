@@ -13,7 +13,7 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | S5 | removed | | no paid OpenF1 |
 | S6 Redaction | done | 6596958 | |
 | S7 Headers / CSP / CORS | done | 5a88d15 | owner: Render ALLOWED_ORIGINS must be https-only and set explicitly (http entries and the localhost default are dropped in production); Vercel NEXT_PUBLIC_API_URL is baked into the CSP |
-| S8 Rate limits + budget | in progress | task/s8 | rebase over U5 when it merges; rebase over U5's race_control.py route; add limit_heavy to U3/U5 routes and the U2 calibration route; ip_hash on rate_limited events (O1) |
+| S8 Rate limits + budget | done | 0fa97bc | client IP = cf-connecting-ip then socket peer (true-client-ip dropped); api 120/min, heavy 20/min + 300/day, chat 6/min + 100/day; LLM budget 200/day (CHAT_DAILY_LLM_CALLS); sockets 3/IP, 200 total. VERIFY AFTER DEPLOY: ip_hash on security.rate_limited varies per visitor (if not, Render isn't behind Cloudflare and everyone shares one key); Vercel SSR fetches share Vercel IPs; Render should accept only Cloudflare traffic |
 | S9 Secret scanning | done | merged | gitleaks history clean (5 false positives allowlisted); dismiss stale approvals ON (2026-12-06); auto-retrain/* push restriction not needed while the owner is the only collaborator; phase close /security-review after S8 |
 | S10 Hardening sweep | done | 9162250, a7e8e14, e290344 | model.sha256 recomputed after merging origin/main (retrain v2026.22.0); power-units cache on fix/audit-caches |
 | S11 Chat retention | done | 305c4a3 | first deploy purges prod chat rows older than 90 days, then daily; undo after delete is local-only (server rows gone); regenerate can't delete the replaced row yet (client has no row ids): follow-up |
@@ -32,7 +32,7 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | U1 Probabilities UI | done | e9fad3d | confidence_low/high removed everywhere; dashes + footnote when uncalibrated; OrderPanels podium view still has hard-coded hex colours (pre-existing): follow-up |
 | U2 Calibration panel | done | 18d06a7 | 404 'not available yet' state until calibration.json ships; route gets its rate limit in S8 |
 | U5 Race pace | done | f767f99 | OPEN (user): corrected pace has no per-compound offset, so a soft-tyre runner can look faster than a hard-tyre runner; NC added as a finish state; SlopeChart label order fixed ("VER P3 +0.12%") |
-| U6 Command Center cards | in progress | task/u6 | |
+| U6 Command Center cards | done | 1830b1b | Chances card hidden until calibration ships (reads latest stored phase); Pace card links to debrief #race-pace; cards full-width under each board (mockup showed a pair) |
 
 ## Outside this plan
 
@@ -45,6 +45,8 @@ fix/audit-caches: merged 2026-12-05 (4f49336 TtlCache bound + power-units cache,
 Flaky capsys log tests (prediction_cache, fastf1_cache) fixed in 25d6489: the redaction test leaked setup_logging's global config.
 
 dev merged origin/main on 2026-12-06 (f7646b8: dependabot bumps + model retrain). Root frontend/node_modules predates those bumps: run `npm ci` once no agent is using the symlinked copy.
+
+All tasks merged on dev 2026-12-06 (1830b1b). Full gates on the merged tree: backend 7350 passed + Ruff; frontend lint, typecheck, 2380 tests, build, Playwright 101/101. Remaining: phase-close /security-review, then follow-ups (E1 run._ask dedupe; regenerate deletes the replaced row; OrderPanels hex colours; U5 compound offset decision).
 
 ## Handoff
 

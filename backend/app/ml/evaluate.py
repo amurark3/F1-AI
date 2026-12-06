@@ -291,7 +291,9 @@ def build_calibration(df: pd.DataFrame) -> Calibration:
 def _print_calibration(cal: Calibration) -> None:
     print(
         f"\nCalibrated probabilities over {cal.races} races, {cal.calls} driver-races scored "
-        f"(tau {cal.tau:.3f}, interval coverage {cal.interval_coverage:.3f}, target 0.75-0.85)"
+        f"(tau {cal.tau:.3f}, interval coverage {cal.interval_coverage:.3f}, target 0.75-0.85; "
+        f"inclusive {cal.interval_coverage_inclusive:.3f}, model's own draws inclusive "
+        f"{cal.interval_coverage_self_inclusive:.3f})"
     )
     print("target".ljust(8) + "brier".rjust(9) + "grid brier".rjust(12) + "log loss".rjust(10) + "ece".rjust(8))
     for target, m in cal.metrics.items():

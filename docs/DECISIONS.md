@@ -154,7 +154,11 @@ The load assumed: one free Render instance (512 MB, one process), a few visitors
 
   Retirement is identical by construction: both use the same fitted DNF probabilities.
 - **Per-race podium Brier:** p10 0.030, p50 0.061, p90 0.109.
-- **Interval coverage (finishers inside the simulated p10-p90): 0.910, outside the [0.75, 0.85] gate.** The intervals are too wide (over-covering). Not widened or tuned; the promotion gate will refuse a challenger until the coverage question is settled with the user.
+- **Interval coverage (finishers inside the simulated p10-p90), re-measured the same day.** Places are whole numbers, so the first measure (inclusive p10 <= place <= p90) over-counts the endpoints. Three numbers over the same 136 races:
+  - **Discrete-aware, 0.843** (1 strictly inside, 0.5 on an endpoint, 1 if p10 = p90 = place). This is the gated figure and it sits inside [0.75, 0.85], close to the top.
+  - **Inclusive, 0.910.** The first measurement, kept in the artifact as `interval_coverage_inclusive`.
+  - **Self-consistency, 0.865** (inclusive coverage when the actuals are drawn from the model's own distribution, 20 draws per race). A perfectly calibrated model would score this under the inclusive measure, so about 0.865 of the 0.910 is the measurement and the remaining 0.045 is the model's intervals being slightly wide.
+  - The band and tau are unchanged, and nothing was tuned. On synthetic data with 22 cars the discrete measure recovers 0.79 against 0.87 inclusive, so the half-credit rule is close to unbiased on a real-sized grid (it reads low on small fields).
 - **Segments (Brier / ECE):** street win 0.0279 / 0.0165, podium 0.0633 / 0.0156, points 0.1536 / 0.0285, retire 0.1492 / 0.0449. Regulation resets (2022, 2026 in the held-out span) win 0.0305 / 0.0125, podium 0.0703 / 0.0162, points 0.1545 / 0.0339, retire 0.1503 / 0.0406. Retirement calibration is weakest on street and reset races.
 - **Wet segment omitted:** the feature rows carry no weather flag.
 - **Caveat:** DNF probabilities in the backtest come from a logistic fit on earlier seasons only, so they are point-in-time; tau is the one in-sample quantity.

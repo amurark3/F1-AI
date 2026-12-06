@@ -24,14 +24,16 @@ from app.ml.calibration import (
 CARS = 10
 
 
-def _folds(tau: float, races: int, *, seed: int = 0, first_year: int = 2021, per_year: int = 10) -> list[RaceFold]:
+def _folds(
+    tau: float, races: int, *, seed: int = 0, first_year: int = 2021, per_year: int = 10, cars: int = CARS
+) -> list[RaceFold]:
     rng = np.random.default_rng(seed)
     folds = []
     for i in range(races):
-        scores = rng.normal(0, 3, CARS)
-        keys = -scores / tau + rng.gumbel(size=CARS)
+        scores = rng.normal(0, 3, cars)
+        keys = -scores / tau + rng.gumbel(size=cars)
         finish = (np.argsort(np.argsort(-keys)) + 1).astype(float)
-        finish[rng.random(CARS) < 0.1] = np.nan  # retirements
+        finish[rng.random(cars) < 0.1] = np.nan  # retirements
         classified = ~np.isnan(finish)
         finish[classified] = np.argsort(np.argsort(finish[classified])) + 1
         folds.append(
@@ -39,8 +41,8 @@ def _folds(tau: float, races: int, *, seed: int = 0, first_year: int = 2021, per
                 year=first_year + i // per_year,
                 round=i % per_year + 1,
                 scores=scores,
-                grid=scores + rng.normal(0, 1, CARS),
-                dnf_prob=np.full(CARS, 0.1),
+                grid=scores + rng.normal(0, 1, cars),
+                dnf_prob=np.full(cars, 0.1),
                 finish=finish,
                 street=i % 4 == 0,
             )
@@ -141,3 +143,32 @@ def test_the_report_carries_coverage_and_the_grid_baseline():
     assert set(artifact.grid_baseline_brier) == set(cal_module.TARGETS)
     assert list(artifact.per_race_podium_brier) == ["p10", "p50", "p90"]
     assert all(m["reliability"] for m in artifact.metrics.values())
+
+
+@pytest.mark.unit
+def test_coverage_credits_half_for_an_endpoint_and_full_for_a_pinned_interval():
+    finish = np.array([1.0, 2.0, 3.0, 4.0, 5.0, np.nan])
+    p10 = np.array([2.0, 2.0, 2.0, 2.0, 5.0, 2.0])
+    p90 = np.array([4.0, 4.0, 4.0, 4.0, 5.0, 4.0])
+
+    hit = cal_module.interval_hits(finish, p10, p90)
+
+    assert hit[:5].tolist() == [0.0, 0.5, 1.0, 0.5, 1.0]
+    assert np.isnan(hit[5])
+    assert cal_module.interval_hits(finish, p10, p90, inclusive=True)[:5].tolist() == [0.0, 1.0, 1.0, 1.0, 1.0]
+
+
+@pytest.mark.unit
+def test_actuals_from_the_models_own_distribution_cover_about_eighty_percent():
+    scored = score_walk_forward(_folds(2.0, 100, seed=3, cars=22), 2.0, n=2000)
+
+    assert np.nanmean(scored.hit) == pytest.approx(0.80, abs=0.03)
+    assert np.nanmean(scored.hit_inclusive) > 0.84  # 22 cars, as on a real grid
+
+
+@pytest.mark.unit
+def test_the_self_consistency_figure_is_inclusive_coverage_of_the_models_own_draws():
+    artifact = calibrate(_folds(2.0, 60), "v", n=500)
+
+    assert artifact.interval_coverage_self_inclusive > 0.84
+    assert artifact.interval_coverage_inclusive >= artifact.interval_coverage

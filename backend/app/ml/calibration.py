@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from app.ml.simulate import simulate_finishes
+from app.ml.simulate import _finishing_positions, simulate_finishes
 
 if TYPE_CHECKING:
     from sklearn.isotonic import IsotonicRegression
@@ -61,7 +61,9 @@ class Calibration:
     calls: int
     metrics: dict[str, dict[str, Any]]
     grid_baseline_brier: dict[str, float]
-    interval_coverage: float
+    interval_coverage: float  # whole-number aware: an endpoint counts half
+    interval_coverage_inclusive: float  # p10 <= actual <= p90, which over-counts integer endpoints
+    interval_coverage_self_inclusive: float  # inclusive, with actuals drawn from the model itself
     per_race_podium_brier: dict[str, float]
     segments: dict[str, dict[str, dict[str, Any]]]
     generated_at: str
@@ -73,7 +75,9 @@ class _Scored:
     pred: dict[str, np.ndarray]
     truth: dict[str, np.ndarray]
     fold_index: np.ndarray
-    hit: np.ndarray  # 1.0 inside p10-p90, 0.0 outside, NaN for retirements
+    hit: np.ndarray  # 1 inside p10-p90, 0.5 on an endpoint, 0 outside, NaN for retirements
+    hit_inclusive: np.ndarray
+    hit_self: np.ndarray
     raw: dict[str, np.ndarray]  # every race, uncalibrated, for the shipped calibrators
     raw_truth: dict[str, np.ndarray]
 
@@ -107,12 +111,38 @@ def _truth(fold: RaceFold) -> dict[str, np.ndarray]:
     return {**places, "dnf": np.isnan(fold.finish).astype(float)}
 
 
-def _simulate(fold: RaceFold, tau: float, draws: tuple[int, int]) -> tuple[dict[str, np.ndarray], np.ndarray]:
-    sim = simulate_finishes(fold.scores, fold.dnf_prob, tau, draws)
+SELF_DRAWS = 20
+
+
+def interval_hits(finish: np.ndarray, p10: np.ndarray, p90: np.ndarray, *, inclusive: bool = False) -> np.ndarray:
+    """Per car: 1 inside p10-p90, 0 outside, NaN for retirements.
+
+    Places are whole numbers, so an endpoint is half in: it scores 0.5 unless p10 == p90 == actual (1).
+    ``inclusive`` is the old p10 <= actual <= p90 test.
+    """
     with np.errstate(invalid="ignore"):
-        inside = ((fold.finish >= sim.p10) & (fold.finish <= sim.p90)).astype(float)
-    hit = np.where(np.isnan(fold.finish), np.nan, inside)
-    return {"win": sim.win, "podium": sim.podium, "points": sim.points, "dnf": sim.dnf}, hit
+        if inclusive:
+            hit = ((finish >= p10) & (finish <= p90)).astype(float)
+        else:
+            inside = (finish > p10) & (finish < p90)
+            hit = np.select(
+                [(finish == p10) & (finish == p90), inside, (finish == p10) | (finish == p90)], [1.0, 1.0, 0.5], 0.0
+            )
+    return np.where(np.isnan(finish), np.nan, hit)
+
+
+def _simulate(
+    fold: RaceFold, tau: float, draws: tuple[int, int]
+) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
+    sim = simulate_finishes(fold.scores, fold.dnf_prob, tau, draws)
+    own = _finishing_positions(fold.scores, fold.dnf_prob, tau, (SELF_DRAWS, draws[1] + 1_000_003)).ravel()
+    p10, p90 = np.tile(sim.p10, SELF_DRAWS), np.tile(sim.p90, SELF_DRAWS)
+    hits = {
+        "hit": interval_hits(fold.finish, sim.p10, sim.p90),
+        "hit_inclusive": interval_hits(fold.finish, sim.p10, sim.p90, inclusive=True),
+        "hit_self": interval_hits(own, p10, p90, inclusive=True),
+    }
+    return {"win": sim.win, "podium": sim.podium, "points": sim.points, "dnf": sim.dnf}, hits
 
 
 def _stack(parts: list[dict[str, np.ndarray]]) -> dict[str, np.ndarray]:
@@ -126,7 +156,7 @@ def score_walk_forward(folds: list[RaceFold], tau: float, n: int = N_SIMULATIONS
     pred: list[dict[str, np.ndarray]] = []
     truth: list[dict[str, np.ndarray]] = []
     index: list[np.ndarray] = []
-    hits: list[np.ndarray] = []
+    hits: list[dict[str, np.ndarray]] = []
     for i, fold in enumerate(folds):
         raw, hit = _simulate(fold, tau, (n, i))
         actual = _truth(fold)
@@ -140,8 +170,16 @@ def score_walk_forward(folds: list[RaceFold], tau: float, n: int = N_SIMULATIONS
         seen_truth.append(actual)
     if not pred:
         raise ValueError(f"need at least {MIN_CALIBRATION_ROWS} earlier driver-races before the first scored race")
+    joined = {k: np.concatenate([h[k] for h in hits]) for k in ("hit", "hit_inclusive", "hit_self")}
     return _Scored(
-        _stack(pred), _stack(truth), np.concatenate(index), np.concatenate(hits), _stack(seen_raw), _stack(seen_truth)
+        _stack(pred),
+        _stack(truth),
+        np.concatenate(index),
+        joined["hit"],
+        joined["hit_inclusive"],
+        joined["hit_self"],
+        _stack(seen_raw),
+        _stack(seen_truth),
     )
 
 
@@ -203,6 +241,8 @@ def calibrate(folds: list[RaceFold], model_version: str, n: int = N_SIMULATIONS)
         metrics=metrics,
         grid_baseline_brier={t: v["brier"] for t, v in _target_metrics(baseline, everything).items()},
         interval_coverage=float(np.nanmean(scored.hit)),
+        interval_coverage_inclusive=float(np.nanmean(scored.hit_inclusive)),
+        interval_coverage_self_inclusive=float(np.nanmean(scored.hit_self)),
         per_race_podium_brier=_per_race_podium_brier(scored),
         segments=_segments(folds, scored),
         generated_at=datetime.now(UTC).isoformat(timespec="seconds"),

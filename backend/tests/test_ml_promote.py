@@ -64,6 +64,8 @@ def _calibration(podium_brier: float = 0.06, coverage: float = 0.8, grid_brier: 
         metrics=metrics,
         grid_baseline_brier=dict.fromkeys(TARGETS, grid_brier),
         interval_coverage=coverage,
+        interval_coverage_inclusive=coverage,
+        interval_coverage_self_inclusive=0.9,
         per_race_podium_brier={"p10": 0.03, "p50": 0.06, "p90": 0.1},
         segments={},
         generated_at="2026-12-05T00:00:00+00:00",

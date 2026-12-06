@@ -54,6 +54,8 @@ def calibration_stub():
         metrics=metrics,
         grid_baseline_brier=dict.fromkeys(TARGETS, 0.06),
         interval_coverage=0.91,
+        interval_coverage_inclusive=0.91,
+        interval_coverage_self_inclusive=0.9,
         per_race_podium_brier={"p10": 0.03, "p50": 0.06, "p90": 0.1},
         segments={"street": metrics},
         generated_at="2026-12-05T00:00:00+00:00",

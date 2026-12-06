@@ -32,6 +32,7 @@ import structlog
 
 from app.api import routes
 from app.api.chat_signing import warn_if_key_missing
+from app.api.request_log import REQUEST_ID_HEADER, request_log
 from app.config import (
     F1DB_REFRESH_INTERVAL_SECONDS,
     PREFETCH_INTERVAL,
@@ -156,6 +157,7 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
+    expose_headers=[REQUEST_ID_HEADER],
 )
 
 
@@ -169,6 +171,9 @@ async def security_headers(request: Request, call_next: Callable[[Request], Awai
         response.headers["Cache-Control"] = "no-store"
     return response
 
+
+# Added last, so outermost: the id is on every response, CORS preflights included.
+app.middleware("http")(request_log)
 
 app.include_router(routes.router, prefix="/api")
 

@@ -67,7 +67,7 @@ function textAnswer(text: string) {
 
 interface Sent {
   messages: Array<{ role: string; content: string }>;
-  user_id: string;
+  user_token: string | null;
   thread_id: string;
 }
 

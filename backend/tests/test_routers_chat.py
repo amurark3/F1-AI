@@ -54,6 +54,13 @@ def _one_engine(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _plain_identity(monkeypatch):
+    """Here a token is its own user id; the signing itself is tested in test_chat_signing."""
+    monkeypatch.setattr(chat_router, "user_id_from_token", lambda token: token or None)
+    monkeypatch.setattr(chat_router, "issue_user_token", lambda: "")
+
+
+@pytest.fixture(autouse=True)
 def _no_memory(monkeypatch):
     """Memory is off unless a test opts in; it is a separate subsystem."""
     monkeypatch.setattr(chat_router, "build_memory_context", lambda *_a, **_k: "")
@@ -110,8 +117,8 @@ def _tool_call(name, args=None, call_id="call-1"):
     return {"name": name, "args": args or {}, "id": call_id, "type": "tool_call"}
 
 
-def _post(client, **payload):
-    body = {"messages": [{"role": "user", "content": "who won?"}], **payload}
+def _post(client, user=None, **payload):
+    body = {"messages": [{"role": "user", "content": "who won?"}], "user_token": user, **payload}
     return client.post("/chat", json=body).text
 
 
@@ -286,7 +293,7 @@ _QUESTION = {"role": "user", "content": "who won?"}
         {"messages": [{"role": "assistant", "content": "x" * (MAX_ANSWER_CHARS + 1)}, _QUESTION]},
         {"messages": [_QUESTION] * (MAX_TURNS + 1)},
         {"messages": []},
-        {"messages": [_QUESTION], "user_id": "u" * 65},
+        {"messages": [_QUESTION], "user_token": "u" * 129},
     ],
     ids=["no-role", "no-content", "system-turn", "long-question", "long-answer", "too-many", "empty", "long-id"],
 )
@@ -617,7 +624,7 @@ def test_the_last_permitted_turn_forces_an_answer_from_the_data_gathered(client,
     )
     monkeypatch.setitem(chat_router.TOOL_MAP, "get_race_results", _FakeTool("data"))
 
-    body = _post(client, user_id="u-5")
+    body = _post(client, user="u-5")
 
     assert body.endswith("From the results: Verstappen won.")
     assert "maximum number of reasoning steps" not in body
@@ -676,7 +683,7 @@ def test_a_final_turn_the_model_keeps_refusing_ends_in_the_notice_not_an_error(c
     )
     monkeypatch.setitem(chat_router.TOOL_MAP, "get_race_results", _FakeTool("data"))
 
-    body = _post(client, user_id="u-6")
+    body = _post(client, user="u-6")
 
     assert "System Error" not in body
     assert "maximum number of reasoning steps" in body
@@ -759,7 +766,7 @@ def test_a_final_answer_its_rows_contradict_is_repaired_before_it_streams(client
         AIMessage(content="Lando Norris (McLaren) won at Zandvoort."),
     )
 
-    body = _post(client, user_id="u-7")
+    body = _post(client, user="u-7")
 
     assert body.endswith("Lando Norris (McLaren) won at Zandvoort.")
     assert "(Mercedes)" not in body
@@ -822,7 +829,7 @@ def test_both_turns_are_saved_for_an_identified_user(client, monkeypatch):
     )
     _install_llm(monkeypatch, [AIMessage(content="Verstappen won.")])
 
-    _post(client, user_id="u-1", thread_id="t-9")
+    _post(client, user="u-1", thread_id="t-9")
 
     assert saved == [
         ("u-1", "t-9", "user", "who won?"),
@@ -836,7 +843,7 @@ def test_an_omitted_thread_id_falls_back_to_a_default(client, monkeypatch):
     monkeypatch.setattr(chat_router, "save_message", lambda user_id, thread_id, role, content: saved.append(thread_id))
     _install_llm(monkeypatch, [AIMessage(content="ok")])
 
-    _post(client, user_id="u-2")
+    _post(client, user="u-2")
 
     assert saved[0] == "default"
 
@@ -846,7 +853,7 @@ def test_the_memory_context_reaches_the_model_as_quoted_data(client, monkeypatch
     monkeypatch.setattr(chat_router, "build_memory_context", lambda *_a, **_k: "Supports Ferrari.")
     llm = _install_llm(monkeypatch, [AIMessage(content="ok")])
 
-    _post(client, user_id="u-3")
+    _post(client, user="u-3")
 
     assert "Supports Ferrari." not in llm.seen[0][0].content
     assert "<memory>\nSupports Ferrari.\n</memory>" in llm.seen[0][1].content
@@ -859,7 +866,7 @@ def test_an_empty_assistant_reply_is_not_saved(client, monkeypatch):
     monkeypatch.setattr(chat_router, "save_message", lambda user_id, thread_id, role, content: saved.append(role))
     _install_llm(monkeypatch, [AIMessage(content="")])
 
-    _post(client, user_id="u-4")
+    _post(client, user="u-4")
 
     assert saved == ["user"]
 

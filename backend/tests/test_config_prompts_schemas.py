@@ -163,15 +163,17 @@ def test_persona_supplies_a_scripted_off_topic_refusal():
 def test_chat_request_defaults_to_the_stateless_shape():
     request = ChatRequest(messages=[{"role": "user", "content": "hi"}])
 
-    assert request.user_id is None
+    assert request.user_token is None
     assert request.thread_id is None
 
 
 @pytest.mark.unit
 def test_chat_request_carries_identity_when_supplied():
-    request = ChatRequest(messages=[{"role": "user", "content": "hi"}], user_id="u-1", thread_id="t-9")
+    request = ChatRequest.model_validate(
+        {"messages": [{"role": "user", "content": "hi"}], "user_token": "u-1", "thread_id": "t-9"}
+    )
 
-    assert (request.user_id, request.thread_id) == ("u-1", "t-9")
+    assert (request.user_token, request.thread_id) == ("u-1", "t-9")
 
 
 @pytest.mark.unit

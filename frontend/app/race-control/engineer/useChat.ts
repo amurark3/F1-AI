@@ -15,19 +15,22 @@ import {
 } from "./engineerModel";
 import { useLocalChats } from "./useLocalChats";
 
-const USER_ID_KEY = "f1ai_user_id";
+const USER_TOKEN_KEY = "f1ai_user_token";
 
-/** Stable per-browser user id (localStorage), created lazily on first send. */
-function getOrCreateUserId(): string | null {
+/** The server-issued identity (localStorage); null when absent or the browser blocks storage. */
+function getUserToken(): string | null {
   try {
-    let id = window.localStorage.getItem(USER_ID_KEY);
-    if (!id) {
-      id = `u_${crypto.randomUUID()}`;
-      window.localStorage.setItem(USER_ID_KEY, id);
-    }
-    return id;
+    return window.localStorage.getItem(USER_TOKEN_KEY);
   } catch {
-    return null; // no shared id: without storage the chat simply runs without memory
+    return null; // without storage the chat simply runs without memory
+  }
+}
+
+function storeUserToken(token: string): void {
+  try {
+    window.localStorage.setItem(USER_TOKEN_KEY, token);
+  } catch {
+    // blocked storage: the next question asks for a fresh token again
   }
 }
 
@@ -66,7 +69,9 @@ async function readAnswer(body: ReadableStream<Uint8Array>, { setMessages, setTo
     setToolStatus(parsed.toolStatus);
     setMessages((prev) => [...prev.slice(0, -1), assistantMessage(parsed)]);
   }
-  const finished = assistantMessage(parseChatStream(raw, true));
+  const last = parseChatStream(raw, true);
+  if (last.userToken) storeUserToken(last.userToken);
+  const finished = assistantMessage(last);
   setMessages((prev) => [...prev.slice(0, -1), finished]);
   return finished;
 }
@@ -80,8 +85,8 @@ async function requestAnswer(history: Message[], chatId: string): Promise<Readab
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         messages: turnsToSend(history),
-        // A stable client id unlocks server-side personalisation and memory (null: none); the chat id scopes the thread.
-        user_id: getOrCreateUserId(),
+        // The server-signed token unlocks personalisation and memory (null: a new visitor); the chat id scopes the thread.
+        user_token: getUserToken(),
         thread_id: chatId,
       }),
     });

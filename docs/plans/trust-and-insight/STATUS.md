@@ -1,17 +1,17 @@
 # Status: trust and insight
 
-Coordinator: session `f1-ai-7a`. Executors never edit this file; the coordinator updates it after each merge.
+Coordinator: session `f1-ai-dc` (took over 2026-12-05; `f1-ai-7a` died mid-run). Executors never edit this file; the coordinator updates it after each merge.
 
 Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 
 | Task | State | Branch / commit | Notes |
 |---|---|---|---|
-| S1 SQL authorizer | in progress | worktree agent | + value-size limit (audit) |
-| S2 Signed turns | todo | | |
+| S1 SQL authorizer | done | 8012ad6 | + value-size limit (audit); dropped an unbriefed subquery LIMIT wrap |
+| S2 Signed turns | done | 92a0115 | CHAT_SIGNING_KEY still to set on Render |
 | S3 Signed identity | todo | | after S2 |
 | S4 Fence + canary + links | todo | | after S3 |
 | S5 | removed | | no paid OpenF1 |
-| S6 Redaction | todo | | |
+| S6 Redaction | done | 6596958 | |
 | S7 Headers / CSP / CORS | todo | | |
 | S8 Rate limits + budget | todo | | after S4 |
 | S9 Secret scanning | todo | | phase close: security-review |
@@ -19,7 +19,7 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | S11 Chat retention | todo | | after S3 |
 | O1–O4 | todo | | after S6; O4 after M2 |
 | E1–E4 | todo | | after S2, S4 |
-| M1 Simulator | in progress | worktree agent | own lane |
+| M1 Simulator | done | f638fc4 | |
 | M2 Calibration | todo | | after M1 |
 | M3 Probabilities in predictions | todo | | after M2 |
 | U1–U3, U5, U6 | todo | | U4 removed; U1/U2 after M3 |

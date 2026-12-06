@@ -17,7 +17,7 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | S9 Secret scanning | in progress | task/s9 | phase close: security-review |
 | S10 Hardening sweep | done | 9162250, a7e8e14, e290344 | model.sha256 recomputed after merging origin/main (retrain v2026.22.0); power-units cache on fix/audit-caches |
 | S11 Chat retention | in progress | task/s11 | |
-| O1 Request log | in progress | task/o1 | |
+| O1 Request log | done | merged | duration_ms is time to first byte; S8 must add ip_hash to its security.rate_limited events |
 | O2 Chat telemetry | todo | | after S11 (chat.py) |
 | O3 | done | fe98062 | owner sets up Sentry alerts per docs/OBSERVABILITY.md; prompt_leak, rate_limited, llm_budget_spent, calibration_drift emitters come with S4, S8, O4 |
 | O4 | done | 5c449d3 | scores nothing until M3 stores podium_probabilities in history (asked of M3) and calibration.json exists |

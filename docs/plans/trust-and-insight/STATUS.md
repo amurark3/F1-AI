@@ -16,7 +16,7 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | S8 Rate limits + budget | todo | | after O2 (llm.py) and U3 (race_control.py) |
 | S9 Secret scanning | in progress | task/s9 | phase close: security-review |
 | S10 Hardening sweep | done | 9162250, a7e8e14, e290344 | model.sha256 recomputed after merging origin/main (retrain v2026.22.0); power-units cache on fix/audit-caches |
-| S11 Chat retention | in progress | task/s11 | |
+| S11 Chat retention | done | 305c4a3 | first deploy purges prod chat rows older than 90 days, then daily; undo after delete is local-only (server rows gone); regenerate can't delete the replaced row yet (client has no row ids): follow-up |
 | O1 Request log | done | merged | duration_ms is time to first byte; S8 must add ip_hash to its security.rate_limited events |
 | O2 Chat telemetry | todo | | after S11 (chat.py) |
 | O3 | done | fe98062 | owner sets up Sentry alerts per docs/OBSERVABILITY.md; prompt_leak, rate_limited, llm_budget_spent, calibration_drift emitters come with S4, S8, O4 |
@@ -29,7 +29,7 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | M3 Probabilities in predictions | done | c2865d6 | all fields null + an 'unavailable' warning until a calibration.json ships; prediction_call stores podium_probabilities for O4 |
 | U3 Pit window | in progress | task/u3 | |
 | U1 Probabilities UI | in progress | task/u1 | |
-| U2 Calibration panel | in progress | task/u2 | only adds its panel to PredictionSection.tsx; U1 stays out of that file |
+| U2 Calibration panel | done | 18d06a7 | 404 'not available yet' state until calibration.json ships; route gets its rate limit in S8 |
 | U5, U6 | todo | | U5 after U3 (race_control.py); U6 after U1+U5 |
 
 ## Outside this plan

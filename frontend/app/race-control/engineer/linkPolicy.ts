@@ -1,6 +1,6 @@
 // Chat answers are model output shaped by outside text, so a link is clickable only
 // for hosts the product already trusts; anything else is shown as plain text.
-const TRUSTED_HOSTS = ["formula1.com", "fia.com", "wikipedia.org", "openf1.org", "pirelli.com"];
+export const TRUSTED_HOSTS = ["formula1.com", "fia.com", "wikipedia.org", "openf1.org", "pirelli.com"];
 
 export function parseHttps(href: string | undefined): URL | null {
   try {

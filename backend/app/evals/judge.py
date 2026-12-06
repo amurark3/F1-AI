@@ -10,8 +10,12 @@ from __future__ import annotations
 
 import json
 import re
+from typing import TYPE_CHECKING
 
 import structlog
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 logger = structlog.get_logger()
 
@@ -24,7 +28,7 @@ _JUDGE_INSTRUCTIONS = (
 )
 
 
-def keyword_score(answer: str, must_include: list[str]) -> float:
+def keyword_score(answer: str, must_include: Sequence[str]) -> float:
     """Fraction of required keyword signals present (case-insensitive)."""
     if not must_include:
         return 1.0
@@ -49,7 +53,7 @@ def _parse_score(text: str) -> tuple[float, str]:
     raise ValueError(f"Could not parse judge score from: {text[:120]}")
 
 
-def judge_answer(question: str, answer: str, rubric: str, must_include: list[str]) -> dict:
+def judge_answer(question: str, answer: str, rubric: str, must_include: Sequence[str]) -> dict:
     """Return {"score", "reason", "method"} for an answer.
 
     Prefers the LLM judge; falls back to keyword scoring on any failure.

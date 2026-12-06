@@ -30,18 +30,21 @@ from app.api.llm import (
     message_text,
     timed_ainvoke,
 )
+from app.api.llm_budget import BUDGET_SPENT_NOTICE, BudgetSpentError
 from app.api.prompts import LEAK_REFUSAL, RACE_ENGINEER_PERSONA, leaks_prompt
 from app.api.rate_limit import limit_chat
 from app.api.schemas.chat import ChatRequest, DeleteThreadRequest
 from app.api.single_flight import SingleFlight
 from app.api.tools import TOOL_LIST, TOOL_MAP
 from app.api.tools.provenance import Provenance, Sourced
-from app.config import MAX_AGENT_TURNS, TOOL_TIMEOUT_SECONDS, LLMProvider
+from app.config import MAX_AGENT_TURNS, MAX_TOOL_CALLS_PER_QUESTION, TOOL_TIMEOUT_SECONDS, LLMProvider
 from app.data.memory import build_memory_context, delete_thread, save_message
 
 logger = structlog.get_logger()
 tool_runs: SingleFlight[object] = SingleFlight("chat_tools")
 router = APIRouter(tags=["chat"])
+
+TOOL_CAP_MESSAGE = "Tool budget for this question is spent; answer from what you have."
 
 # Every marker the stream carries besides the answer itself.
 STREAM_MARKER = re.compile(r"\[(TOOL_START|TOOL_END|ANSWER_DATA|TURN_SIG|USER_TOKEN)\].*?\[/\1\]", re.DOTALL)
@@ -265,6 +268,10 @@ async def _run_tool_calls(response: AIMessage, messages: list[BaseMessage]) -> A
         if name not in TOOL_MAP:
             messages.append(ToolMessage(tool_call_id=tool_call["id"], content=f"Unknown tool '{name}'.", name=name))
             continue
+        if sum(isinstance(m, ToolMessage) for m in messages) >= MAX_TOOL_CALLS_PER_QUESTION:
+            logger.warning("security.tool_cap", tool=name)
+            messages.append(ToolMessage(tool_call_id=tool_call["id"], content=TOOL_CAP_MESSAGE, name=name))
+            continue
         friendly = name.replace("_", " ").title()
         yield f"[TOOL_START]{friendly}[/TOOL_START]"
         content, provenance = await _invoke_tool(tool_call)
@@ -367,6 +374,9 @@ RATE_LIMITED_NOTICE = (
 
 def _failure_text(exc: Exception) -> str:
     """What the user sees when the loop dies — a quota gets its own message."""
+    if isinstance(exc, BudgetSpentError):
+        chat_telemetry.record(lambda t: t.with_outcome("budget_spent"))
+        return BUDGET_SPENT_NOTICE
     if is_rate_limited(exc):
         logger.warning("agent.rate_limited", error=str(exc))
         chat_telemetry.record(lambda t: t.with_outcome("rate_limited"))

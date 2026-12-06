@@ -24,6 +24,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 from fastapi import WebSocketDisconnect
 import pytest
@@ -48,8 +49,12 @@ class _FakeWebSocket:
     what bounds the endpoint's loop.
     """
 
-    def __init__(self, *, incoming=(), send_error=None):
+    def __init__(self, *, incoming=(), send_error=None, headers=None, host="203.0.113.5"):
         self.accepted = False
+        self.closed_with: int | None = None
+        self.headers = headers or {}
+        self.client = SimpleNamespace(host=host)
+        self.app = SimpleNamespace(state=SimpleNamespace(allowed_origins=["https://f1.example"]))
         self.sent: list[dict] = []
         self.reads = 0
         self._incoming = list(incoming)
@@ -57,6 +62,9 @@ class _FakeWebSocket:
 
     async def accept(self):
         self.accepted = True
+
+    async def close(self, code=1000):
+        self.closed_with = code
 
     async def send_json(self, payload):
         if self._send_error is not None:
@@ -374,6 +382,7 @@ async def test_a_failed_handshake_leaves_nothing_behind(monkeypatch, manager, no
         await ws_mod.live_timing(_RejectingClient(), 2026, 4)
 
     assert manager.rooms == {}
+    assert manager.per_ip == {}
     assert spied_tasks == []
 
 
@@ -389,3 +398,78 @@ def test_feed_age_is_never_negative_under_clock_skew():
 
     assert ws_mod._feed_age(ahead, now) == 0
     assert ws_mod._feed_age(None, now) is None
+
+
+# ---------------------------------------------------------------------------
+# Caps and origin
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+async def test_a_fourth_socket_from_one_ip_is_refused(monkeypatch, manager, no_waiting, spied_tasks):
+    _serve(monkeypatch)
+    for _ in range(3):
+        assert manager.reserve("203.0.113.5")
+
+    socket = _FakeWebSocket()
+    await ws_mod.live_timing(socket, 2026, 4)
+
+    assert socket.closed_with == 1013
+    assert socket.sent == []
+    assert manager.per_ip == {"203.0.113.5": 3}
+
+
+@pytest.mark.unit
+async def test_the_process_cap_refuses_a_new_visitor(monkeypatch, manager, no_waiting, spied_tasks):
+    monkeypatch.setattr("app.api.live.connections.MAX_SOCKETS", 2)
+    assert manager.reserve("198.51.100.1")
+    assert manager.reserve("198.51.100.2")
+
+    socket = _FakeWebSocket(host="198.51.100.3")
+    await ws_mod.live_timing(socket, 2026, 4)
+
+    assert socket.closed_with == 1013
+
+
+@pytest.mark.unit
+async def test_a_finished_socket_gives_its_slot_back(monkeypatch, manager, no_waiting, spied_tasks):
+    _serve(monkeypatch)
+    await ws_mod.live_timing(_FakeWebSocket(), 2026, 4)
+
+    assert manager.per_ip == {}
+    assert manager.reserve("203.0.113.5")
+    manager.release("203.0.113.5")
+    manager.release("203.0.113.5")
+    assert manager.per_ip == {}
+
+
+@pytest.mark.unit
+async def test_a_foreign_origin_is_closed_with_1008(monkeypatch, manager, no_waiting, spied_tasks):
+    _serve(monkeypatch)
+    socket = _FakeWebSocket(headers={"origin": "https://evil.example"})
+
+    await ws_mod.live_timing(socket, 2026, 4)
+
+    assert socket.closed_with == 1008
+    assert not socket.accepted
+
+
+@pytest.mark.unit
+async def test_an_allowed_origin_streams(monkeypatch, manager, no_waiting, spied_tasks):
+    _serve(monkeypatch)
+    socket = _FakeWebSocket(headers={"origin": "https://f1.example"})
+
+    await ws_mod.live_timing(socket, 2026, 4)
+
+    assert socket.accepted
+    assert socket.closed_with is None
+
+
+@pytest.mark.unit
+async def test_two_sockets_share_one_lookup(monkeypatch):
+    calls = _count_lookups(monkeypatch, SessionLookup(active=None, next_start=None))
+    now = datetime(2026, 1, 1, 12, tzinfo=UTC)
+
+    await asyncio.gather(ws_mod._shared_lookup(2026, 1, now), ws_mod._shared_lookup(2026, 1, now))
+
+    assert len(calls) == 1

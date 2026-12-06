@@ -4,6 +4,7 @@ season, sourced from the local f1db dataset (1950–present)."""
 from fastapi import APIRouter
 
 from app.api.errors import client_error
+from app.api.path_types import Year
 from app.data.champions import get_champion_stats, get_season_detail, latest_champion, list_champions
 from app.data.season_review import get_awards, get_results_grid, get_teammates
 
@@ -38,7 +39,7 @@ async def get_latest_champion() -> dict:
 
 
 @router.get("/champions/{year}")
-async def get_champion_season(year: int) -> dict:
+async def get_champion_season(year: Year) -> dict:
     """Returns champions plus every race winner for a single season."""
     try:
         return get_season_detail(year)

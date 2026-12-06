@@ -202,3 +202,31 @@ def _fresh_chat_limit(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.api import rate_limit
 
     monkeypatch.setattr(rate_limit, "chat_limiter", rate_limit.RateLimiter(((1000, 60.0),)))
+    monkeypatch.setattr(rate_limit, "api_limiter", rate_limit.RateLimiter(((100_000, 60.0),)))
+    monkeypatch.setattr(rate_limit, "heavy_limiter", rate_limit.RateLimiter(((100_000, 60.0),)))
+
+
+class MemoryBudgetStore:
+    """A document store that keeps documents in a dict, for the LLM budget."""
+
+    def __init__(self) -> None:
+        self.documents: dict[str, dict] = {}
+
+    def read(self, name: str):
+        from app.data.store_types import ReadResult
+
+        return ReadResult(payload=self.documents.get(name))
+
+    def write(self, name: str, payload: dict):
+        from app.data.store_types import WriteResult
+
+        self.documents[name] = payload
+        return WriteResult(durable=True)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_llm_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every test gets its own, large daily LLM allowance in memory, never the real store."""
+    from app.api import llm_budget
+
+    monkeypatch.setattr(llm_budget, "budget", llm_budget.LlmBudget(100_000, store=MemoryBudgetStore()))

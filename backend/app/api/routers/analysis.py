@@ -15,10 +15,11 @@ from collections.abc import Callable, Hashable
 from functools import partial
 from typing import Annotated
 
-from fastapi import APIRouter, Path, Query
+from fastapi import APIRouter, Depends, Path, Query
 import structlog
 
 from app.api.errors import client_error
+from app.api.rate_limit import limit_heavy
 from app.api.schemas.analysis import CompareQuery, DegradationQuery, SessionQuery, TrackMapQuery
 from app.api.single_flight import SingleFlight
 from app.config import ANALYSIS_WAIT_SECONDS
@@ -40,7 +41,7 @@ from app.services.analysis.weekend import build_lap_list, build_weekend
 
 logger = structlog.get_logger()
 
-router = APIRouter(prefix="/analysis", tags=["analysis"])
+router = APIRouter(prefix="/analysis", tags=["analysis"], dependencies=[Depends(limit_heavy)])
 
 flights: SingleFlight[dict] = SingleFlight("analysis")
 

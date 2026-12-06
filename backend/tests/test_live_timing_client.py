@@ -600,3 +600,38 @@ def test_event_identity_survives_a_schedule_failure(monkeypatch, error):
     monkeypatch.setattr(client, "season_schedule", _explode)
 
     assert client._event_identity(2026, 15) is None
+
+
+@pytest.fixture(autouse=True)
+def _no_pacing(monkeypatch):
+    monkeypatch.setattr(client.PACER, "wait", lambda: None)
+
+
+def test_live_feeds_use_the_openf1_pacer(monkeypatch):
+    waits = []
+    monkeypatch.setattr(client.PACER, "wait", lambda: waits.append(1))
+
+    assert _get(lambda _request: httpx.Response(200, json=[])) == []
+    assert waits == [1]
+
+
+def test_sockets_missing_the_feed_cache_together_make_one_read(monkeypatch):
+    monkeypatch.setattr(client, "_feed_cache", client.TtlCache())
+    monkeypatch.setattr(client, "_driver_cache", {})
+    reads: list[str] = []
+
+    async def fake_get_json(_client, path, _params):
+        reads.append(path)
+        await asyncio.sleep(0.01)
+        return [{"driver_number": 1, "date": "2026-01-01T00:00:00+00:00"}]
+
+    monkeypatch.setattr(client, "_get_json", fake_get_json)
+    moment = _utc(2026, 8, 23)
+
+    async def _both():
+        return await asyncio.gather(client._fetch_feeds("9", moment), client._fetch_feeds("9", moment))
+
+    first, second = asyncio.run(_both())
+
+    assert first is second
+    assert sorted(reads) == ["drivers", "intervals", "laps", "position"]

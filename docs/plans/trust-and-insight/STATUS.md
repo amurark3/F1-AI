@@ -27,7 +27,8 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | M3 Probabilities in predictions | done | c2865d6 | all fields null + an 'unavailable' warning until a calibration.json ships; prediction_call stores podium_probabilities for O4 |
 | U3 Pit window | in progress | task/u3 | |
 | U1 Probabilities UI | in progress | task/u1 | |
-| U2, U5, U6 | todo | | U2 after U1 (Prediction tab); U5 after U3 (race_control.py); U6 after U1+U5 |
+| U2 Calibration panel | in progress | task/u2 | only adds its panel to PredictionSection.tsx; U1 stays out of that file |
+| U5, U6 | todo | | U5 after U3 (race_control.py); U6 after U1+U5 |
 
 ## Outside this plan
 

@@ -27,7 +27,13 @@ GRADED_PHASE_ORDER = (PHASE_POST_QUALIFYING, PHASE_PRE_QUALIFYING)
 
 # The fields one call carries, both in a history snapshot and, for the graded
 # call, at the top level of its entry.
-CALL_FIELDS = ("generated_at", "prediction_phase", "data_sources", "predicted_positions", "risk_predictions")
+CALL_FIELDS = (
+    "generated_at",
+    "prediction_phase",
+    "data_sources",
+    "predicted_positions",
+    "risk_predictions",
+)
 
 
 def legacy_call(entry: dict) -> dict:
@@ -66,4 +72,8 @@ def with_graded_fields(entry: dict) -> dict:
     snapshot = _graded_snapshot(entry)
     if snapshot is None:
         return dict(entry)
-    return {**entry, **{field: snapshot.get(field) for field in CALL_FIELDS}}
+    graded = {field: snapshot.get(field) for field in CALL_FIELDS}
+    # Optional: present only on a call made with a calibration, never a placeholder.
+    if "podium_probabilities" in snapshot:
+        graded["podium_probabilities"] = snapshot["podium_probabilities"]
+    return {**entry, **graded}

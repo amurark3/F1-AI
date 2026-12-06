@@ -55,3 +55,14 @@ def test_history_drift_scores_final_races_only(monkeypatch):
 def test_history_drift_without_a_calibration_is_off(monkeypatch):
     monkeypatch.setattr(monitor, "load_calibration", lambda: None)
     assert not monitor.check_history_drift({"(2026,1)": _entry(0.9)})
+
+
+def test_a_recorded_call_with_probabilities_is_scored_not_nan(monkeypatch):
+    from app.data.predictions.history import prediction_call
+
+    monkeypatch.setattr(monitor, "load_calibration", lambda: SimpleNamespace(per_race_podium_brier=BAND))
+    call = prediction_call({"predictions": [{"driver_code": "VER", "position": 1, "podium_pct": 90.0}]})
+    entry = {**call, "actual_positions": {"VER": 10}, "actual_provisional": False}
+
+    # A nan score would leave fewer than three scorable races, so drift would be False.
+    assert monitor.check_history_drift({f"(2026,{r})": entry for r in (1, 2, 3)})

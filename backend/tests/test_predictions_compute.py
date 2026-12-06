@@ -29,11 +29,17 @@ import pandas as pd
 import pytest
 
 from app.data.driver_availability import WeekendAvailability
-from app.data.predictions import compute as module, history as history_module, sessions as sessions_module
+from app.data.predictions import (
+    compute as module,
+    history as history_module,
+    probabilities as probabilities_module,
+    sessions as sessions_module,
+)
 from app.data.predictions.driver_score import DriverScore
 from app.data.predictions.form import CircuitEditions
 from app.data.session_entries import UNAVAILABLE, EntryListDriver, WeekendEntryList
 from app.data.weekend_grid import GridRoster
+from app.ml.calibration import Calibration
 from app.services.race_control import weather_impact
 
 # ---------------------------------------------------------------------------
@@ -50,6 +56,27 @@ def _entry_list(*codes: str, session: str = "Practice 1") -> WeekendEntryList:
     return WeekendEntryList(
         entries=tuple(EntryListDriver(code=code, name=f"{code} Driver", team="Team") for code in codes),
         session=session,
+    )
+
+
+def _calibration() -> Calibration:
+    """An identity calibration: the simulator's own frequencies pass through unchanged."""
+    identity = {"x": [0.0, 1.0], "y": [0.0, 1.0]}
+    return Calibration(
+        tau=1.0,
+        calibrators=dict.fromkeys(("win", "podium", "points", "dnf"), identity),
+        races=135,
+        seasons=[2024],
+        calls=0,
+        metrics={},
+        grid_baseline_brier={},
+        interval_coverage=0.0,
+        interval_coverage_inclusive=0.0,
+        interval_coverage_self_inclusive=0.0,
+        per_race_podium_brier={},
+        segments={},
+        generated_at="2026-12-01T00:00:00+00:00",
+        model_version="test-v1",
     )
 
 
@@ -107,7 +134,10 @@ def pipeline(monkeypatch: pytest.MonkeyPatch) -> dict:
         "availability": WeekendAvailability(),
         "grid": None,
         "grid_calls": [],
-        "risk_predictions": [{"driver_code": "VER", "dnf_risk": 0.1}],
+        "risk_predictions": lambda predictions: [
+            {"driver_code": p["driver_code"], "dnf_risk_pct": 10} for p in predictions
+        ],
+        "calibration": _calibration(),
         "accuracy": {"total": 3},
         "review": {"status": "ok"},
         # The call each review was handed, if any.
@@ -165,7 +195,7 @@ def pipeline(monkeypatch: pytest.MonkeyPatch) -> dict:
     monkeypatch.setattr(
         module,
         "_compute_risk_predictions",
-        lambda predictions, by_code, year, rnd: _resolve("risk_predictions"),
+        lambda predictions, by_code, year, rnd: _resolve("risk_predictions", predictions),
     )
 
     def _score_driver(driver, signals):
@@ -188,6 +218,7 @@ def pipeline(monkeypatch: pytest.MonkeyPatch) -> dict:
         state["weather_rows"].append(event_row)
         return _resolve("weather_impact")
 
+    monkeypatch.setattr(probabilities_module, "load_calibration", lambda: _resolve("calibration"))
     monkeypatch.setattr(module, "score_driver", _score_driver)
     monkeypatch.setattr(module, "_race_weather_impact", _weather)
     return state
@@ -621,7 +652,7 @@ def test_a_healthy_weekend_predicts_the_full_grid_and_reviews_that_call(pipeline
     assert result["prediction_review"] == {"status": "ok", "phase": "post_qualifying"}
     assert [row["driver_code"] for row in result["predictions"]] == ["VER", "NOR"]
     assert result["prediction_phase"] == "post_qualifying"
-    assert result["risk_predictions"] == pipeline["risk_predictions"]
+    assert [row["driver_code"] for row in result["risk_predictions"]] == ["VER", "NOR"]
     assert result["weather_impact"] == "mixed"
     assert "wet_scenario" not in result
     assert result["warnings"] is None
@@ -798,7 +829,7 @@ def test_risk_predictions_receive_the_ranked_grid_keyed_by_driver(pipeline, monk
 
     def _risk(predictions, by_code, year, round_num):
         seen.update({"predictions": predictions, "by_code": by_code, "year": year, "round": round_num})
-        return []
+        return [{"driver_code": row["driver_code"], "dnf_risk_pct": 10} for row in predictions]
 
     monkeypatch.setattr(module, "_compute_risk_predictions", _risk)
 
@@ -859,3 +890,66 @@ def test_a_confirmed_seat_says_so(pipeline):
     [row] = module.compute_race_predictions(2026, 20)["predictions"]
 
     assert (row["seat_tbc"], row["seat_tbc_reason"]) == (False, None)
+
+
+_PROBABILITY_FIELDS = ("win_pct", "podium_pct", "points_pct", "dnf_pct", "finish_p10", "finish_p50", "finish_p90")
+
+
+@pytest.mark.unit
+def test_each_driver_gets_calibrated_probabilities(pipeline):
+    result = module.compute_race_predictions(2024, 5)
+
+    for row in result["predictions"]:
+        assert all(row[field] is not None for field in _PROBABILITY_FIELDS)
+        assert row["finish_p10"] <= row["finish_p50"] <= row["finish_p90"]
+        assert round(row["win_pct"], 1) == row["win_pct"]
+    # VER is scored ahead of NOR, so is likelier to win.
+    assert result["predictions"][0]["win_pct"] > result["predictions"][1]["win_pct"]
+    assert result["probabilities"] == {
+        "simulations": 10_000,
+        "calibrated_on_races": 135,
+        "method": "plackett-luce+isotonic",
+        "calibration_generated_at": "2026-12-01T00:00:00+00:00",
+    }
+    assert result["warnings"] is None
+
+
+@pytest.mark.unit
+def test_win_percentages_sum_to_about_100(pipeline):
+    result = module.compute_race_predictions(2024, 5)
+
+    assert sum(row["win_pct"] for row in result["predictions"]) == pytest.approx(100, abs=2)
+
+
+@pytest.mark.unit
+def test_the_same_round_gives_the_same_numbers_on_reload(pipeline):
+    first = module.compute_race_predictions(2024, 5)
+    second = module.compute_race_predictions(2024, 5)
+
+    assert first["predictions"] == second["predictions"]
+
+
+@pytest.mark.unit
+def test_without_calibration_fields_are_null_and_a_warning_is_shown(pipeline):
+    pipeline["calibration"] = None
+
+    result = module.compute_race_predictions(2024, 5)
+
+    assert result["probabilities"] is None
+    assert all(row[field] is None for row in result["predictions"] for field in _PROBABILITY_FIELDS)
+    assert result["warnings"] == ["Probabilities unavailable: the model has no calibration yet."]
+    # The old band stays until the UI switches, but is never reused as a probability.
+    assert result["predictions"][0]["confidence_low"] is not None
+
+
+@pytest.mark.unit
+def test_a_driver_who_never_finishes_has_no_finish_range(pipeline):
+    pipeline["risk_predictions"] = [
+        {"driver_code": "VER", "dnf_risk_pct": 100},
+        {"driver_code": "NOR", "dnf_risk_pct": 5},
+    ]
+
+    ver = module.compute_race_predictions(2024, 5)["predictions"][0]
+
+    assert (ver["finish_p10"], ver["finish_p50"], ver["finish_p90"]) == (None, None, None)
+    assert ver["dnf_pct"] == 100.0

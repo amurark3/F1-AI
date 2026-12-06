@@ -457,3 +457,36 @@ def test_a_failed_analysis_carries_no_provenance(monkeypatch):
     _install_strategy(monkeypatch, {"error": "No data"})
 
     assert type(get_pit_strategy.invoke({"year": 2026, "round_num": 4})) is str
+
+
+def test_the_tool_reports_probabilities_and_the_method(monkeypatch):
+    rows = [
+        _driver(
+            1,
+            driver_name="Norris",
+            win_pct=34.0,
+            podium_pct=71.0,
+            points_pct=95.0,
+            finish_p10=1,
+            finish_p90=4,
+        ),
+        _driver(2, driver_name="Piastri", win_pct=None, podium_pct=None, finish_p10=None, finish_p90=None),
+    ]
+    probabilities = {"simulations": 10000, "calibrated_on_races": 135, "method": "plackett-luce+isotonic"}
+    _install_prediction(monkeypatch, {"predictions": rows, "probabilities": probabilities})
+
+    text = str(get_race_predictions.invoke({"year": 2026, "round_num": 3}))
+
+    assert "Norris: 34% win, 71% podium, likely P1\u2013P4 (calibrated over 135 races)" in text
+    assert "Piastri: no calibrated probabilities" in text
+    assert "Simulated finishes calibrated against 135 past races, not a certainty" in text
+
+
+def test_the_tool_says_probabilities_are_unavailable_without_calibration(monkeypatch):
+    rows = [_driver(1, win_pct=None, finish_p10=None, finish_p90=None)]
+    _install_prediction(monkeypatch, {"predictions": rows, "probabilities": None})
+
+    text = str(get_race_predictions.invoke({"year": 2026, "round_num": 3}))
+
+    assert "Probabilities are not available" in text
+    assert "% win" not in text

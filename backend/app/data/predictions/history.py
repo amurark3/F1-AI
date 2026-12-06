@@ -94,12 +94,19 @@ def prediction_call(predictions: dict) -> dict | None:
         for entry in predictions.get("risk_predictions", [])
         if entry.get("driver_code")
     }
+    # Fractions, as the drift monitor scores them; absent (never zeros) without a calibration.
+    podium = {
+        entry["driver_code"]: entry["podium_pct"] / 100
+        for entry in predictions.get("predictions", [])
+        if entry.get("driver_code") and entry.get("podium_pct") is not None
+    }
     return {
         "generated_at": predictions.get("generated_at", datetime.now(UTC).isoformat()),
         "prediction_phase": predictions.get("prediction_phase"),
         "data_sources": predictions.get("data_sources") or [],
         "predicted_positions": predicted_positions,
         "risk_predictions": risk_predictions,
+        **({"podium_probabilities": podium} if podium else {}),
     }
 
 

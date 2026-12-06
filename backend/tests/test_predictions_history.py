@@ -652,3 +652,20 @@ def test_jolpicas_pre_penalty_order_never_confirms_itself(store, feed):
 )
 def test_which_races_still_need_their_result_recorded_or_confirmed(entry, pending):
     assert actuals_pending(entry) is pending
+
+
+@pytest.mark.unit
+def test_a_call_with_probabilities_records_podium_chances_as_fractions(store):
+    rows = [
+        {"driver_code": "VER", "position": 1, "podium_pct": 71.5},
+        {"driver_code": "NOR", "position": 2, "podium_pct": None},
+    ]
+
+    call = prediction_call(_predictions(predictions=rows))
+
+    assert call["podium_probabilities"] == {"VER": 0.715}
+
+
+@pytest.mark.unit
+def test_a_call_without_probabilities_has_no_podium_key(store):
+    assert "podium_probabilities" not in prediction_call(_predictions())

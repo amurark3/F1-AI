@@ -36,6 +36,9 @@ DEFAULT_TRACES_SAMPLE_RATE = 0.1
 
 _ERROR_METHODS = frozenset({"error", "exception", "critical"})
 
+# Warnings with these name prefixes are alertable signals, not just log lines.
+_ALERTING_PREFIXES = ("security.", "ml.")
+
 # Added by structlog to every event; carried by Sentry's own fields already.
 _BOOKKEEPING_KEYS = frozenset({"event", "exc_info", "level", "logger", "timestamp"})
 
@@ -94,11 +97,14 @@ def _traces_sample_rate() -> float:
 
 
 def report_to_sentry(_logger: Any, method_name: str, event_dict: dict[str, Any]) -> dict[str, Any]:
-    """structlog processor: send each error-level event to Sentry.
+    """structlog processor: send each error-level event, and each ``security.``/``ml.`` warning, to Sentry.
 
     Returns the event unchanged, so the log line is still written. A no-op until
     :func:`init_error_tracking` has started the SDK.
     """
+    if method_name == "warning" and str(event_dict.get("event")).startswith(_ALERTING_PREFIXES):
+        _send_alert_message(event_dict)
+        return event_dict
     if method_name not in _ERROR_METHODS:
         return event_dict
 
@@ -114,6 +120,18 @@ def report_to_sentry(_logger: Any, method_name: str, event_dict: dict[str, Any])
         else:
             sentry_sdk.capture_exception(error)
     return event_dict
+
+
+def _send_alert_message(event_dict: dict[str, Any]) -> None:
+    """One Sentry issue per event kind (fingerprint = name); fields ride as extra."""
+    name = str(event_dict["event"])
+    with sentry_sdk.new_scope() as scope:
+        scope.set_tag("log_event", name)
+        scope.fingerprint = [name]
+        for key, value in event_dict.items():
+            if key not in _BOOKKEEPING_KEYS:
+                scope.set_extra(key, value)
+        sentry_sdk.capture_message(name, level="warning")
 
 
 def _exception_of(exc_info: object) -> BaseException | None:

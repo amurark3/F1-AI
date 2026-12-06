@@ -19,6 +19,7 @@ from app.data.predictions.incidents import _classify_status
 from app.data.predictions.phases import trim_snapshots
 from app.data.race_classification import JOLPICA_SOURCE, RaceClassification, race_classification
 from app.data.store import DOCUMENT_PREDICTION_HISTORY, document_store
+from app.ml.monitor import check_history_drift
 
 logger = structlog.get_logger()
 
@@ -296,6 +297,7 @@ def record_actual_result(year: int, round_num: int) -> None:
             entry = history[key]
             history[key] = {**entry, **actual_fields(entry, classification)}
             _save_prediction_history(history)
+            check_history_drift(history)
             logger.info(
                 "predictions.actual_recorded",
                 key=key,

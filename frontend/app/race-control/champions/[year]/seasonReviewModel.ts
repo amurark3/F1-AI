@@ -17,11 +17,6 @@ export function awardFigure(award: Award): { text: string; tone: FigureTone } {
   return { text: String(award.value), tone: award.id === "wins" ? "gold" : "ink" };
 }
 
-/** "of {rounds_run}" arrives with the count filled in or not; either reads "of 22". */
-export function awardUnit(award: Award, roundsRun: number): string {
-  return award.unit.replace("{rounds_run}", String(roundsRun));
-}
-
 const SHOWN_WINNERS = 3;
 
 /** Ties are shared: the first three are named, the rest counted. */
@@ -87,16 +82,8 @@ export function splitFlex([a, b]: readonly [number, number]): { a: number; b: nu
   return { a: floor(a), b: floor(b), lead };
 }
 
-/** The payloads carry constructor ids only ("red-bull"); this spells one for display and the livery lookup. */
-export function teamLabelFromId(id: string | null): string {
-  return (id ?? "")
-    .split("-")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
-
-export function matesFootnote(teams: ReadonlyArray<Pick<TeammateBattle, "team_id" | "others">>): string | null {
-  const names = teams.filter((t) => t.others.length > 0).map((t) => teamLabelFromId(t.team_id));
+export function matesFootnote(teams: ReadonlyArray<Pick<TeammateBattle, "team_name" | "others">>): string | null {
+  const names = teams.filter((t) => t.others.length > 0).map((t) => t.team_name);
   if (names.length === 0) return null;
   return `${names.join(", ")} used more than two drivers: each card compares the pair that raced together most. Stand-ins appear in the grid above.`;
 }

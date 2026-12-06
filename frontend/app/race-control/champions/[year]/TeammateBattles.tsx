@@ -9,7 +9,7 @@ import { EYEBROW } from "@/app/ui/typography";
 
 import { useSeasonTeammates } from "../useChampionsSections";
 
-import { matesFootnote, splitFlex, teamLabelFromId } from "./seasonReviewModel";
+import { matesFootnote, splitFlex } from "./seasonReviewModel";
 
 function Name({ driver, year, right = false }: { driver: ReviewDriver; year: number; right?: boolean }) {
   return (
@@ -63,16 +63,15 @@ function Split({
 
 function Card({ team, year }: { team: TeammateBattle; year: number }) {
   const [a, b] = team.drivers;
-  const label = teamLabelFromId(team.team_id);
-  const color = getTeamColor(label);
+  const color = getTeamColor(team.team_name);
   const last = (d: ReviewDriver) => d.last_name ?? d.name;
   const names = (pair: [number, number]) => `${last(a)} ${pair[0]}, ${last(b)} ${pair[1]}`;
   return (
-    <li className="bg-(--surface) px-[18px] py-4">
+    <li className="border-r border-b border-rc-line bg-(--surface) px-[18px] py-4">
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <p className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-rc-ink-2">
           <i aria-hidden="true" className="h-3 w-[3px] rounded-[1px]" style={{ backgroundColor: color }} />
-          <TeamName name={label} id={team.team_id} year={year} />
+          <TeamName name={team.team_name} id={team.team_id} year={year} />
         </p>
         <p className="font-mono text-[11px] text-rc-ink-3">{team.shared_races} races together</p>
       </div>
@@ -101,7 +100,7 @@ export function TeammateBattles({ year }: { year: number }) {
       {d && d.teams.length > 0 && (
         <ul
           aria-label={`${year} teammate battles`}
-          className="grid grid-cols-1 gap-px border border-rc-line bg-rc-line lg:grid-cols-2"
+          className="grid grid-cols-1 border-t border-l border-rc-line lg:grid-cols-2"
         >
           {d.teams.map((team) => (
             <Card key={team.team_id} team={team} year={year} />

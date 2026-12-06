@@ -10,7 +10,7 @@ import { rc } from "@/app/ui/tokens";
 
 import { useSeasonResultsGrid } from "../useChampionsSections";
 
-import { cellModel, gridTitle, teamLabelFromId, type CellKind } from "./seasonReviewModel";
+import { cellModel, gridTitle, type CellKind } from "./seasonReviewModel";
 
 const CELL: Record<CellKind, string> = {
   p1: "bg-rc-gold font-bold text-(--background)",
@@ -65,7 +65,7 @@ function Row({ row, rounds, year }: { row: GridDriver; rounds: readonly GridRoun
           <i
             aria-hidden="true"
             className="h-3.5 w-[3px] rounded-[1px]"
-            style={{ backgroundColor: getTeamColor(teamLabelFromId(driver.team_id)) }}
+            style={{ backgroundColor: getTeamColor(driver.team_name) }}
           />
           <DriverName
             variant="codeLast"

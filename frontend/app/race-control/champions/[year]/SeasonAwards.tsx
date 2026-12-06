@@ -8,7 +8,7 @@ import { EYEBROW } from "@/app/ui/typography";
 
 import { useSeasonAwards } from "../useChampionsSections";
 
-import { awardFigure, awardsAside, awardUnit, nextLine, teamLabelFromId, visibleWinners } from "./seasonReviewModel";
+import { awardFigure, awardsAside, nextLine, visibleWinners } from "./seasonReviewModel";
 
 const TONE = { gold: "text-rc-gold", gain: "text-rc-gain", ink: "text-rc-ink" } as const;
 
@@ -18,19 +18,19 @@ function Winner({ driver, year }: { driver: ReviewDriver; year: number }) {
       <i
         aria-hidden="true"
         className="h-4 w-[3px] shrink-0 rounded-[1px]"
-        style={{ backgroundColor: getTeamColor(teamLabelFromId(driver.team_id)) }}
+        style={{ backgroundColor: getTeamColor(driver.team_name) }}
       />
       <DriverName name={driver.name} lastName={driver.last_name} code={driver.code} id={driver.driver_id} year={year} />
     </li>
   );
 }
 
-function Tile({ award, year, roundsRun }: { award: Award; year: number; roundsRun: number }) {
+function Tile({ award, year }: { award: Award; year: number }) {
   const { shown, more } = visibleWinners(award.winners);
   const figure = awardFigure(award);
   const sub = [nextLine(award), award.note].filter(Boolean).join(" · ");
   return (
-    <li className="flex min-h-[168px] flex-col gap-2.5 bg-(--surface) p-4 lg:p-[18px]">
+    <li className="flex min-h-[168px] flex-col gap-2.5 border-r border-b border-rc-line bg-(--surface) p-4 lg:p-[18px]">
       <p className={EYEBROW}>{award.label}</p>
       <ul className="flex flex-col gap-1.5">
         {shown.map((driver) => (
@@ -42,9 +42,7 @@ function Tile({ award, year, roundsRun }: { award: Award; year: number; roundsRu
         className={`font-mono text-4xl font-semibold leading-none tracking-[-0.02em] tabular-nums lg:text-[44px] ${TONE[figure.tone]}`}
       >
         {figure.text}
-        <small className="ml-1.5 text-xs font-medium tracking-normal text-rc-ink-3">
-          {awardUnit(award, roundsRun)}
-        </small>
+        <small className="ml-1.5 text-xs font-medium tracking-normal text-rc-ink-3">{award.unit}</small>
       </p>
       {sub && <p className="mt-auto font-mono text-xs leading-snug text-rc-ink-3">{sub}</p>}
     </li>
@@ -65,10 +63,10 @@ export function SeasonAwards({ year }: { year: number }) {
       {d && (
         <ul
           aria-label={`${year} season awards`}
-          className="grid grid-cols-2 gap-px border border-rc-line bg-rc-line lg:grid-cols-4"
+          className="grid grid-cols-2 border-t border-l border-rc-line lg:grid-cols-4"
         >
           {d.awards.map((award) => (
-            <Tile key={award.id} award={award} year={year} roundsRun={d.rounds_run} />
+            <Tile key={award.id} award={award} year={year} />
           ))}
         </ul>
       )}

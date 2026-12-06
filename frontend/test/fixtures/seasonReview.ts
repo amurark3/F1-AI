@@ -6,6 +6,7 @@ import type { ReviewDriver, SeasonAwards, SeasonResultsGrid, SeasonTeammates } f
  * 3 of 4 rounds run, one driver who missed a round, one retirement.
  */
 const driver = (id: string, name: string, code: string, team: string): ReviewDriver => ({
+  team_name: team === "mercedes" ? "Mercedes" : "Red Bull",
   driver_id: id,
   name,
   last_name: name.split(" ")[1],
@@ -47,7 +48,7 @@ export const SEASON_AWARDS: SeasonAwards = {
       id: "points_finishes",
       label: "Points in most races",
       value: 3,
-      unit: "of {rounds_run}",
+      unit: "of 3",
       winners: [ANT],
       next: null,
       note: null,
@@ -123,6 +124,7 @@ export const SEASON_TEAMMATES: SeasonTeammates = {
   teams: [
     {
       team_id: "mercedes",
+      team_name: "Mercedes",
       position: 1,
       shared_races: 3,
       drivers: [ANT, RUS],
@@ -133,6 +135,7 @@ export const SEASON_TEAMMATES: SeasonTeammates = {
     },
     {
       team_id: "red-bull",
+      team_name: "Red Bull",
       position: 2,
       shared_races: 2,
       drivers: [VER, HAD],

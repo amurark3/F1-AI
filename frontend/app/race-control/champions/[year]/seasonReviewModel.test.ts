@@ -12,13 +12,11 @@ import type {
 import {
   awardFigure,
   awardsAside,
-  awardUnit,
   cellModel,
   gridTitle,
   matesFootnote,
   nextLine,
   splitFlex,
-  teamLabelFromId,
   visibleWinners,
 } from "./seasonReviewModel";
 
@@ -28,6 +26,7 @@ const ant: ReviewDriver = {
   last_name: "Antonelli",
   code: "ANT",
   team_id: "mercedes",
+  team_name: "Mercedes",
 };
 const rus: ReviewDriver = {
   driver_id: "george-russell",
@@ -35,8 +34,16 @@ const rus: ReviewDriver = {
   last_name: "Russell",
   code: "RUS",
   team_id: "mercedes",
+  team_name: "Mercedes",
 };
-const nameless: ReviewDriver = { driver_id: "x", name: "Old Timer", last_name: null, code: null, team_id: null };
+const nameless: ReviewDriver = {
+  driver_id: "x",
+  name: "Old Timer",
+  last_name: null,
+  code: null,
+  team_id: null,
+  team_name: "",
+};
 
 function award(patch: Partial<Award>): Award {
   return { id: "wins", label: "Most wins", value: 10, unit: "wins", winners: [ant], next: null, note: null, ...patch };
@@ -54,15 +61,6 @@ describe("awardFigure", () => {
   });
   it("prints any other count plainly", () => {
     expect(awardFigure(award({ id: "poles", value: 6 }))).toEqual({ text: "6", tone: "ink" });
-  });
-});
-
-describe("awardUnit", () => {
-  it("fills in the rounds run when the unit still has its placeholder", () => {
-    expect(awardUnit(award({ unit: "of {rounds_run}" }), 22)).toBe("of 22");
-  });
-  it("leaves a finished unit alone", () => {
-    expect(awardUnit(award({ unit: "of 22" }), 22)).toBe("of 22");
   });
 });
 
@@ -174,29 +172,19 @@ describe("splitFlex", () => {
   });
 });
 
-describe("teamLabelFromId", () => {
-  it("spells an f1db constructor id", () => {
-    expect(teamLabelFromId("red-bull")).toBe("Red Bull");
-    expect(teamLabelFromId("mercedes")).toBe("Mercedes");
-  });
-  it("is empty without an id", () => {
-    expect(teamLabelFromId(null)).toBe("");
-  });
-});
-
 describe("matesFootnote", () => {
   it("names the teams that used more than two drivers", () => {
     expect(
       matesFootnote([
-        { team_id: "red-bull", others: [ant] },
-        { team_id: "haas", others: [] },
-        { team_id: "alpine", others: [rus] },
+        { team_name: "Red Bull", others: [ant] },
+        { team_name: "Haas", others: [] },
+        { team_name: "Alpine", others: [rus] },
       ]),
     ).toBe(
       "Red Bull, Alpine used more than two drivers: each card compares the pair that raced together most. Stand-ins appear in the grid above.",
     );
   });
   it("is null when every team ran two", () => {
-    expect(matesFootnote([{ team_id: "haas", others: [] }])).toBeNull();
+    expect(matesFootnote([{ team_name: "Haas", others: [] }])).toBeNull();
   });
 });

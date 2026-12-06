@@ -113,6 +113,8 @@ export interface ReviewDriver {
   last_name: string | null;
   code: string | null;
   team_id: string | null;
+  /** f1db's constructor name for `team_id`. */
+  team_name: string;
 }
 
 export interface Award {
@@ -120,7 +122,7 @@ export interface Award {
   label: string;
   /** A number; `average_finish` is a float where lower is better. */
   value: number;
-  /** "wins", "avg", or "of {rounds_run}" with the count filled in or not. */
+  /** "wins", "avg", "of 22": always filled in. */
   unit: string;
   winners: ReviewDriver[];
   next: { driver: ReviewDriver; value: number } | null;
@@ -175,6 +177,7 @@ export interface SeasonResultsGrid {
 
 export interface TeammateBattle {
   team_id: string;
+  team_name: string;
   position: number;
   shared_races: number;
   /** [higher in the championship, lower]. */

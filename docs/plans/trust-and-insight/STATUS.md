@@ -46,7 +46,7 @@ Flaky capsys log tests (prediction_cache, fastf1_cache) fixed in 25d6489: the re
 
 dev merged origin/main on 2026-12-06 (f7646b8: dependabot bumps + model retrain). Root frontend/node_modules predates those bumps: run `npm ci` once no agent is using the symlinked copy.
 
-All tasks merged on dev 2026-12-06 (1830b1b). Full gates on the merged tree: backend 7350 passed + Ruff; frontend lint, typecheck, 2380 tests, build, Playwright 101/101. Remaining: phase-close /security-review, then follow-ups (E1 run._ask dedupe; regenerate deletes the replaced row; OrderPanels hex colours; U5 compound offset decision).
+All tasks merged on dev 2026-12-06 (1830b1b). Full gates on the merged tree: backend 7350 passed + Ruff; frontend lint, typecheck, 2380 tests, build, Playwright 101/101. Phase-close /security-review done 2026-12-06: no findings at the reporting bar; the one sub-bar finding (nested stream markers could plant a USER_TOKEN) fixed in 117288b. Remaining follow-ups (E1 run._ask dedupe; regenerate deletes the replaced row; OrderPanels hex colours; U5 compound offset decision).
 
 ## Handoff
 

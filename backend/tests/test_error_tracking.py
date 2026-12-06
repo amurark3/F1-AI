@@ -424,3 +424,11 @@ def test_the_sdk_is_given_the_redaction_hooks(sentry, monkeypatch):
     error_tracking.init_error_tracking()
     assert sentry.inits[0]["before_send"] is error_tracking.redact_event
     assert sentry.inits[0]["before_send_transaction"] is error_tracking.redact_event
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(("method", "name"), [("error", "api.boom"), ("warning", "security.forged_turn")])
+def test_the_request_id_becomes_a_sentry_tag(sentry, method, name):
+    error_tracking.report_to_sentry(None, method, {"event": name, "request_id": "abc12345"})
+
+    assert sentry.tags["request_id"] == "abc12345"

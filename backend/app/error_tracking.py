@@ -110,6 +110,7 @@ def report_to_sentry(_logger: Any, method_name: str, event_dict: dict[str, Any])
 
     with sentry_sdk.new_scope() as scope:
         scope.set_tag("log_event", event_dict.get("event"))
+        _tag_request_id(scope, event_dict)
         if "error_id" in event_dict:
             scope.set_tag("error_id", event_dict["error_id"])
         scope.set_context("log", {key: value for key, value in event_dict.items() if key not in _BOOKKEEPING_KEYS})
@@ -122,12 +123,19 @@ def report_to_sentry(_logger: Any, method_name: str, event_dict: dict[str, Any])
     return event_dict
 
 
+def _tag_request_id(scope: Any, event_dict: dict[str, Any]) -> None:
+    """Tag the Sentry event with the request it happened in, to find its log lines."""
+    if "request_id" in event_dict:
+        scope.set_tag("request_id", event_dict["request_id"])
+
+
 def _send_alert_message(event_dict: dict[str, Any]) -> None:
     """One Sentry issue per event kind (fingerprint = name); fields ride as extra."""
     name = str(event_dict["event"])
     with sentry_sdk.new_scope() as scope:
         scope.set_tag("log_event", name)
         scope.fingerprint = [name]
+        _tag_request_id(scope, event_dict)
         for key, value in event_dict.items():
             if key not in _BOOKKEEPING_KEYS:
                 scope.set_extra(key, value)

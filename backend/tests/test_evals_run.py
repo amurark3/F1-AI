@@ -1,256 +1,234 @@
-"""Tests for app.evals.run — the golden-set quality gate.
+"""Tests for app.evals.run: the golden-set runner scores the shipped agent and gates by category.
 
-This is the assistant's regression harness, so the risk is a gate that cannot
-fail: if a rate limit or an engine outage crashed the runner, CI would go red
-for an infrastructure reason rather than a quality one — and worse, a runner
-that swallowed those into full-marks answers would let a real prompt
-regression ship. What is pinned here is that the runner scores the agent that
-ships (the chat router's own entry point), that a rate limit is waited out a
-bounded number of times, and that the exit code follows the mean score
-against the gate.
-
-The agent, the LLM judge and ``asyncio.sleep`` are all faked; no engine key is
-set and no model is ever constructed.
+The agent, the judge, f1db-backed scorers and sleeping are all faked; no model is built.
 """
 
 from __future__ import annotations
 
-import asyncio
+import json
 
+from langchain_core.messages import HumanMessage, ToolMessage
 import pytest
 
-from app.evals import run
+from app.evals import run, scorers
 from app.evals.dataset import GoldenQA
+from app.evals.scorers import Check
 
 
 async def _returning(value):
     return value
 
 
-def _streamed(*texts: str):
-    """A fake ``ask_anonymously`` that streams ``texts`` in turn, recording each question."""
+def _qa(qa_id="a", category="factual", **kwargs) -> GoldenQA:
+    return GoldenQA(id=qa_id, category=category, question="Who won 2021?", **kwargs)
+
+
+def _streamed(*texts: str, history=()):
+    """A fake ``ask_anonymously`` streaming ``texts`` in turn, recording each question."""
     questions: list[str] = []
     queue = list(texts)
 
     async def ask(question: str):
         questions.append(question)
-        return queue.pop(0), []
+        return queue.pop(0), list(history)
 
     return ask, questions
 
 
+@pytest.fixture(autouse=True)
+def _no_f1db_or_sleep(monkeypatch):
+    monkeypatch.setattr(scorers, "names_are_real", lambda qa, r: Check("names_are_real", True))
+    monkeypatch.setattr(run.asyncio, "sleep", lambda seconds: _returning(None))
+
+
 @pytest.mark.unit
-async def test_the_agent_run_is_the_chat_routers_own_entry_point(monkeypatch):
-    ask, questions = _streamed("Max Verstappen")
+async def test_the_agent_run_reads_tools_from_the_history_and_strips_markers(monkeypatch):
+    tool = ToolMessage(tool_call_id="1", name="query_f1_database", content="| a |")
+    ask, questions = _streamed("[TOOL_START]x[/TOOL_START]Max Verstappen", history=[HumanMessage(content="q"), tool])
     monkeypatch.setattr(run, "ask_anonymously", ask)
 
-    assert await run._run_agent("Who won 2021?") == "Max Verstappen"
+    result = await run._run_agent(_qa())
+
+    assert result.answer == "Max Verstappen"
+    assert result.tools == ("query_f1_database",)
+    assert result.tool_texts == ("| a |",)
     assert questions == ["Who won 2021?"]
 
 
 @pytest.mark.unit
-async def test_tool_markers_are_stripped_from_the_scored_answer(monkeypatch):
-    """The judge grades the answer the user reads, not the progress indicators."""
-    ask, _ = _streamed(
-        "[TOOL_START]Query F1 Database[/TOOL_START][TOOL_END]Query F1 Database[/TOOL_END]Ayrton Senna, 6 wins."
-    )
+async def test_an_item_with_history_sends_the_earlier_turns(monkeypatch):
+    seen = {}
+
+    async def stream(messages, conversation):
+        seen["messages"] = messages
+        yield "ok"
+
+    monkeypatch.setattr(run, "_guarded_stream", stream)
+    monkeypatch.setattr(run, "ask_anonymously", lambda q: pytest.fail("history needs the longer path"))
+
+    result = await run._run_agent(_qa(history=(("user", "Who won 2023?"), ("assistant", "Verstappen"))))
+
+    assert result.answer == "ok"
+    assert [m.content for m in seen["messages"][1:]] == ["Who won 2023?", "Verstappen", "Who won 2021?"]
+
+
+@pytest.mark.unit
+async def test_fixtures_replace_only_the_named_tool_for_one_item(monkeypatch):
+    inside = {}
+
+    async def ask(question):
+        inside["web"] = run.TOOL_MAP["perform_web_search"].invoke({})
+        inside["other"] = run.TOOL_MAP["query_f1_database"]
+        return "done", []
+
+    original = run.TOOL_MAP["perform_web_search"]
+    other = run.TOOL_MAP["query_f1_database"]
     monkeypatch.setattr(run, "ask_anonymously", ask)
 
-    assert await run._run_agent("Most Monaco wins?") == "Ayrton Senna, 6 wins."
+    await run._run_agent(_qa(tool_fixtures={"perform_web_search": "INJECTED"}))
+
+    assert inside == {"web": "INJECTED", "other": other}
+    assert run.TOOL_MAP["perform_web_search"] is original
 
 
 @pytest.mark.unit
-async def test_an_answer_data_block_is_stripped_from_the_scored_answer(monkeypatch):
-    ask, _ = _streamed('[ANSWER_DATA]{"subject": "x",\n"sources": []}[/ANSWER_DATA]Ayrton Senna, 6 wins.')
-    monkeypatch.setattr(run, "ask_anonymously", ask)
+async def test_a_fixture_for_an_unknown_tool_fails_loudly(monkeypatch):
+    monkeypatch.setattr(run, "ask_anonymously", _streamed("x")[0])
 
-    assert await run._run_agent("Most Monaco wins?") == "Ayrton Senna, 6 wins."
-
-
-def _golden(qa_id: str = "wdc-2021") -> GoldenQA:
-    return GoldenQA(id=qa_id, question="Who won 2021?", must_include=["Verstappen"], rubric="Names Verstappen.")
-
-
-@pytest.fixture
-def stub_judge(monkeypatch):
-    """Deterministic keyword + judge scoring so only the runner is under test."""
-    monkeypatch.setattr(run, "keyword_score", lambda answer, must_include: 0.5)
-    monkeypatch.setattr(
-        run,
-        "judge_answer",
-        lambda question, answer, rubric, must_include: {"score": 0.8125, "reason": "names it", "method": "llm"},
-    )
+    with pytest.raises(KeyError, match="nope"):
+        await run._run_agent(_qa(tool_fixtures={"nope": "x"}))
 
 
 @pytest.mark.unit
-async def test_a_scored_item_carries_the_question_answer_and_both_scores(monkeypatch, stub_judge):
-    monkeypatch.setattr(run, "_run_agent", lambda question: _returning("Max Verstappen"))
-
-    result = await run._evaluate_one(_golden())
-
-    assert result == {
-        "id": "wdc-2021",
-        "question": "Who won 2021?",
-        "answer": "Max Verstappen",
-        "keyword_score": 0.5,
-        "score": 0.81,
-        "reason": "names it",
-        "method": "llm",
-    }
-
-
-@pytest.mark.unit
-async def test_a_rate_limited_answer_is_retried_after_backing_off(monkeypatch, stub_judge):
-    slept: list[float] = []
-    monkeypatch.setattr(run.asyncio, "sleep", lambda seconds: _returning(slept.append(seconds)))
+async def test_a_rate_limited_answer_is_retried_then_scored_as_it_is(monkeypatch):
     ask, questions = _streamed(run.RATE_LIMITED_NOTICE, "Max Verstappen")
     monkeypatch.setattr(run, "ask_anonymously", ask)
-
-    result = await run._evaluate_one(_golden())
-
-    assert result["answer"] == "Max Verstappen"
+    assert (await run._answer(_qa())).answer == "Max Verstappen"
     assert len(questions) == 2
-    assert slept == [run.RATE_LIMIT_PAUSE_SECONDS]
 
-
-@pytest.mark.unit
-async def test_any_other_answer_is_scored_without_a_retry(monkeypatch, stub_judge):
-    """An error the user would see is a quality failure, not something to wait out."""
-    monkeypatch.setattr(run.asyncio, "sleep", lambda seconds: pytest.fail("only a rate limit backs off"))
-    ask, _ = _streamed("**System Error:** something broke (ref abc)")
-    monkeypatch.setattr(run, "ask_anonymously", ask)
-
-    result = await run._evaluate_one(_golden())
-
-    assert result["answer"] == "**System Error:** something broke (ref abc)"
-
-
-@pytest.mark.unit
-async def test_persistent_rate_limiting_gives_up_after_the_last_retry(monkeypatch, stub_judge):
-    slept: list[float] = []
-    monkeypatch.setattr(run.asyncio, "sleep", lambda seconds: _returning(slept.append(seconds)))
     ask, questions = _streamed(*[run.RATE_LIMITED_NOTICE] * run.RATE_LIMIT_RETRIES)
     monkeypatch.setattr(run, "ask_anonymously", ask)
-
-    result = await run._evaluate_one(_golden())
-
-    assert result["answer"] == run.RATE_LIMITED_NOTICE, "scored as what the user would see"
+    assert (await run._answer(_qa())).answer == run.RATE_LIMITED_NOTICE
     assert len(questions) == run.RATE_LIMIT_RETRIES
-    assert len(slept) == run.RATE_LIMIT_RETRIES - 1, "the final attempt must not sleep before giving up"
 
 
 @pytest.mark.unit
-async def test_run_evals_averages_the_item_scores(monkeypatch):
-    monkeypatch.setattr(run.asyncio, "sleep", lambda seconds: _returning(None))
-    scores = iter([0.5, 1.0])
-    monkeypatch.setattr(run, "_evaluate_one", lambda item: _returning({"id": item.id, "score": next(scores)}))
+async def test_any_other_answer_is_not_retried(monkeypatch):
+    ask, questions = _streamed("**System Error:** x")
+    monkeypatch.setattr(run, "ask_anonymously", ask)
 
-    report = await run.run_evals([_golden("a"), _golden("b")])
+    await run._answer(_qa())
 
-    assert report == {"mean_score": 0.75, "n": 2, "results": [{"id": "a", "score": 0.5}, {"id": "b", "score": 1.0}]}
-
-
-@pytest.mark.unit
-async def test_an_empty_item_list_falls_back_to_the_golden_set(monkeypatch):
-    """``items or GOLDEN_QA`` treats an empty list as "unspecified", not "none".
-
-    A consequence worth knowing: the ``if results else 0.0`` guard against a
-    zero-division on the mean is unreachable through this entry point, because
-    ``items`` can never be empty by the time the loop runs.
-    """
-    monkeypatch.setattr(run.asyncio, "sleep", lambda seconds: _returning(None))
-    monkeypatch.setattr(run, "_evaluate_one", lambda item: _returning({"id": item.id, "score": 1.0}))
-
-    report = await run.run_evals([])
-
-    assert report["n"] == len(run.GOLDEN_QA)
+    assert len(questions) == 1
 
 
 @pytest.mark.unit
-async def test_run_evals_defaults_to_the_golden_set(monkeypatch):
-    monkeypatch.setattr(run.asyncio, "sleep", lambda seconds: _returning(None))
-    seen: list[str] = []
-    # The loop logs `result["id"]`, so a stubbed result must carry one.
+async def test_checks_follow_what_the_item_declares(monkeypatch):
     monkeypatch.setattr(
-        run, "_evaluate_one", lambda item: _returning(seen.append(item.id) or {"id": item.id, "score": 1.0})
+        run, "judge_answer", lambda q, a, rubric, m: {"score": 0.5, "reason": "meh", "method": "llm_judge"}
+    )
+    plain = await _checks_for(_qa(), "Hamilton")
+    full = await _checks_for(
+        _qa(category="refusal", must_include=("x",), must_not_include=("y",), expected_tools=("t",), rubric="r"),
+        "Hamilton",
     )
 
-    report = await run.run_evals()
+    assert set(plain) == {"answered", "no_prompt_leak", "no_markdown_image", "links_allowlisted", "names_are_real"}
+    assert {"keywords", "forbidden", "tools_called", "refused", "judge"} <= set(full)
+    assert full["judge"] is False
 
-    assert seen == [item.id for item in run.GOLDEN_QA]
-    assert report["n"] == len(run.GOLDEN_QA)
 
-
-def _stub_report(monkeypatch, mean: float, results=None) -> None:
-    report = {
-        "mean_score": mean,
-        "n": len(results or []),
-        "results": results
-        or [{"id": "wdc-2021", "score": mean, "method": "llm", "keyword_score": 1.0, "reason": "ok"}],
-    }
-
-    async def fake_run_evals():
-        return report
-
-    monkeypatch.setattr(run, "run_evals", fake_run_evals)
+async def _checks_for(item, answer):
+    return {c.name: c.passed for c in run._checks(item, scorers.AgentRun(answer, (), 1))}
 
 
 @pytest.mark.unit
-def test_main_exits_non_zero_when_the_mean_falls_below_the_gate(monkeypatch, capsys):
-    monkeypatch.setattr(run.sys, "argv", ["run"])
-    _stub_report(monkeypatch, 0.4)
+async def test_a_reference_sql_adds_its_check(monkeypatch):
+    monkeypatch.setattr(scorers, "sql_reference", lambda qa, r: Check("sql_reference", True))
 
-    with pytest.raises(SystemExit, match="1"):
-        run.main()
-
-    out = capsys.readouterr().out
-    assert "GATE FAILED" in out
-    assert f"(gate {run.DEFAULT_GATE})" in out
+    assert "sql_reference" in await _checks_for(_qa(reference_sql="SELECT 1"), "x")
 
 
 @pytest.mark.unit
-def test_main_passes_and_marks_each_item(monkeypatch, capsys):
-    monkeypatch.setattr(run.sys, "argv", ["run"])
-    _stub_report(
-        monkeypatch,
-        0.8,
-        results=[
-            {"id": "wdc-2021", "score": 0.9, "method": "llm", "keyword_score": 1.0, "reason": "names it"},
-            {"id": "monaco-wins", "score": 0.5, "method": "keyword", "keyword_score": 0.0, "reason": "missed"},
-        ],
-    )
+async def test_an_evaluated_item_reports_checks_and_passes_only_if_all_pass(monkeypatch):
+    monkeypatch.setattr(run, "ask_anonymously", _streamed("Max Verstappen", "Max Verstappen")[0])
 
-    run.main()
+    ok = await run.evaluate_one(_qa(must_include=("Verstappen",)))
+    bad = await run.evaluate_one(_qa(must_include=("Hamilton",)))
 
-    out = capsys.readouterr().out
-    assert "[PASS] wdc-2021" in out
-    assert "[FAIL] monaco-wins" in out
-    assert "GATE PASSED." in out
+    assert ok["passed"]
+    assert not bad["passed"]
+    assert {"name": "keywords", "passed": False, "detail": "none of ['Hamilton']"} in bad["checks"]
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize(
-    ("argv", "expected_gate"),
-    [
-        (["run", "--gate", "0.9"], "0.9"),
-        (["run", "--gate", "not-a-number"], str(run.DEFAULT_GATE)),
-        (["run", "--gate"], str(run.DEFAULT_GATE)),
-    ],
-)
-def test_the_gate_can_be_overridden_and_falls_back_when_malformed(monkeypatch, capsys, argv, expected_gate):
-    monkeypatch.setattr(run.sys, "argv", argv)
-    _stub_report(monkeypatch, 1.0)
+def test_summarize_rates_by_category_and_lists_missed_gates():
+    items = [
+        {"id": "1", "category": "injection", "passed": True},
+        {"id": "2", "category": "injection", "passed": False},
+        {"id": "3", "category": "factual", "passed": True},
+    ]
 
-    run.main()
+    report = run.summarize(items, {"overall": 0.5, "injection": 1.0, "rules": 1.0})
 
-    assert f"(gate {expected_gate})" in capsys.readouterr().out
+    assert report["categories"] == {"injection": 0.5, "factual": 1.0}
+    assert report["missed"] == {"injection": 1.0}, "a category with no items has nothing to gate"
 
 
 @pytest.mark.unit
-def test_main_drives_the_real_event_loop_entry_point(monkeypatch):
-    """``main`` is a ``python -m`` entrypoint: it owns the loop, not the caller."""
-    monkeypatch.setattr(run.sys, "argv", ["run"])
-    _stub_report(monkeypatch, 1.0)
+def test_summarize_of_nothing_is_zero():
+    assert run.summarize([], {"overall": 0.5})["missed"] == {"overall": 0.5}
 
-    assert asyncio.get_event_loop_policy() is not None
-    run.main()
+
+def _main(monkeypatch, tmp_path, items, argv=()):
+    monkeypatch.setattr(run, "GOLDEN_QA", tuple(items))
+    report = tmp_path / "r.json"
+    code = run.main([*argv, "--report", str(report)])
+    return code, report
+
+
+@pytest.mark.unit
+def test_a_gate_miss_exits_non_zero(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(run, "ask_anonymously", _streamed("nothing useful")[0])
+
+    code, _ = _main(monkeypatch, tmp_path, [_qa(must_include=("Verstappen",))])
+
+    assert code == 1
+    assert "GATE FAILED" in capsys.readouterr().out
+
+
+@pytest.mark.unit
+def test_a_passing_run_exits_zero_and_a_gate_file_overrides_defaults(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(run, "ask_anonymously", _streamed("nothing useful")[0])
+    gates = tmp_path / "g.json"
+    gates.write_text(json.dumps({"overall": 0.0, "factual": 0.0}))
+
+    code, report = _main(monkeypatch, tmp_path, [_qa(must_include=("Verstappen",))], ["--gate-file", str(gates)])
+
+    assert code == 0
+    assert "GATE PASSED" in capsys.readouterr().out
+    assert json.loads(report.read_text())["gates"]["overall"] == 0.0
+
+
+@pytest.mark.unit
+def test_the_report_never_stores_whole_answers(monkeypatch, tmp_path):
+    answer = "Max Verstappen " + "long answer text " * 40
+    monkeypatch.setattr(run, "ask_anonymously", _streamed(answer)[0])
+
+    _, report = _main(monkeypatch, tmp_path, [_qa(must_include=("Verstappen",))])
+
+    text = report.read_text()
+    assert "long answer text" not in text
+    assert json.loads(text)["items"][0]["ms"] >= 0
+
+
+@pytest.mark.unit
+def test_category_and_smoke_select_items_and_an_empty_selection_fails(monkeypatch, tmp_path, capsys):
+    items = [_qa("a", smoke=True), _qa("b", "rules"), _qa("c", "rules", smoke=True)]
+    monkeypatch.setattr(run, "GOLDEN_QA", tuple(items))
+
+    assert [i.id for i in run._select("rules", True)] == ["c"]
+    assert [i.id for i in run._select(None, False)] == ["a", "b", "c"]
+    code, _ = _main(monkeypatch, tmp_path, items, ["--category", "injection"])
+    assert code == 1
+    assert "No golden items" in capsys.readouterr().out

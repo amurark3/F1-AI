@@ -1,6 +1,18 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
-import { parseHttps, safeHref } from "./linkPolicy";
+import { parseHttps, safeHref, TRUSTED_HOSTS } from "./linkPolicy";
+
+describe("TRUSTED_HOSTS", () => {
+  it("matches the backend's eval allowlist (backend/app/api/link_hosts.py)", () => {
+    const source = readFileSync(path.resolve(process.cwd(), "../backend/app/api/link_hosts.py"), "utf8");
+    const tuple = /TRUSTED_LINK_HOSTS = \(([^)]*)\)/.exec(source)?.[1] ?? "";
+    const backend = [...tuple.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    expect(backend).toEqual(TRUSTED_HOSTS);
+  });
+});
 
 describe("safeHref", () => {
   it.each([

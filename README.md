@@ -432,7 +432,7 @@ backend/
 │   ├── ml/                   train, evaluate, promote, features, explain
 │   ├── rag/                  ingest (PDF → pgvector), pgvector_store, rerank (cross-encoder)
 │   └── evals/                dataset, judge, run — LLM answer evals
-├── scripts/                  eval_answers, backfill_predictions, ingest_power_units,
+├── scripts/                  backfill_predictions, ingest_power_units,
 │                             power_unit_allowances, migrations and admin tools
 ├── data/
 │   ├── f1db.db               f1db SQLite dataset (downloaded, gitignored)

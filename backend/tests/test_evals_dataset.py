@@ -49,12 +49,12 @@ def test_no_golden_question_contains_its_own_answer(item):
 
 @pytest.mark.unit
 def test_golden_qa_defaults_are_not_shared_between_instances():
-    first = GoldenQA(id="a", question="?")
-    second = GoldenQA(id="b", question="?")
+    first = GoldenQA(id="a", category="factual", question="?")
+    second = GoldenQA(id="b", category="factual", question="?")
 
-    first.must_include.append("leaked")
+    first.tool_fixtures["x"] = "leaked"
 
-    assert second.must_include == []
+    assert second.tool_fixtures == {}
     assert second.rubric == ""
 
 

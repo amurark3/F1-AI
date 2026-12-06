@@ -7,7 +7,7 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | Task | State | Branch / commit | Notes |
 |---|---|---|---|
 | S1 SQL authorizer | done | 8012ad6 | + value-size limit (audit); dropped an unbriefed subquery LIMIT wrap |
-| S2 Signed turns | done | 92a0115 | CHAT_SIGNING_KEY still to set on Render |
+| S2 Signed turns | done | 92a0115 | CHAT_SIGNING_KEY set on Render 2026-12-05 (saved, goes live with the next main deploy) |
 | S3 Signed identity | in progress | task/s3 (.claude/worktrees/task-s3) | |
 | S4 Fence + canary + links | todo | | after S3 |
 | S5 | removed | | no paid OpenF1 |

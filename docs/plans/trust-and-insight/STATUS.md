@@ -30,7 +30,7 @@ Session f1-ai-81 (security audit, 2026-12-05) owns: TtlCache eviction and unboun
 
 Audit report (read-only, outside the repo): `~/security-audit-skill/F1-AI/run-1/REPORT.md`. All 11 findings are mapped to S1, S2, S8, S9 or the f1-ai-81 cache branch, and the §6 notes to S4, S7, S8, S9, S10 and S11.
 
-fix/audit-caches (.claude/worktrees/audit-caches): f1-ai-81 left it uncommitted; f1-ai-dc's agent is finishing it (TtlCache eviction, power-units cache bound, Jolpica budget on grid/stints misses).
+fix/audit-caches: merged 2026-12-05 (4f49336 TtlCache bound + power-units cache, 2128a58 Jolpica skips rounds not on the f1db calendar + grid qualifying cache). Known limit: no Jolpica fallback for a season f1db hasn't published a calendar for.
 
 ## Handoff
 

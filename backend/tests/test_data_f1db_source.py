@@ -45,6 +45,16 @@ class _StubResponse:
         if self._error is not None:
             raise self._error
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return False
+
+    def iter_content(self, chunk_size: int):
+        for start in range(0, len(self.content), chunk_size):
+            yield self.content[start : start + chunk_size]
+
     def json(self) -> object:
         return self._payload
 

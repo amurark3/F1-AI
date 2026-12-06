@@ -44,6 +44,16 @@ class FakeResponse:
     def raise_for_status(self) -> None:
         return None
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return False
+
+    def iter_content(self, chunk_size: int = 1):
+        for start in range(0, len(self.content), chunk_size):
+            yield self.content[start : start + chunk_size]
+
     def json(self) -> dict:
         return self._payload
 
@@ -487,3 +497,56 @@ def test_ensure_db_fetches_a_missing_dataset(dataset, monkeypatch):
     fake_github(monkeypatch, latest="v2026.11.0", asset=zip_bytes(b"fetched"))
 
     assert f1db_source.ensure_db().read_bytes() == b"fetched"
+
+
+# ---------------------------------------------------------------------------
+# Hardening: fixed reasons, size caps, pinned tag validation
+# ---------------------------------------------------------------------------
+
+
+def test_ready_never_echoes_an_exception(dataset, monkeypatch):
+    install(dataset, "v2026.10.0")
+    fake_github(monkeypatch, latest="v2026.11.0", asset=None)
+
+    outcome = f1db_source.sync_to_latest()
+
+    assert outcome.reason == "download failed, kept v2026.10.0"
+    assert "RuntimeError" not in str(outcome.as_dict())
+
+
+def test_a_corrupt_archive_reports_a_fixed_reason(dataset, monkeypatch):
+    install(dataset, "v2026.10.0")
+    fake_github(monkeypatch, latest="v2026.11.0", asset=b"not a zip")
+
+    outcome = f1db_source.sync_to_latest()
+
+    assert outcome.reason == "archive invalid, kept v2026.10.0"
+
+
+def test_an_oversized_release_is_refused(dataset, monkeypatch):
+    fake_github(monkeypatch, latest="v2026.11.0", asset=zip_bytes(b"x" * 500))
+    monkeypatch.setattr(f1db_source, "F1DB_MAX_ZIP_BYTES", 100)
+
+    with pytest.raises(ValueError, match="too large"):
+        f1db_source.refresh_f1db("v2026.11.0")
+
+    assert not dataset.exists()
+
+
+def test_an_oversized_database_member_is_refused(dataset, monkeypatch):
+    fake_github(monkeypatch, latest="v2026.11.0", asset=zip_bytes(b"x" * 500))
+    monkeypatch.setattr(f1db_source, "F1DB_MAX_DB_BYTES", 100)
+
+    with pytest.raises(ValueError, match="too large"):
+        f1db_source.refresh_f1db("v2026.11.0")
+
+    assert not dataset.exists()
+    assert not list(dataset.parent.glob("*.incoming*"))
+
+
+def test_a_bad_pinned_version_is_refused(dataset, monkeypatch):
+    calls = fake_github(monkeypatch, latest="v2026.11.0", asset=zip_bytes())
+    monkeypatch.setattr(f1db_source, "F1DB_VERSION", "../evil?x=1")
+
+    assert f1db_source.target_version() == "v2026.11.0"
+    assert f1db_source.F1DB_LATEST_RELEASE_URL in calls

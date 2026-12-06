@@ -37,14 +37,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-import io
 import os
 from pathlib import Path
 import re
-import shutil
 import sqlite3
 import threading
 import time
+from typing import IO
 import zipfile
 
 import requests
@@ -72,6 +71,11 @@ DB_PATH = Path(os.getenv("F1DB_PATH", "data/f1db.db"))
 # Which release the file on disk came from. Kept beside the database rather than
 # in it so that reading it costs no SQLite connection.
 VERSION_PATH = DB_PATH.with_name(DB_PATH.name + ".version")
+# Size caps: the release is ~75 MB uncompressed, so these leave room to grow
+# while refusing a hostile or runaway asset.
+F1DB_MAX_ZIP_BYTES = 200_000_000
+F1DB_MAX_DB_BYTES = 500_000_000
+DOWNLOAD_CHUNK_BYTES = 1 << 20
 DOWNLOAD_TIMEOUT_SECONDS = int(os.getenv("F1DB_DOWNLOAD_TIMEOUT_SECONDS", "120"))
 
 # Floor on how often a release check may hit the GitHub API. The unauthenticated
@@ -228,7 +232,7 @@ def target_version() -> str:
 
 def _published_version() -> str:
     """The release to track: the pin if set, else GitHub's newest (``""`` if unknown)."""
-    return F1DB_VERSION or latest_release_version()
+    return _valid_tag(F1DB_VERSION) or latest_release_version()
 
 
 def refresh_f1db(version: str, dest: Path | None = None) -> Path:
@@ -247,20 +251,20 @@ def refresh_f1db(version: str, dest: Path | None = None) -> Path:
     logger.info("f1db.download.start", url=url, dest=str(destination))
 
     staging = destination.with_name(f"{destination.name}.incoming")
+    archive_path = destination.with_name(f"{destination.name}.zip.incoming")
     try:
-        response = requests.get(url, timeout=DOWNLOAD_TIMEOUT_SECONDS)
-        response.raise_for_status()
-
-        with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        _download_capped(url, archive_path)
+        with zipfile.ZipFile(archive_path) as archive:
             member = next((n for n in archive.namelist() if n.endswith(".db")), None)
             if member is None:
                 raise ValueError(f"No .db file found inside {url}")
             with archive.open(member) as src, open(staging, "wb") as out:
-                shutil.copyfileobj(src, out)
+                _copy_capped(src, out, F1DB_MAX_DB_BYTES)
 
         os.replace(staging, destination)
     finally:
         staging.unlink(missing_ok=True)
+        archive_path.unlink(missing_ok=True)
 
     # Stamped only after the swap succeeds. The reverse order could claim a
     # release the file on disk is not; this order can at worst cost one
@@ -274,6 +278,29 @@ def refresh_f1db(version: str, dest: Path | None = None) -> Path:
         bytes=destination.stat().st_size,
     )
     return destination
+
+
+def _download_capped(url: str, path: Path) -> None:
+    """Stream ``url`` to ``path``, refusing a body over ``F1DB_MAX_ZIP_BYTES``."""
+    with requests.get(url, timeout=DOWNLOAD_TIMEOUT_SECONDS, stream=True) as response:
+        response.raise_for_status()
+        with open(path, "wb") as out:
+            written = 0
+            for chunk in response.iter_content(DOWNLOAD_CHUNK_BYTES):
+                written += len(chunk)
+                if written > F1DB_MAX_ZIP_BYTES:
+                    raise ValueError(f"Release at {url} is too large")
+                out.write(chunk)
+
+
+def _copy_capped(src: IO[bytes], out: IO[bytes], limit: int) -> None:
+    """Copy ``src`` to ``out``; counts real bytes, since an archive header can lie."""
+    written = 0
+    while chunk := src.read(DOWNLOAD_CHUNK_BYTES):
+        written += len(chunk)
+        if written > limit:
+            raise ValueError("Database member is too large")
+        out.write(chunk)
 
 
 def _write_version_stamp(version: str, destination: Path) -> None:
@@ -344,7 +371,9 @@ def _download(wanted: str, current: str | None, published: str | None) -> SyncOu
     except Exception as exc:
         logger.exception("f1db.sync.failed", target=wanted, installed=current, error=str(exc))
         if current:
-            return SyncOutcome(current, False, f"download failed, kept {current}: {exc}", latest=published)
+            # Fixed text only: /api/ready publishes this and must not echo exception detail.
+            what = "archive invalid" if isinstance(exc, (ValueError, zipfile.BadZipFile)) else "download failed"
+            return SyncOutcome(current, False, f"{what}, kept {current}", latest=published)
         raise
 
     logger.info("f1db.sync.updated", version=wanted, previous=current)

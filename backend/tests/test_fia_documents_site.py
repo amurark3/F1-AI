@@ -130,6 +130,16 @@ class FakeResponse:
         if self._error:
             raise self._error
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return False
+
+    def iter_content(self, chunk_size):
+        for start in range(0, len(self.content), chunk_size):
+            yield self.content[start : start + chunk_size]
+
 
 def http_error(status: int, retry_after: str | None = None) -> FakeResponse:
     """A response whose ``raise_for_status`` raises an HTTPError carrying it, as requests does."""
@@ -147,7 +157,7 @@ class FakeSession:
         self.responses = responses
         self.calls: list[tuple[str, dict, int]] = []
 
-    def get(self, url, headers, timeout):
+    def get(self, url, headers, timeout, stream=False):
         self.calls.append((url, headers, timeout))
         result = self.responses[url]
         if isinstance(result, list):
@@ -270,3 +280,61 @@ def test_documents_without_a_cache_are_always_downloaded(clock):
 
 def test_a_fetcher_builds_its_own_session_by_default():
     assert PoliteFetcher().requests_made == 0
+
+
+# ---------------------------------------------------------------------------
+# hardening
+# ---------------------------------------------------------------------------
+
+
+def test_an_off_site_pdf_link_is_dropped():
+    row = '<li class="document-row"><a href="{href}"><div class="title">Doc 1 - PU</div><div class="published"></div></a></li>'
+    for href in ("https://evil.example/a.pdf", "//evil.example/a.pdf", "https://www.fia.com.evil.example/a.pdf"):
+        assert listed_documents(row.format(href=href), "E") == ()
+    assert len(listed_documents(row.format(href="/system/a.pdf"), "E")) == 1
+
+
+def test_an_encoded_traversal_stays_in_the_cache_dir(clock, tmp_path):
+    cache = tmp_path / "cache"
+    fetcher = PoliteFetcher(
+        session=FakeSession({"https://x/..%2F..%2Fevil.pdf": FakeResponse(b"pdf")}), cache_dir=cache
+    )
+
+    fetcher.document("https://x/..%2F..%2Fevil.pdf")
+
+    assert (cache / "evil.pdf").read_bytes() == b"pdf"
+    assert not (tmp_path / "evil.pdf").exists()
+
+
+def test_a_dot_dot_name_is_refused(clock, tmp_path):
+    fetcher = PoliteFetcher(
+        session=FakeSession({"https://x/%2E%2E": FakeResponse(b"pdf")}), cache_dir=tmp_path / "cache"
+    )
+
+    with pytest.raises(FetchError, match="outside the cache"):
+        fetcher.document("https://x/%2E%2E")
+
+
+def test_an_oversized_download_is_refused(clock, monkeypatch):
+    monkeypatch.setattr(site, "FIA_MAX_BYTES", 10)
+    fetcher = PoliteFetcher(session=FakeSession({"u": FakeResponse(b"x" * 11)}))
+
+    with pytest.raises(FetchError, match="too large"):
+        fetcher.document("u")
+
+
+def test_nul_bytes_are_stripped(monkeypatch):
+    html = '<li class="document-row"><a href="/a.pdf"><div class="title">Doc 1 \x00- PU</div><div class="published"></div></a></li>'
+    assert listed_documents(html, "E")[0].title == "Doc 1 - PU"
+
+    class Page:
+        @staticmethod
+        def extract_text():
+            return "Doc\x00 1"
+
+    class Reader:
+        def __init__(self, _stream):
+            self.pages = [Page()]
+
+    monkeypatch.setattr("pypdf.PdfReader", Reader)
+    assert pdf_text(b"x") == "Doc 1"

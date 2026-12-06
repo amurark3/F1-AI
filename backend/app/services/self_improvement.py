@@ -18,6 +18,7 @@ skipped; no database → falls back to local JSON via the document store.
 from __future__ import annotations
 
 from datetime import UTC
+import threading
 
 import structlog
 
@@ -82,21 +83,26 @@ def get_postmortem(year: int, round_num: int) -> dict | None:
     return _load_postmortems().get(f"({year},{round_num})")
 
 
+# Serialises the read-modify-write below within this process.
+_postmortem_lock = threading.Lock()
+
+
 def _write_postmortem(key: str, payload: dict) -> None:
     """Merge one post-mortem into the stored document.
 
     Read-modify-write: an unreadable store means the merge base is unknown, and
     writing anyway would drop every post-mortem that failed to load.
     """
-    store, readable = _read_postmortems()
-    if not readable:
-        logger.error("postmortems.write_skipped_unreadable_store", key=key)
-        return
+    with _postmortem_lock:
+        store, readable = _read_postmortems()
+        if not readable:
+            logger.error("postmortems.write_skipped_unreadable_store", key=key)
+            return
 
-    store[key] = payload
-    result = document_store.write(DOCUMENT_PREDICTION_POSTMORTEMS, store)
-    if not result.ok:
-        logger.error("postmortems.write_failed", key=key, error=result.error)
+        store[key] = payload
+        result = document_store.write(DOCUMENT_PREDICTION_POSTMORTEMS, store)
+        if not result.ok:
+            logger.error("postmortems.write_failed", key=key, error=result.error)
 
 
 def _postmortem_prompt(year: int, round_num: int, review: dict, misses: list[dict]) -> str:

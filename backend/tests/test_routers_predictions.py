@@ -158,6 +158,7 @@ def test_snapshot_says_when_that_phase_has_a_run_in_flight(client, monkeypatch, 
     [
         (ADMIN_KEY, None),  # a visitor sends no key
         (ADMIN_KEY, "guess"),  # or the wrong one
+        (ADMIN_KEY, "clé".encode()),  # a non-ASCII key is a refusal, not a 500
         ("", ""),  # no key configured closes the endpoint, even to an empty header
     ],
 )

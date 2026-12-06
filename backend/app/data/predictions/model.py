@@ -16,6 +16,7 @@ import structlog
 
 from app.data.predictions.graded import graded_call
 from app.data.predictions.history import _load_prediction_history
+from app.ml.digest import matches_digest
 
 logger = structlog.get_logger()
 
@@ -35,6 +36,11 @@ def _load_ml_model() -> dict[str, Any] | None:
     try:
         import joblib
 
+        # joblib.load unpickles, so run it only on the exact bytes the gate approved.
+        if not matches_digest(MODEL_PATH):
+            logger.warning("security.model_digest_mismatch", path=str(MODEL_PATH))
+            _ml_model_cache = False
+            return None
         payload = joblib.load(MODEL_PATH)
         if isinstance(payload, dict) and payload.get("model") and payload.get("features"):
             _ml_model_cache = payload

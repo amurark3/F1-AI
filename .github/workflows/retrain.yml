@@ -47,7 +47,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add models/race_predictor.joblib models/calibration.json
+          git add models/race_predictor.joblib models/model.sha256 models/calibration.json
           if git diff --cached --quiet; then
             echo "Model bytes unchanged — nothing to commit."
             exit 0

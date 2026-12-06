@@ -6,13 +6,23 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 concurrency:
   group: pr-auto-review-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
+  secret_scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   frontend_lint:
     name: Frontend lint
     runs-on: ubuntu-latest
@@ -20,8 +30,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: npm
@@ -38,8 +48,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: npm
@@ -48,6 +58,8 @@ jobs:
         run: npm ci
       - name: Build app
         run: npm run build
+      - name: Check the client bundle for secrets
+        run: npm run check:bundle
 
   frontend_unit_tests:
     name: Frontend unit tests
@@ -56,8 +68,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: npm
@@ -76,8 +88,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
           cache: npm
@@ -99,8 +111,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.13"
       - name: Compile Python sources
@@ -113,8 +125,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.13"
           cache: pip
@@ -139,8 +151,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.13"
           cache: pip
@@ -171,14 +183,18 @@ jobs:
     name: Review summary comment
     runs-on: ubuntu-latest
     if: always()
-    needs: [frontend_lint, frontend_build, frontend_unit_tests, frontend_e2e, backend_syntax, backend_lint, backend_tests]
+    permissions:
+      contents: read
+      pull-requests: write
+    needs: [secret_scan, frontend_lint, frontend_build, frontend_unit_tests, frontend_e2e, backend_syntax, backend_lint, backend_tests]
     steps:
       - name: Publish PR review summary
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const marker = "<!-- pr-auto-review-summary -->";
             const statuses = {
+              secretScan: "${{ needs.secret_scan.result }}",
               frontendLint: "${{ needs.frontend_lint.result }}",
               frontendBuild: "${{ needs.frontend_build.result }}",
               frontendUnitTests: "${{ needs.frontend_unit_tests.result }}",
@@ -196,6 +212,9 @@ jobs:
             };
 
             const failures = [];
+            if (statuses.secretScan !== "success") {
+              failures.push("- **Secret scan** failed. Suggestion: gitleaks found a secret-shaped string; remove it, rotate the credential and never paste the value into the PR.");
+            }
             if (statuses.frontendLint !== "success") {
               failures.push("- **Frontend lint** failed. Suggestion: run `npm run lint` in `/frontend` and fix the reported ESLint issues.");
             }
@@ -234,6 +253,7 @@ jobs:
               title,
               "",
               "### Check results",
+              `- Secret scan: ${toBadge(statuses.secretScan)}`,
               `- Frontend lint: ${toBadge(statuses.frontendLint)}`,
               `- Frontend build: ${toBadge(statuses.frontendBuild)}`,
               `- Frontend unit tests: ${toBadge(statuses.frontendUnitTests)}`,

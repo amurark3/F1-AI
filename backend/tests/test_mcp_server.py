@@ -24,11 +24,10 @@ Series are real pandas.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 import os
 import sys
 import types
-from typing import Any, ClassVar
+from typing import Any
 
 import fastf1
 import pandas as pd
@@ -827,157 +826,37 @@ def test_constructor_standings_returns_the_error_as_text(monkeypatch: pytest.Mon
 
 
 # ---------------------------------------------------------------------------
-# consult_rulebook
-#
-# NOTE: this tool still reads a local ChromaDB directory. The web service moved
-# its rulebook RAG to Supabase/pgvector and `backend/data/chroma/` is gitignored
-# as obsolete, so in a clean checkout this tool answers with the "database not
-# found" hint. These tests pin the behaviour that exists rather than the
-# behaviour that should — see the review note about migrating it to pgvector.
+# consult_rulebook: one pgvector-backed implementation, shared with the web service
 # ---------------------------------------------------------------------------
-class _Doc:
-    def __init__(self, content: str, metadata: dict) -> None:
-        self.page_content = content
-        self.metadata = metadata
+def test_mcp_rulebook_uses_pgvector_not_chroma(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.api.tools import reference
 
+    calls: list[dict] = []
 
-class _Retriever:
-    def __init__(self, docs: list[_Doc]) -> None:
-        self.docs = docs
-        self.queries: list[str] = []
-
-    def invoke(self, query: str) -> list[_Doc]:
-        self.queries.append(query)
-        return self.docs
-
-
-class _Chroma:
-    # Records the retriever kwargs so a test can assert which regulation year the
-    # tool resolved. Class-level on purpose: the tool constructs its own instance.
-    last_kwargs: ClassVar[dict] = {}
-
-    def __init__(self, docs: list[_Doc]) -> None:
-        self._docs = docs
-
-    def as_retriever(self, search_kwargs: dict) -> _Retriever:
-        type(self).last_kwargs = search_kwargs
-        return _Retriever(self._docs)
-
-
-def _redirect_data_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Any, *, with_chroma: bool) -> None:
-    """Point the tool's ``data/chroma`` lookup at ``tmp_path``.
-
-    Every rulebook test must do this, including the ones that never get as far as
-    querying. ``backend/data/chroma/`` is a gitignored leftover from before the
-    pgvector migration: on a developer machine that still has one, a test that
-    skips this redirect silently takes the "database present" branch and then
-    fails on CI, where the directory does not exist.
-    """
-    if with_chroma:
-        (tmp_path / "data" / "chroma").mkdir(parents=True, exist_ok=True)
-    monkeypatch.setattr(mcp_server.os.path, "dirname", lambda _path: str(tmp_path))
-
-
-def _install_chroma(monkeypatch: pytest.MonkeyPatch, tmp_path: Any, docs: list[_Doc]) -> None:
-    """Point the tool at an existing dir and stub the two LangChain imports."""
-    _redirect_data_dir(monkeypatch, tmp_path, with_chroma=True)
-    monkeypatch.setitem(
-        sys.modules, "langchain_chroma", _fake_module("langchain_chroma", Chroma=lambda **kw: _Chroma(docs))
-    )
-    monkeypatch.setitem(
-        sys.modules,
-        "langchain_huggingface",
-        _fake_module("langchain_huggingface", HuggingFaceEmbeddings=lambda **kw: object()),
-    )
-
-
-def test_consult_rulebook_returns_the_setup_hint_when_the_database_is_absent(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
-) -> None:
-    """The state of a clean checkout — chroma/ is gitignored as obsolete."""
-    _redirect_data_dir(monkeypatch, tmp_path, with_chroma=False)
-    monkeypatch.setitem(sys.modules, "langchain_chroma", _fake_module("langchain_chroma", Chroma=lambda **kw: None))
-    monkeypatch.setitem(
-        sys.modules,
-        "langchain_huggingface",
-        _fake_module("langchain_huggingface", HuggingFaceEmbeddings=lambda **kw: object()),
-    )
-
-    output = mcp_server.consult_rulebook("parc ferme", year=2024)
-
-    assert "Rulebook database not found" in output
-
-
-def test_consult_rulebook_returns_excerpts_with_their_source_file(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
-) -> None:
-    docs = [_Doc("A driver may not\nrejoin unsafely.", {"filename": "sporting.pdf"})]
-    _install_chroma(monkeypatch, tmp_path, docs)
-
-    output = mcp_server.consult_rulebook("unsafe rejoin", year=2024)
-
-    assert "**Source:** sporting.pdf" in output
-    # Newlines are flattened so the excerpt stays on one line.
-    assert "A driver may not rejoin unsafely." in output
-
-
-def test_consult_rulebook_labels_an_excerpt_with_no_filename_as_unknown(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
-) -> None:
-    _install_chroma(monkeypatch, tmp_path, [_Doc("text", {})])
-
-    assert "Unknown PDF" in mcp_server.consult_rulebook("q", year=2024)
-
-
-def test_consult_rulebook_reports_an_empty_result_set(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> None:
-    _install_chroma(monkeypatch, tmp_path, [])
-
-    assert mcp_server.consult_rulebook("nonexistent rule", year=2024) == (
-        "No regulations found for 'nonexistent rule' in the 2024 rulebook."
-    )
-
-
-@pytest.mark.parametrize(
-    ("now", "expected_year"),
-    [
-        # Mid-December, next season's regulations are what people mean.
-        (datetime(2024, 12, 20, tzinfo=UTC), "2025"),
-        (datetime(2024, 12, 5, tzinfo=UTC), "2024"),
-        (datetime(2024, 6, 1, tzinfo=UTC), "2024"),
-    ],
-)
-def test_consult_rulebook_defaults_to_the_regulation_year_in_force(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Any, now: datetime, expected_year: str
-) -> None:
-    _install_chroma(monkeypatch, tmp_path, [_Doc("text", {"filename": "f.pdf"})])
-
-    class _Now:
+    class _Tool:
         @staticmethod
-        def now(_tz: Any = None) -> datetime:
-            return now
+        def invoke(arguments: dict) -> str:
+            calls.append(arguments)
+            return "shared answer"
 
-    monkeypatch.setattr(mcp_server, "datetime", _Now)
+    monkeypatch.setattr(reference, "consult_rulebook", _Tool)
+    monkeypatch.setitem(sys.modules, "langchain_chroma", None)  # an import would raise
+
+    assert mcp_server.consult_rulebook("parc ferme", year=2024) == "shared answer"
+    assert calls == [{"query": "parc ferme", "year": 2024}]
+
+
+def test_mcp_rulebook_leaves_the_year_to_the_shared_tool_when_omitted(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.api.tools import reference
+
+    seen: list[dict] = []
+    monkeypatch.setattr(
+        reference, "consult_rulebook", types.SimpleNamespace(invoke=lambda arguments: seen.append(arguments) or "ok")
+    )
 
     mcp_server.consult_rulebook("q")
 
-    assert _Chroma.last_kwargs["filter"] == {"source_year": expected_year}
-
-
-def test_consult_rulebook_returns_the_error_as_text(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> None:
-    """The database has to exist for the query to be reached and to fail."""
-    _redirect_data_dir(monkeypatch, tmp_path, with_chroma=True)
-
-    def _boom(**kwargs: Any) -> None:
-        raise RuntimeError("embeddings unavailable")
-
-    monkeypatch.setitem(sys.modules, "langchain_chroma", _fake_module("langchain_chroma", Chroma=_boom))
-    monkeypatch.setitem(
-        sys.modules,
-        "langchain_huggingface",
-        _fake_module("langchain_huggingface", HuggingFaceEmbeddings=_boom),
-    )
-
-    assert mcp_server.consult_rulebook("q", year=2024) == ("Rulebook lookup failed: embeddings unavailable")
+    assert seen == [{"query": "q", "year": None}]
 
 
 # ---------------------------------------------------------------------------
@@ -1027,35 +906,35 @@ def test_web_search_returns_the_error_as_text(monkeypatch: pytest.MonkeyPatch) -
 # health_check
 # ---------------------------------------------------------------------------
 def test_health_check_reports_every_dependency_as_ok_when_all_are_reachable(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _install_schedule(monkeypatch, pd.DataFrame({"RoundNumber": [1]}))
     _install_ergast(monkeypatch, _FakeErgast(driver_standings=_ErgastResponse([])))
-    _redirect_data_dir(monkeypatch, tmp_path, with_chroma=True)
+    monkeypatch.setattr("app.rag.pgvector_store.RULEBOOK_ENABLED", True)
     monkeypatch.setenv("TAVILY_API_KEY", "test-key")
 
     output = mcp_server.health_check()
 
     assert "FastF1 API: OK" in output
     assert "Ergast API: OK" in output
-    assert "Rulebook DB: OK" in output
+    assert "Rulebook (pgvector): OK" in output
     assert "Web Search: OK" in output
 
 
 def test_health_check_names_each_failing_dependency_rather_than_failing_as_a_whole(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A status probe that raises tells the operator nothing about what broke."""
     _install_schedule(monkeypatch, ConnectionError("fastf1 down"))
     _install_ergast(monkeypatch, _FakeErgast(driver_standings=ConnectionError("ergast down")))
-    _redirect_data_dir(monkeypatch, tmp_path, with_chroma=False)
+    monkeypatch.setattr("app.rag.pgvector_store.RULEBOOK_ENABLED", False)
     monkeypatch.delenv("TAVILY_API_KEY", raising=False)
 
     output = mcp_server.health_check()
 
     assert "FastF1 API: ERROR (fastf1 down)" in output
     assert "Ergast API: ERROR (ergast down)" in output
-    assert "Rulebook DB: NOT FOUND" in output
+    assert "Rulebook (pgvector): NOT CONFIGURED" in output
     assert "Web Search: NO API KEY" in output
 
 

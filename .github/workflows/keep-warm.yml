@@ -25,6 +25,9 @@ on:
     - cron: "*/13 * * * *"
   workflow_dispatch: {}
 
+permissions:
+  contents: read
+
 concurrency:
   group: keep-warm
   cancel-in-progress: true

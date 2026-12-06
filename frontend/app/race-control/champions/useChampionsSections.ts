@@ -1,7 +1,15 @@
 "use client";
 
 import { API_BASE } from "@/app/constants/api";
-import type { ChampionsResponse, LatestChampion, SeasonDetail, StatsResponse } from "@/app/lib/server/champions";
+import type {
+  ChampionsResponse,
+  LatestChampion,
+  SeasonAwards,
+  SeasonDetail,
+  SeasonResultsGrid,
+  SeasonTeammates,
+  StatsResponse,
+} from "@/app/lib/server/champions";
 import { useSection, type SectionResult } from "@/app/ui/section/useSection";
 
 /** The archive moves when a title is decided: no refetch on focus. */
@@ -25,6 +33,21 @@ export function useChampionList(seed: ChampionsResponse | null): SectionResult<C
 /** One season's champions and race winners: one SWR key, so the page's sections share a request. */
 export function useSeasonDetail(year: number, seed: SeasonDetail | null): SectionResult<SeasonDetail> {
   return useSection<SeasonDetail>(`${API_BASE}/api/champions/${year}`, { seed, config: CONFIG });
+}
+
+/** A season's eight awards. Not server-seeded: the section fills in from the browser. */
+export function useSeasonAwards(year: number): SectionResult<SeasonAwards> {
+  return useSection<SeasonAwards>(`${API_BASE}/api/champions/${year}/awards`, { config: CONFIG });
+}
+
+/** Every driver's Grand Prix finish in every round. */
+export function useSeasonResultsGrid(year: number): SectionResult<SeasonResultsGrid> {
+  return useSection<SeasonResultsGrid>(`${API_BASE}/api/champions/${year}/results-grid`, { config: CONFIG });
+}
+
+/** Qualifying and race head-to-heads per team. */
+export function useSeasonTeammates(year: number): SectionResult<SeasonTeammates> {
+  return useSection<SeasonTeammates>(`${API_BASE}/api/champions/${year}/teammates`, { config: CONFIG });
 }
 
 /** The server render's three payloads, as promises the sections `use()`; each may resolve to null. */

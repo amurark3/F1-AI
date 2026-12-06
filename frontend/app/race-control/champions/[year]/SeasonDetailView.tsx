@@ -6,9 +6,13 @@ import { Suspense, type ReactNode } from "react";
 import { FIRST_SEASON, type SeasonDetail } from "@/app/lib/server/champions";
 import { SectionSkeleton } from "@/app/ui/section/Section";
 import { SectionHead } from "@/app/ui/SectionHead";
+import { EYEBROW } from "@/app/ui/typography";
 
+import { ResultsGrid } from "./ResultsGrid";
 import { RoundByRound } from "./RoundByRound";
+import { AwardsAside, SeasonAwards } from "./SeasonAwards";
 import { HeroFallback, SeasonHero } from "./SeasonHero";
+import { TeammateBattles } from "./TeammateBattles";
 import { RoundsAside, WinnerRows } from "./WinnerRows";
 
 const CRUMB =
@@ -84,6 +88,28 @@ export function SeasonDetailView({ year, latest, seed }: SeasonDetailViewProps) 
         <Suspense fallback={<SectionSkeleton className="mt-6 h-[560px]" />}>
           <WinnerRows year={year} seed={seed} linkable={year === latest} />
         </Suspense>
+      </section>
+
+      <p className={`mt-14 ${EYEBROW}`}>Season in review</p>
+
+      <section aria-labelledby="season-awards" className="mt-3">
+        <SectionHead index={2} id="season-awards" title="Season awards" aside={<AwardsAside year={year} />} />
+        <SeasonAwards year={year} />
+      </section>
+
+      <section aria-labelledby="results-grid" className="mt-14">
+        <SectionHead index={3} id="results-grid" title="Every race, every driver" />
+        <ResultsGrid year={year} />
+      </section>
+
+      <section aria-labelledby="teammate-battles" className="mt-14">
+        <SectionHead
+          index={4}
+          id="teammate-battles"
+          title="Teammate battles"
+          aside="Qualifying: who qualified ahead. Race: who finished ahead, counting only races both were classified in."
+        />
+        <TeammateBattles year={year} />
       </section>
     </div>
   );

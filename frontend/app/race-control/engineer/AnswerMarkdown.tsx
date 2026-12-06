@@ -3,6 +3,8 @@
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { parseHttps, safeHref } from "./linkPolicy";
+
 // The engineer answers in Markdown — bold callouts, headings, and the result
 // tables its tools return verbatim — so the reply has to be parsed, not printed.
 // GFM is what adds tables. Raw HTML in the reply is not rendered (react-markdown's
@@ -40,16 +42,30 @@ const COMPONENTS: Components = {
       {children}
     </ol>
   ),
-  a: ({ href, children }) => (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="text-rc-blue underline decoration-rc-blue/40 underline-offset-2 transition-colors hover:text-rc-ink"
-    >
-      {children}
-    </a>
-  ),
+  // An image never loads: a model-written URL would send the visitor's browser to a stranger's server.
+  img: ({ alt }) => <span>{alt}</span>,
+  a: ({ href, children }) => {
+    const safe = safeHref(href);
+    if (safe === null) {
+      const host = parseHttps(href)?.host;
+      return (
+        <span>
+          {children}
+          {host ? ` (${host})` : ""}
+        </span>
+      );
+    }
+    return (
+      <a
+        href={safe}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-rc-blue underline decoration-rc-blue/40 underline-offset-2 transition-colors hover:text-rc-ink"
+      >
+        {children}
+      </a>
+    );
+  },
   blockquote: ({ children }) => (
     <blockquote className="my-3 rounded-r-md border-l-2 border-f1-red/60 bg-f1-red/[0.05] px-3 py-2 text-rc-ink-2">
       {children}

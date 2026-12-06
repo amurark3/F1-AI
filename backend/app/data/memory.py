@@ -27,6 +27,7 @@ from typing import Any
 import structlog
 
 from app.config import EMBEDDING_MODEL_NAME, ENABLE_LOCAL_MODELS
+from app.data.fence import escape_fence
 
 logger = structlog.get_logger()
 
@@ -330,9 +331,6 @@ def set_profile(
     return get_profile(user_id)
 
 
-_NO_ANGLE_BRACKETS = str.maketrans("", "", "<>")
-
-
 def build_memory_context(user_id: str, query: str, thread_id: str | None = None) -> str:
     """Assemble the memory the chat quotes as data: profile + recalled messages.
 
@@ -358,5 +356,5 @@ def build_memory_context(user_id: str, query: str, thread_id: str | None = None)
         lines = [f"- ({r['role']}) {r['content'][:200]}" for r in strong]
         parts.append("RELEVANT PAST CONVERSATION:\n" + "\n".join(lines))
 
-    # The chat quotes this inside <memory>…</memory>; no angle bracket may close it early.
-    return "\n\n".join(parts).translate(_NO_ANGLE_BRACKETS)
+    # The chat quotes this inside <memory>…</memory>; it cannot close it early.
+    return escape_fence("\n\n".join(parts), "memory")

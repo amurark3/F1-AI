@@ -6,7 +6,9 @@ Coordinator: session `f1-ai-7a`. Executors never edit this file.
 |---|---|---|---|
 | 1A Season review API | done | 977caca, 9a1c546 | 3 routes under /api/champions/{year}/; team_name added after review |
 | 1B Season review UI | done | c84b140, 48246c0 | checked against real f1db 2026 at 1440; gates + 99/99 e2e on the merged branch |
-| 2 Championship odds | todo | | M3 merged; handle `None` probabilities |
+| 2A Title odds API + model | in progress | feat/title-odds-api | own season model; gate vs baselines |
+| 2B Title odds UI | in progress | feat/title-odds-ui | |
+| 2C What-if | todo | | after 2A/2B |
 | 5 2027 model readiness | todo | | ask f1-ai-dc first |
 | 6 Energy / clipping view | todo | | |
 | 8 Ghost-car replay | todo | | |

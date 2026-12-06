@@ -169,7 +169,9 @@ async def get_prediction_postmortem(year: int, round_num: int) -> dict:
 
 def require_admin_key(x_admin_key: str = Header("")) -> None:
     """Refuse a compute unless it carries the owner's key; no key configured refuses all."""
-    if not PREDICTIONS_ADMIN_KEY or not secrets.compare_digest(x_admin_key, PREDICTIONS_ADMIN_KEY):
+    # compare_digest raises on non-ASCII str, so compare utf-8 bytes
+    sent, expected = x_admin_key.encode(), PREDICTIONS_ADMIN_KEY.encode()
+    if not PREDICTIONS_ADMIN_KEY or not secrets.compare_digest(sent, expected):
         raise HTTPException(status_code=403, detail="Predictions are computed by the site owner only.")
 
 

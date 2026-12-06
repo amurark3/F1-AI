@@ -384,7 +384,7 @@ def test_cors_defaults_to_the_local_frontend_origin(client):
     stranger = client.get("/api/health", headers={"Origin": "https://evil.example"})
 
     assert allowed.headers["access-control-allow-origin"] == "http://localhost:3000"
-    assert allowed.headers["access-control-allow-credentials"] == "true"
+    assert "access-control-allow-credentials" not in allowed.headers
     assert "access-control-allow-origin" not in stranger.headers
 
 

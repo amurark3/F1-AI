@@ -20,12 +20,13 @@ from dotenv import load_dotenv
 load_dotenv()
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 import os
+from urllib.parse import urlparse
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 import structlog
 
@@ -120,24 +121,54 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 # Before the app exists, so the SDK's FastAPI integration sees every request.
 init_error_tracking()
 
+IS_PRODUCTION = os.getenv("ENVIRONMENT", "").lower() == "production"
+
+# Interactive docs are off in production; /openapi.json stays for deploy checks.
 app = FastAPI(
     title="F1 AI Race Engineer",
     description="AI-powered Formula 1 race analysis and strategy assistant.",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url=None if IS_PRODUCTION else "/docs",
+    redoc_url=None if IS_PRODUCTION else "/redoc",
 )
 
-# CORS — restrict origins to the frontend dev server.
-# For production, replace with the deployed frontend URL or read from env.
-ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(",")
+
+def parse_origins(raw: str, *, production: bool) -> list[str]:
+    """Split a comma list, strip each entry and keep only https (or local http outside production)."""
+    kept: list[str] = []
+    for entry in (part.strip() for part in raw.split(",")):
+        parsed = urlparse(entry)
+        local_http = not production and parsed.scheme == "http" and parsed.hostname == "localhost"
+        if parsed.hostname and (parsed.scheme == "https" or local_http):
+            kept.append(entry)
+        elif entry:
+            logger.warning("security.origin_dropped", origin=entry)
+    return kept
+
+
+# CORS: nothing uses cookies and chat tokens travel in the body, so no credentials.
+ALLOWED_ORIGINS = parse_origins(os.getenv("ALLOWED_ORIGINS", "http://localhost:3000"), production=IS_PRODUCTION)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    """Add nosniff and no-referrer to every response, and no-store to chat."""
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if request.url.path == "/api/chat":
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
 
 app.include_router(routes.router, prefix="/api")
 

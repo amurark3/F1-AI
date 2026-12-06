@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 import structlog
 
@@ -59,7 +61,15 @@ def test_plain_f1_text_is_untouched():
 
 
 def test_every_log_line_passes_through_redaction(capsys):
-    setup_logging()
-    structlog.get_logger().error("x", error="https://a.b/?appid=abc123 failed")
-    out = capsys.readouterr()
-    assert "abc123" not in out.out + out.err
+    root = logging.getLogger()
+    saved_handlers, saved_level = list(root.handlers), root.level
+    try:
+        setup_logging()
+        structlog.get_logger().error("x", error="https://a.b/?appid=abc123 failed")
+        out = capsys.readouterr()
+        assert "abc123" not in out.out + out.err
+    finally:
+        # Leave no handler bound to this test's captured stream for later tests.
+        structlog.reset_defaults()
+        root.handlers[:] = saved_handlers
+        root.setLevel(saved_level)

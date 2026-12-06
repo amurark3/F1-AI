@@ -30,6 +30,7 @@ import pytest
 
 from app.data.f1db_source import SyncOutcome
 from app.ml import promote as promote_module
+from app.ml.calibration import TARGETS, Calibration
 from app.ml.features import FEATURES, TARGET
 
 if TYPE_CHECKING:
@@ -52,6 +53,26 @@ def _dataset(seasons: list[int], rows_per_season: int = 2) -> pd.DataFrame:
     return pd.DataFrame(records)
 
 
+def _calibration(podium_brier: float = 0.06, coverage: float = 0.8, grid_brier: float = 0.07) -> Calibration:
+    metrics = {t: {"brier": podium_brier, "log_loss": 0.2, "ece": 0.01, "reliability": []} for t in TARGETS}
+    return Calibration(
+        tau=2.5,
+        calibrators={},
+        races=10,
+        seasons=[2024],
+        calls=200,
+        metrics=metrics,
+        grid_baseline_brier=dict.fromkeys(TARGETS, grid_brier),
+        interval_coverage=coverage,
+        interval_coverage_inclusive=coverage,
+        interval_coverage_self_inclusive=0.9,
+        per_race_podium_brier={"p10": 0.03, "p50": 0.06, "p90": 0.1},
+        segments={},
+        generated_at="2026-12-05T00:00:00+00:00",
+        model_version="test",
+    )
+
+
 def _metrics(spearman: float) -> dict[str, float]:
     return {
         "spearman": spearman,
@@ -69,6 +90,7 @@ class _Harness:
         self.syncs: list[dict] = []
         self.trained_on: list[pd.DataFrame] = []
         self.backtest_calls: list[dict] = []
+        self.calibrations: list = []
 
 
 def _install(
@@ -79,6 +101,8 @@ def _install(
     model_spearman: float = 0.9,
     grid_spearman: float = 0.5,
     module=promote_module,
+    challenger: Calibration | None = None,
+    incumbent: Calibration | None = None,
 ) -> tuple[_Harness, Path]:
     """Stub every boundary the gate reaches and point GITHUB_OUTPUT at a file."""
     harness = _Harness()
@@ -98,10 +122,14 @@ def _install(
             "_meta": {"n_races": 42},
         }
 
-    def _train(df: pd.DataFrame) -> None:
+    def _train(df: pd.DataFrame, calibration) -> None:
         harness.trained_on.append(df)
+        harness.calibrations.append(calibration)
 
     monkeypatch.setattr(module, "backtest", _backtest)
+    monkeypatch.setattr(module, "build_calibration", lambda df: challenger or _calibration())
+    monkeypatch.setattr(module, "load_calibration", lambda: incumbent)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     monkeypatch.setattr(module, "train", _train)
 
     output = tmp_path / "github_output"
@@ -393,3 +421,80 @@ def test_an_empty_dataset_says_the_model_was_left_alone(tmp_path, monkeypatch, c
         promote_module.main()
 
     assert "aborting without touching the model" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------------------
+# Probability gates
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.unit
+def test_promotion_refuses_worse_brier():
+    failures = promote_module.failed_gates(_calibration(podium_brier=0.0625), _calibration(podium_brier=0.06))
+
+    assert len(failures) == 1
+    assert "worse than the current" in failures[0]
+
+
+@pytest.mark.unit
+def test_a_brier_within_the_tolerance_of_the_incumbent_passes():
+    assert promote_module.failed_gates(_calibration(podium_brier=0.0619), _calibration(podium_brier=0.06)) == []
+
+
+@pytest.mark.unit
+def test_the_first_calibration_has_no_incumbent_to_beat():
+    assert promote_module.failed_gates(_calibration(), None) == []
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("coverage", [0.74, 0.91])
+def test_promotion_refuses_coverage_outside_the_band(coverage):
+    failures = promote_module.failed_gates(_calibration(coverage=coverage), None)
+
+    assert len(failures) == 1
+    assert "coverage" in failures[0]
+
+
+@pytest.mark.unit
+def test_promotion_refuses_a_podium_brier_that_does_not_beat_the_grid():
+    failures = promote_module.failed_gates(_calibration(podium_brier=0.07, grid_brier=0.07), None)
+
+    assert len(failures) == 1
+    assert "grid baseline" in failures[0]
+
+
+@pytest.mark.unit
+def test_a_failed_probability_gate_keeps_the_incumbent_and_says_why(tmp_path, monkeypatch, capsys):
+    harness, output = _install(
+        monkeypatch, tmp_path, dataset=_dataset([2024, 2025]), challenger=_calibration(coverage=0.95)
+    )
+
+    promote_module.main()
+
+    assert harness.trained_on == []
+    assert _outputs(output) == {"promoted": "false"}
+    assert "Gate failed: interval coverage" in capsys.readouterr().out
+
+
+@pytest.mark.unit
+def test_a_promoted_challenger_ships_its_calibration(tmp_path, monkeypatch, capsys):
+    challenger = _calibration()
+    harness, _ = _install(monkeypatch, tmp_path, dataset=_dataset([2024, 2025]), challenger=challenger)
+
+    promote_module.main()
+
+    assert harness.calibrations == [challenger]
+
+
+@pytest.mark.unit
+def test_the_run_summary_lists_the_numbers_and_the_failures(tmp_path, monkeypatch, capsys):
+    _install(monkeypatch, tmp_path, dataset=_dataset([2024, 2025]), challenger=_calibration(coverage=0.95))
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+
+    promote_module.main()
+
+    text = summary.read_text()
+    assert "coverage 0.950" in text
+    assert "podium: Brier 0.0600 (grid 0.0700)" in text
+    assert "GATE FAILED" in text

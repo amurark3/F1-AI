@@ -874,3 +874,16 @@ def test_a_model_as_of_a_race_skips_rows_with_a_missing_input(monkeypatch):
     train_module.fit_as_of(frame, 2023, 1)
 
     assert spy.rows == [(11, 11)]
+
+
+@pytest.mark.integration
+def test_a_calibration_is_saved_beside_the_model(model_path, capsys):
+    from app.ml.calibration import TARGETS, Calibration
+
+    metrics = {t: {"brier": 0.05, "log_loss": 0.2, "ece": 0.01, "reliability": []} for t in TARGETS}
+    cal = Calibration(2.5, {}, 1, [2024], 1, metrics, dict.fromkeys(TARGETS, 0.06), 0.8, 0.8, 0.8, {}, {}, "now", "v")
+
+    train(_training_frame(), cal)
+
+    assert (model_path.parent / "calibration.json").exists()
+    assert "Calibration saved to" in capsys.readouterr().out

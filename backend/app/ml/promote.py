@@ -24,7 +24,8 @@ import os
 import sys
 
 from app.data.f1db_source import sync_to_latest
-from app.ml.evaluate import backtest
+from app.ml.calibration import Calibration, load_calibration
+from app.ml.evaluate import backtest, build_calibration
 from app.ml.features import FEATURES, TARGET
 from app.ml.train import _build_model, collect_data, train
 
@@ -32,6 +33,36 @@ from app.ml.train import _build_model, collect_data, train
 # season can't flip the decision.
 GATE_HOLDOUT_COUNT = int(os.getenv("PROMOTE_HOLDOUT_SEASONS", "4"))
 PRIMARY_METRIC = "spearman"
+PODIUM_BRIER_TOLERANCE = 0.002
+COVERAGE_BAND = (0.75, 0.85)
+
+
+def failed_gates(new: Calibration, current: Calibration | None) -> list[str]:
+    """Which probability gates the challenger fails; empty means it may be promoted."""
+    podium = new.metrics["podium"]["brier"]
+    failures = []
+    if current and podium > current.metrics["podium"]["brier"] + PODIUM_BRIER_TOLERANCE:
+        failures.append(f"podium Brier {podium:.4f} is worse than the current {current.metrics['podium']['brier']:.4f}")
+    if not COVERAGE_BAND[0] <= new.interval_coverage <= COVERAGE_BAND[1]:
+        failures.append(f"interval coverage {new.interval_coverage:.3f} is outside {COVERAGE_BAND}")
+    if podium >= new.grid_baseline_brier["podium"]:
+        failures.append(
+            f"podium Brier {podium:.4f} does not beat the grid baseline {new.grid_baseline_brier['podium']:.4f}"
+        )
+    return failures
+
+
+def _write_summary(calibration: Calibration, failures: list[str]) -> None:
+    path = os.getenv("GITHUB_STEP_SUMMARY")
+    if path:
+        lines = [f"- tau {calibration.tau:.3f}, interval coverage {calibration.interval_coverage:.3f}"]
+        lines += [
+            f"- {t}: Brier {m['brier']:.4f} (grid {calibration.grid_baseline_brier[t]:.4f}), ECE {m['ece']:.4f}"
+            for t, m in calibration.metrics.items()
+        ]
+        lines += [f"- GATE FAILED: {f}" for f in failures]
+        with open(path, "a") as handle:
+            handle.write("\n".join(lines) + "\n")
 
 
 def _set_github_output(key: str, value: str) -> None:
@@ -62,7 +93,10 @@ def main() -> None:
 
     model_score = model_m.get(PRIMARY_METRIC, 0.0)
     grid_score = grid_m.get(PRIMARY_METRIC, 0.0)
-    promote = model_score >= grid_score
+    calibration = build_calibration(df)
+    failures = failed_gates(calibration, load_calibration())
+    _write_summary(calibration, failures)
+    promote = model_score >= grid_score and not failures
 
     print(f"\nGate backtest over seasons {holdout} ({results['_meta']['n_races']} races):")
     for metric in ("spearman", "podium_hit_rate", "winner_accuracy", "points_accuracy", "mae"):
@@ -75,8 +109,11 @@ def main() -> None:
         f"{'PROMOTE' if promote else 'REJECT'}"
     )
 
+    for failure in failures:
+        print(f"Gate failed: {failure}")
+
     if promote:
-        train(df)  # fits on all seasons and saves the model with fresh metrics
+        train(df, calibration)  # fits on all seasons and saves the model with fresh metrics
         _set_github_output("promoted", "true")
         _set_github_output("f1db_version", version)
         print("\nChallenger promoted — model updated.")

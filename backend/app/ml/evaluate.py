@@ -14,8 +14,9 @@ Usage:
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import sys
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from scipy.stats import spearmanr
@@ -28,6 +29,7 @@ from app.config import (
     RECENT_FORM_WEIGHT,
     TEAM_STRENGTH_WEIGHT,
 )
+from app.ml.calibration import Calibration, RaceFold, calibrate
 from app.ml.features import FEATURES, TARGET
 
 if TYPE_CHECKING:
@@ -198,6 +200,114 @@ def backtest(
     return results
 
 
+_STREET_SQL = """
+SELECT r.year, r.round FROM race r JOIN circuit c ON c.id = r.circuit_id WHERE c.type = 'STREET'
+"""
+
+
+def street_rounds() -> set[tuple[int, int]]:
+    from app.data.f1db_source import connect
+
+    with connect() as conn:
+        return {(row["year"], row["round"]) for row in conn.execute(_STREET_SQL).fetchall()}
+
+
+@dataclass(frozen=True)
+class _SeasonModels:
+    """What a held-out season is scored with: fitted on earlier seasons only."""
+
+    model: Any
+    dnf_fit: Any
+    risk_by_key: dict[tuple[int, int, str], dict]
+    street: set[tuple[int, int]]
+
+
+def _race_fold(race: pd.DataFrame, ctx: _SeasonModels) -> RaceFold | None:
+    from app.ml.risk_model import row_features
+
+    model, dnf_fit, risk_by_key, street = ctx.model, ctx.dnf_fit, ctx.risk_by_key, ctx.street
+
+    year, rnd = int(race["year"].iloc[0]), int(race["round"].iloc[0])
+    keys = [(year, rnd, code) for code in race["driver_code"]]
+    race = race[[key in risk_by_key for key in keys]]
+    if len(race) < 2:
+        return None
+    rows = [risk_by_key[(year, rnd, code)] for code in race["driver_code"]]
+    retired = np.array([bool(r["dnf"]) for r in rows])
+    finish = np.full(len(race), np.nan)
+    classified = np.flatnonzero(~retired)
+    finish[classified] = np.argsort(np.argsort(race[TARGET].to_numpy(float)[classified])) + 1
+    return RaceFold(
+        year=year,
+        round=rnd,
+        scores=model.predict(race[FEATURES].values),
+        grid=race["grid_position"].to_numpy(float),
+        dnf_prob=np.array([dnf_fit.predict(row_features(r)) for r in rows]),
+        finish=finish,
+        street=(year, rnd) in street,
+    )
+
+
+def build_folds(
+    df: pd.DataFrame, risk_rows: list[dict], street: set[tuple[int, int]], holdout_seasons: list[int]
+) -> list[RaceFold]:
+    """Held-out races in order. Model and DNF fit for a season only see earlier seasons.
+
+    Drivers with no incident-profile row are dropped from the race.
+    """
+    from app.ml.risk_model import fit_logistic
+    from app.ml.train import _build_model
+
+    df = df.dropna(subset=[*FEATURES, TARGET])
+    risk_by_key = {(r["year"], r["round"], r["code"]): r for r in risk_rows}
+    folds: list[RaceFold] = []
+    for season in holdout_seasons:
+        train_df, test_df = df[df["year"] < season], df[df["year"] == season]
+        if train_df.empty or test_df.empty:
+            continue
+        model = _build_model().fit(train_df[FEATURES].values, train_df[TARGET].values)
+        dnf_fit = fit_logistic([r for r in risk_rows if r["year"] < season], "dnf")
+        for _, race in test_df.groupby("round"):
+            fold = _race_fold(race, _SeasonModels(model, dnf_fit, risk_by_key, street))
+            if fold:
+                folds.append(fold)
+    return folds
+
+
+def default_holdout(df: pd.DataFrame) -> list[int]:
+    seasons = sorted(int(s) for s in df["year"].unique())
+    return seasons[3:] or seasons[-1:]
+
+
+def build_calibration(df: pd.DataFrame) -> Calibration:
+    """Walk-forward calibration over every season with three prior seasons to learn from."""
+    from app.ml.risk_model import load_rows
+
+    folds = build_folds(df, load_rows(), street_rounds(), default_holdout(df))
+    last = df.sort_values(["year", "round"]).iloc[-1]
+    return calibrate(folds, f"ridge@{int(last['year'])}R{int(last['round'])}")
+
+
+def _print_calibration(cal: Calibration) -> None:
+    print(
+        f"\nCalibrated probabilities over {cal.races} races, {cal.calls} driver-races scored "
+        f"(tau {cal.tau:.3f}, interval coverage {cal.interval_coverage:.3f}, target 0.75-0.85; "
+        f"inclusive {cal.interval_coverage_inclusive:.3f}, model's own draws inclusive "
+        f"{cal.interval_coverage_self_inclusive:.3f})"
+    )
+    print("target".ljust(8) + "brier".rjust(9) + "grid brier".rjust(12) + "log loss".rjust(10) + "ece".rjust(8))
+    for target, m in cal.metrics.items():
+        print(
+            target.ljust(8)
+            + f"{m['brier']:9.4f}{cal.grid_baseline_brier[target]:12.4f}{m['log_loss']:10.4f}{m['ece']:8.4f}"
+        )
+    print(f"per-race podium Brier p10/p50/p90: {cal.per_race_podium_brier}")
+    for name, by_target in cal.segments.items():
+        row = "  ".join(f"{t} {m['brier']:.4f}/ece {m['ece']:.4f}" for t, m in by_target.items())
+        print(f"segment {name}: {row}")
+    print("segment wet: omitted, the feature rows carry no weather flag")
+
+
 def _print_report(results: dict[str, dict[str, float]]) -> None:
     meta = results.get("_meta", {})
     print(
@@ -234,10 +344,9 @@ def main() -> None:
     # Hold out every season with at least three prior seasons to train on, so the
     # headline numbers come from a robust multi-season sample rather than a single
     # noisy ~10-race season. Falls back to the most recent season if data is thin.
-    seasons = sorted(int(s) for s in df["year"].unique())
-    holdout = seasons[3:] or seasons[-1:]
-    results = backtest(df, _build_model, holdout_seasons=holdout)
+    results = backtest(df, _build_model, holdout_seasons=default_holdout(df))
     _print_report(results)
+    _print_calibration(build_calibration(df))
 
 
 if __name__ == "__main__":

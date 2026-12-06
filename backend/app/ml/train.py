@@ -31,6 +31,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from sklearn.pipeline import Pipeline
 
+    from app.ml.calibration import Calibration
+
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -49,6 +51,7 @@ from app.data.f1db_standings import (
     constructor_standings_after_round,
     driver_standings_after_round,
 )
+from app.ml.calibration import save_calibration
 from app.ml.features import FEATURES, TARGET, DriverSignals, build_feature_row
 
 # Suppress pandas noise during bulk data assembly
@@ -344,8 +347,11 @@ def walk_forward_validation(df: pd.DataFrame) -> list[dict]:
     return results
 
 
-def train(df: pd.DataFrame) -> None:
-    """Validate with a season-forward backtest, then fit the production model."""
+def train(df: pd.DataFrame, calibration: Calibration | None = None) -> None:
+    """Validate with a season-forward backtest, then fit the production model.
+
+    A ``calibration`` (from ``app.ml.evaluate.build_calibration``) is written next to the model.
+    """
     import joblib
 
     df = df.dropna(subset=[*FEATURES, TARGET])
@@ -433,6 +439,8 @@ def train(df: pd.DataFrame) -> None:
         MODEL_PATH,
     )
     print(f"\nModel saved to {MODEL_PATH}")
+    if calibration:
+        print(f"Calibration saved to {save_calibration(calibration, MODEL_PATH.parent)}")
 
 
 if __name__ == "__main__":
@@ -443,5 +451,7 @@ if __name__ == "__main__":
         print("No data collected — is the f1db database present (data/f1db.db)?")
         sys.exit(1)
 
+    from app.ml.evaluate import build_calibration
+
     print(f"\nTotal rows: {len(df)}")
-    train(df)
+    train(df, build_calibration(df.dropna(subset=[*FEATURES, TARGET])))

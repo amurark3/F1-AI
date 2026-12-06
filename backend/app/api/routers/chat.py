@@ -27,7 +27,7 @@ from app.api.llm import (
     mark_unavailable,
     message_text,
 )
-from app.api.prompts import RACE_ENGINEER_PERSONA
+from app.api.prompts import LEAK_REFUSAL, RACE_ENGINEER_PERSONA, leaks_prompt
 from app.api.rate_limit import limit_chat
 from app.api.schemas.chat import ChatRequest
 from app.api.single_flight import SingleFlight
@@ -307,6 +307,9 @@ async def _final_chunk(
     The data is read after the check, so an engine that fails during the repair
     and fails over never leaves its data behind.
     """
+    if leaks_prompt(answer):
+        logger.warning("security.prompt_leak", thread_id=conversation.thread_id)
+        answer = LEAK_REFUSAL
     checked = await _finalise(messages, provider, conversation, answer)
     data = answer_data(messages)
     lead = "" if data is None else f"[ANSWER_DATA]{json.dumps(data, ensure_ascii=False)}[/ANSWER_DATA]"

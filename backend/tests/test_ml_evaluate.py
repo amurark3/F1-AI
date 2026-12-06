@@ -40,6 +40,27 @@ from app.ml.features import FEATURES, TARGET
 # ---------------------------------------------------------------------------
 
 
+@pytest.fixture
+def calibration_stub():
+    from app.ml.calibration import TARGETS, Calibration
+
+    metrics = {t: {"brier": 0.05, "log_loss": 0.2, "ece": 0.01, "reliability": []} for t in TARGETS}
+    return Calibration(
+        tau=2.5,
+        calibrators={},
+        races=10,
+        seasons=[2024],
+        calls=200,
+        metrics=metrics,
+        grid_baseline_brier=dict.fromkeys(TARGETS, 0.06),
+        interval_coverage=0.91,
+        per_race_podium_brier={"p10": 0.03, "p50": 0.06, "p90": 0.1},
+        segments={"street": metrics},
+        generated_at="2026-12-05T00:00:00+00:00",
+        model_version="test",
+    )
+
+
 def _season_frame(
     year: int,
     rounds: tuple[int, ...] = (1,),
@@ -604,7 +625,7 @@ def test_an_empty_collection_exits_with_a_pointer_to_f1db(monkeypatch, capsys):
 
 
 @pytest.mark.unit
-def test_every_run_backtests_freshly_collected_data(monkeypatch, capsys):
+def test_every_run_backtests_freshly_collected_data(monkeypatch, capsys, calibration_stub):
     # A cached copy went stale for months (built in July, missing 11 races of
     # 2026); collecting from the local f1db takes seconds, so nothing is cached.
     collected: list[str] = []
@@ -614,6 +635,8 @@ def test_every_run_backtests_freshly_collected_data(monkeypatch, capsys):
         evaluate_module, "backtest", lambda df, factory, holdout_seasons: backtested.append(len(df)) or {"_meta": {}}
     )
     monkeypatch.setattr(evaluate_module, "_print_report", lambda results: None)
+    monkeypatch.setattr(evaluate_module, "build_calibration", lambda df: calibration_stub)
+    monkeypatch.setattr(evaluate_module, "_print_calibration", lambda cal: None)
 
     evaluate_module.main()
     evaluate_module.main()
@@ -623,7 +646,7 @@ def test_every_run_backtests_freshly_collected_data(monkeypatch, capsys):
 
 
 @pytest.mark.unit
-def test_every_season_with_three_prior_ones_is_held_out(monkeypatch, capsys):
+def test_every_season_with_three_prior_ones_is_held_out(monkeypatch, capsys, calibration_stub):
     # The headline numbers come from a multi-season sample so one noisy ~10-race
     # season cannot define the project's whole claim about the model.
     seen: list[list[int]] = []
@@ -637,6 +660,8 @@ def test_every_season_with_three_prior_ones_is_held_out(monkeypatch, capsys):
         lambda frame, factory, holdout_seasons: seen.append(holdout_seasons) or {"_meta": {}},
     )
     monkeypatch.setattr(evaluate_module, "_print_report", lambda results: None)
+    monkeypatch.setattr(evaluate_module, "build_calibration", lambda df: calibration_stub)
+    monkeypatch.setattr(evaluate_module, "_print_calibration", lambda cal: None)
 
     evaluate_module.main()
 
@@ -644,7 +669,7 @@ def test_every_season_with_three_prior_ones_is_held_out(monkeypatch, capsys):
 
 
 @pytest.mark.unit
-def test_a_thin_dataset_falls_back_to_the_most_recent_season(monkeypatch, capsys):
+def test_a_thin_dataset_falls_back_to_the_most_recent_season(monkeypatch, capsys, calibration_stub):
     seen: list[list[int]] = []
     df = pd.concat([_season_frame(2023), _season_frame(2024)], ignore_index=True)
 
@@ -655,7 +680,113 @@ def test_a_thin_dataset_falls_back_to_the_most_recent_season(monkeypatch, capsys
         lambda frame, factory, holdout_seasons: seen.append(holdout_seasons) or {"_meta": {}},
     )
     monkeypatch.setattr(evaluate_module, "_print_report", lambda results: None)
+    monkeypatch.setattr(evaluate_module, "build_calibration", lambda df: calibration_stub)
+    monkeypatch.setattr(evaluate_module, "_print_calibration", lambda cal: None)
 
     evaluate_module.main()
 
     assert seen == [[2024]]
+
+
+# ---------------------------------------------------------------------------
+# Calibration wiring
+# ---------------------------------------------------------------------------
+
+
+def _risk_frame(years: tuple[int, ...]) -> tuple[pd.DataFrame, list[dict]]:
+    """Two rounds a year for six drivers; D5 retires in every race."""
+    records, risk = [], []
+    for year in years:
+        for rnd in (1, 2):
+            for index in range(6):
+                row = dict.fromkeys(FEATURES, 0.0)
+                row.update(grid_position=float(index + 1), recent_form_avg=float(index + 1))
+                row.update({TARGET: float(index + 1), "year": year, "round": rnd, "driver_code": f"D{index}"})
+                records.append(row)
+                retired = index == 5 or (index == 4 and rnd == 1)
+                risk.append(
+                    {
+                        "year": year,
+                        "round": rnd,
+                        "code": f"D{index}",
+                        "starts": 3,
+                        "dnfs": int(retired),
+                        "crashes": 0,
+                        "team_pos": index // 2 + 1,
+                        "grid": index + 1,
+                        "dnf": retired,
+                    }
+                )
+    return pd.DataFrame(records), risk
+
+
+@pytest.mark.unit
+def test_folds_hold_out_races_with_classified_places_and_no_future(monkeypatch):
+    df, risk = _risk_frame((2019, 2020, 2021))
+    risk = [r for r in risk if (r["year"], r["round"], r["code"]) != (2021, 1, "D0")]  # no profile: dropped
+
+    folds = evaluate_module.build_folds(df, risk, {(2021, 2)}, [2021, 2030])
+
+    assert [(f.year, f.round) for f in folds] == [(2021, 1), (2021, 2)]
+    assert len(folds[0].scores) == 5
+    assert folds[1].street
+    assert not folds[0].street
+    assert folds[1].finish.tolist()[:4] == [1, 2, 3, 4]
+    assert np.isnan(folds[1].finish[5])
+    assert folds[1].grid.tolist() == [1, 2, 3, 4, 5, 6]
+    assert np.isnan(folds[0].finish).sum() == 2  # D4 and D5 retired in round 1
+
+
+@pytest.mark.unit
+def test_a_race_with_one_driver_with_a_profile_is_skipped():
+    df, risk = _risk_frame((2019, 2020, 2021))
+    risk = [r for r in risk if not (r["year"] == 2021 and r["round"] == 1 and r["code"] != "D0")]
+
+    folds = evaluate_module.build_folds(df, risk, set(), [2021])
+
+    assert [(f.year, f.round) for f in folds] == [(2021, 2)]
+
+
+@pytest.mark.unit
+def test_street_rounds_come_from_the_circuit_type(monkeypatch):
+    class _Conn:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def execute(self, sql):
+            assert "STREET" in sql
+            return type("R", (), {"fetchall": lambda self: [{"year": 2024, "round": 2}]})()
+
+    monkeypatch.setattr("app.data.f1db_source.connect", _Conn)
+
+    assert evaluate_module.street_rounds() == {(2024, 2)}
+
+
+@pytest.mark.unit
+def test_the_calibration_covers_every_season_with_three_prior_ones(monkeypatch):
+    df, risk = _risk_frame((2018, 2019, 2020, 2021, 2022))
+    captured = {}
+    monkeypatch.setattr("app.ml.risk_model.load_rows", lambda: risk)
+    monkeypatch.setattr(evaluate_module, "street_rounds", lambda: {(2022, 1)})
+
+    def fake(folds, version):
+        captured.update(folds=folds, version=version)
+        return "artifact"
+
+    monkeypatch.setattr(evaluate_module, "calibrate", fake)
+
+    assert evaluate_module.build_calibration(df) == "artifact"
+    assert sorted({f.year for f in captured["folds"]}) == [2021, 2022]
+    assert captured["version"] == "ridge@2022R2"
+
+
+@pytest.mark.unit
+def test_the_calibration_report_names_every_target_and_the_omitted_segment(calibration_stub, capsys):
+    evaluate_module._print_calibration(calibration_stub)
+    out = capsys.readouterr().out
+
+    for word in ("win", "podium", "points", "dnf", "segment street", "segment wet: omitted", "coverage 0.910"):
+        assert word in out

@@ -137,3 +137,24 @@ The load assumed: one free Render instance (512 MB, one process), a few visitors
 **Production regrade done (2026-11-24):** `scripts.regrade_actuals --apply` re-recorded R1–R12, R16, R17 and R19 from the official classification (mostly status labels; R6's places changed). The backup is `backend/data/backups/prediction_history-20261124T041816Z.json` (local, gitignored); a second run finds nothing to regrade.
 
 **Rulebook Gemini vectors (2026-11-23):** the `GOOGLE_API_KEY` secret is set and the first ingest ran until the free daily quota ran out; the user estimates about 4 days to fill every passage. The workflow's daily schedule (08:15 UTC) resumes the backfill on its own. Run it by hand only with `backfill_only` ticked: a plain manual run re-embeds with `--force`, which truncates the table and every Gemini vector filled so far. Passages without a vector are still found by keyword search.
+
+## Calibrated finish probabilities: backtest (2026-12-05)
+
+`python -m app.ml.evaluate`: 136 held-out races (2021 to 2026, each season scored by a model fitted on earlier seasons), 2,463 driver-races scored. Win, podium, points and retirement chances come from 10,000 Plackett-Luce draws per race, then isotonic calibrators fitted only on earlier races. The first 300 driver-races only train the calibrators.
+
+- **Temperature:** tau 2.528 (maximum likelihood over the held-out classified orders; fitted on all 136 races, so it is not point-in-time).
+- **Brier against the grid-order baseline** (same pipeline, scores = grid position, its own tau):
+
+| Target  | Model  | Grid   | ECE    |
+| ------- | ------ | ------ | ------ |
+| Win     | 0.0291 | 0.0309 | 0.0113 |
+| Podium  | 0.0674 | 0.0707 | 0.0073 |
+| Points  | 0.1450 | 0.1565 | 0.0204 |
+| Retire  | 0.1267 | 0.1267 | 0.0133 |
+
+  Retirement is identical by construction: both use the same fitted DNF probabilities.
+- **Per-race podium Brier:** p10 0.030, p50 0.061, p90 0.109.
+- **Interval coverage (finishers inside the simulated p10-p90): 0.910, outside the [0.75, 0.85] gate.** The intervals are too wide (over-covering). Not widened or tuned; the promotion gate will refuse a challenger until the coverage question is settled with the user.
+- **Segments (Brier / ECE):** street win 0.0279 / 0.0165, podium 0.0633 / 0.0156, points 0.1536 / 0.0285, retire 0.1492 / 0.0449. Regulation resets (2022, 2026 in the held-out span) win 0.0305 / 0.0125, podium 0.0703 / 0.0162, points 0.1545 / 0.0339, retire 0.1503 / 0.0406. Retirement calibration is weakest on street and reset races.
+- **Wet segment omitted:** the feature rows carry no weather flag.
+- **Caveat:** DNF probabilities in the backtest come from a logistic fit on earlier seasons only, so they are point-in-time; tau is the one in-sample quantity.

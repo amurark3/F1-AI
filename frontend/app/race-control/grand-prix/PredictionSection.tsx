@@ -8,6 +8,7 @@ import { InlineNotice, Panel, rcFont, SectionLoader } from "../components/RaceCo
 import { TabPanel, Tabs } from "../components/Tabs";
 
 import { PREDICTION_VIEWS, type PredictionView } from "./hubNavigation";
+import { ModelCalibration } from "./ModelCalibration";
 import { PodiumPanel } from "./OrderPanels";
 import { OrderTable } from "./OrderTable";
 import { phaseDescription, phaseTabLabel } from "./predictionHelpers";
@@ -157,14 +158,17 @@ function PredictionViewContent({
       {view === "risk" && <RiskTable rows={riskPredictions} />}
       {view === "model" && <ModelIO data={data} />}
       {view === "review" && (
-        <ResultsReview
-          review={data?.prediction_review}
-          accuracy={data?.accuracy}
-          predictions={predictions}
-          driverLookup={driverLookup}
-          year={year}
-          round={round}
-        />
+        <>
+          <ResultsReview
+            review={data?.prediction_review}
+            accuracy={data?.accuracy}
+            predictions={predictions}
+            driverLookup={driverLookup}
+            year={year}
+            round={round}
+          />
+          <ModelCalibration />
+        </>
       )}
     </>
   );

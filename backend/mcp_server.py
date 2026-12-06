@@ -5,8 +5,7 @@ Exposes all F1 analysis tools via the Model Context Protocol (MCP) so that
 Claude Desktop, Cursor, or any MCP-compatible client can call them directly.
 
 Usage:
-  python mcp_server.py              # stdio transport (default)
-  python mcp_server.py --sse        # SSE transport for web clients
+  python mcp_server.py              # stdio transport
 
 Configure in Claude Desktop / Cursor by pointing to this script.
 See README or CLAUDE.md for full setup instructions.
@@ -440,34 +439,11 @@ def consult_rulebook(query: str, year: int | None = None) -> str:
     Searches the official FIA regulations (Sporting, Technical, Financial)
     for text relevant to the query. Covers 2024-2026 regulations.
     """
-    try:
-        from langchain_chroma import Chroma
-        from langchain_huggingface import HuggingFaceEmbeddings
+    # One implementation, shared with the web service: pgvector search, rerank,
+    # and the untrusted-content fence. The year default is resolved there.
+    from app.api.tools.reference import consult_rulebook as shared_consult_rulebook
 
-        if year is None:
-            now = datetime.now(UTC)
-            year = now.year + 1 if (now.month == 12 and now.day > 10) else now.year
-
-        db_path = os.path.join(os.path.dirname(__file__), "data", "chroma")
-        if not os.path.exists(db_path):
-            return "Rulebook database not found. Run `python app/rag/ingest.py` from the backend directory."
-
-        embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
-        vector_db = Chroma(persist_directory=db_path, embedding_function=embeddings)
-        retriever = vector_db.as_retriever(search_kwargs={"k": 6, "filter": {"source_year": str(year)}})
-        docs = retriever.invoke(query)
-
-        if not docs:
-            return f"No regulations found for '{query}' in the {year} rulebook."
-
-        results = []
-        for doc in docs:
-            source = doc.metadata.get("filename", "Unknown PDF")
-            content = doc.page_content.replace("\n", " ")
-            results.append(f"**Source:** {source}\n**Excerpt:** ...{content[:500]}...")
-        return "\n\n".join(results)
-    except Exception as e:
-        return f"Rulebook lookup failed: {e}"
+    return shared_consult_rulebook.invoke({"query": query, "year": year})
 
 
 # ---------------------------------------------------------------------------
@@ -512,8 +488,9 @@ def health_check() -> str:
     except Exception as e:
         checks.append(f"Ergast API: ERROR ({e})")
     # Rulebook
-    db_path = os.path.join(os.path.dirname(__file__), "data", "chroma")
-    checks.append(f"Rulebook DB: {'OK' if os.path.exists(db_path) else 'NOT FOUND'}")
+    from app.rag.pgvector_store import RULEBOOK_ENABLED
+
+    checks.append(f"Rulebook (pgvector): {'OK' if RULEBOOK_ENABLED else 'NOT CONFIGURED'}")
     # Tavily
     checks.append(f"Web Search: {'OK' if os.getenv('TAVILY_API_KEY') else 'NO API KEY'}")
 

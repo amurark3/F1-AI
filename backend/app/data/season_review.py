@@ -49,6 +49,7 @@ class Season:
     positions: dict[str, int | None]
     team_order: tuple[tuple[str, int | None], ...]  # (constructor id, standing position)
     people: dict[str, dict]
+    team_names: dict[str, str]
 
     @property
     def rounds_run(self) -> int:
@@ -69,7 +70,8 @@ class Season:
         return max(dict.fromkeys(teams), key=teams.count)
 
     def driver(self, driver_id: str) -> dict:
-        return {**self.people[driver_id], "team_id": self.team_of(driver_id)}
+        team = self.team_of(driver_id)
+        return {**self.people[driver_id], "team_id": team, "team_name": self.team_names[team]}
 
 
 def _result(row: sqlite3.Row) -> Result:
@@ -149,6 +151,15 @@ def _load_people(conn: sqlite3.Connection, ids: list[str]) -> dict[str, dict]:
     }
 
 
+def _load_team_names(conn: sqlite3.Connection, results: tuple[Result, ...]) -> dict[str, str]:
+    ids = sorted({r.team_id for r in results})
+    rows = conn.execute(
+        f"SELECT id, name FROM constructor WHERE id IN ({','.join('?' * len(ids))})",  # noqa: S608
+        ids,
+    ).fetchall()
+    return {r["id"]: r["name"] for r in rows}
+
+
 def _team_order(
     results: tuple[Result, ...], standings_teams: list[sqlite3.Row], points: dict[str, float]
 ) -> tuple[tuple[str, int | None], ...]:
@@ -172,6 +183,7 @@ def load_season(year: int) -> Season | None:
         extra = sorted({r.driver_id for r in results} - set(order))
         everyone = [*order, *extra]
         people = _load_people(conn, everyone) if everyone else {}
+        team_names = _load_team_names(conn, results)
         rounds = _load_rounds(conn, year, {r.round for r in results})
     points = {d["driver_id"]: float(d["points"]) for d in drivers}
     return Season(
@@ -183,6 +195,7 @@ def load_season(year: int) -> Season | None:
         positions={d["driver_id"]: d["position_number"] for d in drivers},
         team_order=_team_order(results, teams, points),
         people=people,
+        team_names=team_names,
     )
 
 
@@ -340,6 +353,7 @@ def _team_card(season: Season, team: str, position: int | None) -> dict | None:
     others = [d for d in sorted(by_driver, key=season.order.index) if d not in (a, b)]
     return {
         "team_id": team,
+        "team_name": season.team_names[team],
         "position": position,
         "shared_races": shared,
         "drivers": [season.driver(a), season.driver(b)],

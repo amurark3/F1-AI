@@ -156,6 +156,7 @@ def test_wins_podiums_and_driver_shape(review_db):
         "last_name": "LastA",
         "code": "DA",
         "team_id": "red",
+        "team_name": "Red",
     }
     assert wins["next"]["value"] == 1
     assert wins["next"]["driver"]["driver_id"] == "B"
@@ -257,7 +258,9 @@ def test_teammates_pair_the_drivers_who_shared_most_races(review_db):
     red = body["teams"][0]
     assert [d["driver_id"] for d in red["drivers"]] == ["A", "B"]
     assert [o["driver_id"] for o in red["others"]] == ["C"]
-    assert (red["position"], red["shared_races"]) == (1, 2)
+    assert (red["position"], red["shared_races"], red["team_name"]) == (1, 2, "Red")
+    assert body["teams"][1]["team_name"] == "Green"
+    assert red["others"][0]["team_name"] == "Red"
     assert red["qualifying"] == [1, 1]
     assert red["race"] == [2, 0]
     assert red["points"] == [50, 61]

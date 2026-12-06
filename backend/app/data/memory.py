@@ -34,6 +34,9 @@ logger = structlog.get_logger()
 # 384 = output dim of all-MiniLM-L6-v2 (the configured embedding model).
 EMBEDDING_DIM = 384
 
+# Chat rows older than this are deleted daily (also clears pre-signing orphan rows).
+CHAT_RETENTION_DAYS = 90
+
 MEMORY_ENABLED = bool(os.getenv("DATABASE_URL", "").strip())
 
 _SCHEMA_SQL = f"""
@@ -179,6 +182,42 @@ def save_message(user_id: str, thread_id: str, role: str, content: str) -> None:
                 )
     except Exception as exc:
         logger.warning("memory.save_message_failed", error=str(exc))
+
+
+def delete_thread(user_id: str, thread_id: str, message_id: int | None = None) -> int:
+    """Delete one user's rows for a thread (or just one message of it); returns the row count. Never raises."""
+    if not MEMORY_ENABLED or not user_id:
+        return 0
+    try:
+        with _connect() as conn:
+            _ensure_schema(conn)
+            if message_id is None:
+                cur = conn.execute(
+                    "DELETE FROM chat_message WHERE user_id = %s AND thread_id = %s", (user_id, thread_id)
+                )
+            else:
+                cur = conn.execute(
+                    "DELETE FROM chat_message WHERE user_id = %s AND thread_id = %s AND id = %s",
+                    (user_id, thread_id, message_id),
+                )
+            return cur.rowcount
+    except Exception as exc:
+        logger.warning("memory.delete_thread_failed", error=str(exc))
+        return 0
+
+
+def purge_old_messages(days: int = CHAT_RETENTION_DAYS) -> int:
+    """Delete chat rows older than ``days``; returns the row count. Never raises."""
+    if not MEMORY_ENABLED:
+        return 0
+    try:
+        with _connect() as conn:
+            _ensure_schema(conn)
+            cur = conn.execute("DELETE FROM chat_message WHERE created_at < now() - make_interval(days => %s)", (days,))
+            return cur.rowcount
+    except Exception as exc:
+        logger.warning("memory.purge_failed", error=str(exc))
+        return 0
 
 
 # Both recall statements, written out rather than assembled from a WHERE

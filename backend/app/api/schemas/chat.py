@@ -37,3 +37,10 @@ class ChatRequest(BaseModel):
     messages: list[Turn] = Field(min_length=1, max_length=MAX_TURNS)
     user_token: str | None = Field(None, max_length=128)
     thread_id: str | None = Field(None, max_length=64)
+
+
+class DeleteThreadRequest(BaseModel):
+    """Body of DELETE /api/chat/thread/{thread_id}: the signed token, and optionally one message to delete."""
+
+    user_token: str | None = Field(None, max_length=128)
+    message_id: int | None = Field(None, ge=1)

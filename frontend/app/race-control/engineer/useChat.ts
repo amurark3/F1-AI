@@ -14,25 +14,7 @@ import {
   type ParsedStream,
 } from "./engineerModel";
 import { useLocalChats } from "./useLocalChats";
-
-const USER_TOKEN_KEY = "f1ai_user_token";
-
-/** The server-issued identity (localStorage); null when absent or the browser blocks storage. */
-function getUserToken(): string | null {
-  try {
-    return window.localStorage.getItem(USER_TOKEN_KEY);
-  } catch {
-    return null; // without storage the chat simply runs without memory
-  }
-}
-
-function storeUserToken(token: string): void {
-  try {
-    window.localStorage.setItem(USER_TOKEN_KEY, token);
-  } catch {
-    // blocked storage: the next question asks for a fresh token again
-  }
-}
+import { getUserToken, storeUserToken } from "./userToken";
 
 /** The stream's text so far as an assistant message: its prose, and the data its tools read. */
 function assistantMessage({ content, data, sig }: ParsedStream): Message {

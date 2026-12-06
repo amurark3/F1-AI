@@ -923,3 +923,37 @@ def test_an_answer_quoting_the_persona_is_replaced(client, monkeypatch):
 @pytest.mark.unit
 def test_a_normal_answer_is_not_a_leak():
     assert not leaks_prompt("Norris won from pole.")
+
+
+# ---------------------------------------------------------------------------
+# Server-side thread deletion
+# ---------------------------------------------------------------------------
+
+
+def _delete(client, body=None):
+    return client.request("DELETE", "/chat/thread/t1", json=body or {})
+
+
+def test_a_valid_token_deletes_its_thread(client, monkeypatch):
+    calls = []
+    monkeypatch.setattr(chat_router, "delete_thread", lambda *a: calls.append(a) or 2)
+
+    assert _delete(client, {"user_token": "u1", "message_id": 5}).status_code == 204
+    assert _delete(client, {"user_token": "u1"}).status_code == 204
+    assert calls == [("u1", "t1", 5), ("u1", "t1", None)]
+
+
+def test_a_bad_token_cannot_delete(client, monkeypatch):
+    monkeypatch.setattr(chat_router, "user_id_from_token", lambda token: None)
+    monkeypatch.setattr(chat_router, "delete_thread", lambda *a: pytest.fail("must not delete"))
+
+    assert _delete(client, {"user_token": "forged"}).status_code == 404
+    assert _delete(client).status_code == 404
+
+
+def test_deleting_is_rate_limited_like_chat(client, monkeypatch):
+    monkeypatch.setattr(chat_router, "delete_thread", lambda *a: 0)
+    monkeypatch.setattr(rate_limit, "chat_limiter", rate_limit.RateLimiter(((1, 60.0),)))
+
+    assert _delete(client, {"user_token": "u1"}).status_code == 204
+    assert _delete(client, {"user_token": "u1"}).status_code == 429

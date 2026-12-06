@@ -14,7 +14,7 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | S6 Redaction | done | 6596958 | |
 | S7 Headers / CSP / CORS | done | 5a88d15 | owner: Render ALLOWED_ORIGINS must be https-only and set explicitly (http entries and the localhost default are dropped in production); Vercel NEXT_PUBLIC_API_URL is baked into the CSP |
 | S8 Rate limits + budget | in progress | task/s8 | rebase over U5 when it merges; rebase over U5's race_control.py route; add limit_heavy to U3/U5 routes and the U2 calibration route; ip_hash on rate_limited events (O1) |
-| S9 Secret scanning | done | merged | gitleaks history clean (5 false positives allowlisted); owner: branch protection 'dismiss stale approvals', restrict auto-retrain/* pushers; phase close /security-review after S8 |
+| S9 Secret scanning | done | merged | gitleaks history clean (5 false positives allowlisted); dismiss stale approvals ON (2026-12-06); auto-retrain/* push restriction not needed while the owner is the only collaborator; phase close /security-review after S8 |
 | S10 Hardening sweep | done | 9162250, a7e8e14, e290344 | model.sha256 recomputed after merging origin/main (retrain v2026.22.0); power-units cache on fix/audit-caches |
 | S11 Chat retention | done | 305c4a3 | first deploy purges prod chat rows older than 90 days, then daily; undo after delete is local-only (server rows gone); regenerate can't delete the replaced row yet (client has no row ids): follow-up |
 | O1 Request log | done | merged | duration_ms is time to first byte; S8 must add ip_hash to its security.rate_limited events |

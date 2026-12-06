@@ -66,6 +66,13 @@ WS_IDLE_POLL_INTERVAL = min(
 SESSION_LOOKUP_INTERVAL = int(os.getenv("SESSION_LOOKUP_INTERVAL", "300"))
 
 # ---------------------------------------------------------------------------
+# Chat signing
+# ---------------------------------------------------------------------------
+# HMAC key for the assistant turns the server streams (app/api/chat_signing.py).
+# Empty: no turn is signed, and every assistant turn a client sends back is dropped.
+CHAT_SIGNING_KEY = os.getenv("CHAT_SIGNING_KEY", "")
+
+# ---------------------------------------------------------------------------
 # Agentic loop
 # ---------------------------------------------------------------------------
 # Maximum number of tool-use turns before the model must produce a text answer.

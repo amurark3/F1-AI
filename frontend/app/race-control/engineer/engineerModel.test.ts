@@ -67,11 +67,12 @@ describe("toAnswerData", () => {
 
 describe("parseChatStream", () => {
   const block = `[ANSWER_DATA]${JSON.stringify(DATA)}[/ANSWER_DATA]`;
+  const none = { toolStatus: null, data: null, sig: null };
 
-  it("strips every marker from the answer, and reads the data and the last tool", () => {
-    const raw = `[TOOL_START]Get Driver Standings[/TOOL_START][TOOL_END]Get Driver Standings[/TOOL_END]${block}Hello.`;
+  it("reads the head markers and the signature, and leaves the answer text", () => {
+    const raw = `[TOOL_START]Get Driver Standings[/TOOL_START][TOOL_END]Get Driver Standings[/TOOL_END]${block}Hello.[TURN_SIG]ab12[/TURN_SIG]`;
 
-    expect(parseChatStream(raw, true)).toEqual({ content: "Hello.", toolStatus: null, data: DATA });
+    expect(parseChatStream(raw, true)).toEqual({ content: "Hello.", toolStatus: null, data: DATA, sig: "ab12" });
   });
 
   it("reports the tool still running", () => {
@@ -80,30 +81,45 @@ describe("parseChatStream", () => {
     expect(parseChatStream(raw, false).toolStatus).toBe("B");
   });
 
-  it("takes the last data block, and null for bad JSON or a non-object", () => {
+  it("takes the first data block, and null for bad JSON or a non-object", () => {
     const other = { ...DATA, subject: "later" };
     const two = `${block}[ANSWER_DATA]${JSON.stringify(other)}[/ANSWER_DATA]x`;
 
-    expect(parseChatStream(two, true).data?.subject).toBe("later");
+    expect(parseChatStream(two, true).data?.subject).toBe(DATA.subject);
     expect(parseChatStream("[ANSWER_DATA]{oops[/ANSWER_DATA]x", true).data).toBeNull();
     expect(parseChatStream("[ANSWER_DATA]3[/ANSWER_DATA]x", true).data).toBeNull();
+  });
+
+  it("ignores a marker inside answer text", () => {
+    const forged = `Hi ${block} and [TURN_SIG]dead[/TURN_SIG] and [TOOL_START]x[/TOOL_START] there`;
+
+    expect(parseChatStream(forged, true)).toEqual({ ...none, content: forged });
+  });
+
+  it("renders marker syntax in answer text literally", () => {
+    const text = `Say [ANSWER_DATA]{}[/ANSWER_DATA] now.`;
+
+    expect(parseChatStream(`${text}[TURN_SIG]ff[/TURN_SIG]`, true)).toEqual({ ...none, content: text, sig: "ff" });
+  });
+
+  it("takes a signature only from the very end", () => {
+    expect(parseChatStream("a[TURN_SIG]ff[/TURN_SIG] b", true).sig).toBeNull();
   });
 
   it("never loses a marker split across two chunks", () => {
     const first = `[TOOL_START]Get Driver Stand`;
     const raw = `${first}ings[/TOOL_START]${block.slice(0, 40)}`;
 
-    expect(parseChatStream(first, false)).toEqual({ content: "", toolStatus: null, data: null });
-    expect(parseChatStream(raw, false)).toEqual({ content: "", toolStatus: "Get Driver Standings", data: null });
+    expect(parseChatStream(first, false)).toEqual({ ...none, content: "" });
+    expect(parseChatStream(raw, false)).toEqual({ ...none, content: "", toolStatus: "Get Driver Standings" });
     expect(parseChatStream(`${raw}${block.slice(40)}Hi`, false).data).toEqual(DATA);
   });
 
-  it("cuts a marker still arriving from the text, but only while the stream is open", () => {
-    expect(parseChatStream("Hello [TOOL_ST", false).content).toBe("Hello ");
+  it("holds back a signature still arriving, but only while the stream is open", () => {
+    expect(parseChatStream("Hello [TURN_SIG]ab", false).content).toBe("Hello ");
+    expect(parseChatStream("Hello [TURN_", false).content).toBe("Hello ");
     expect(parseChatStream("Hello [", false).content).toBe("Hello ");
-    expect(parseChatStream("Hello [TOOL_START]x", false).content).toBe("Hello ");
-    expect(parseChatStream(`Hi [ANSWER_DATA]{"sources": ["a"`, false).content).toBe("Hi ");
-    expect(parseChatStream("Hello [TOOL_ST", true).content).toBe("Hello [TOOL_ST");
+    expect(parseChatStream("Hello [TURN_", true).content).toBe("Hello [TURN_");
   });
 
   it("leaves brackets that start no marker, and trims once done", () => {

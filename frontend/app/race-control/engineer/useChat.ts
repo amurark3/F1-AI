@@ -32,8 +32,8 @@ function getOrCreateUserId(): string | null {
 }
 
 /** The stream's text so far as an assistant message: its prose, and the data its tools read. */
-function assistantMessage({ content, data }: ParsedStream): Message {
-  return { role: "assistant", content, ...(data ? { data } : {}) };
+function assistantMessage({ content, data, sig }: ParsedStream): Message {
+  return { role: "assistant", content, ...(data ? { data } : {}), ...(sig ? { sig } : {}) };
 }
 
 class AnswerFailure extends Error {}
@@ -41,12 +41,12 @@ class AnswerFailure extends Error {}
 const RATE_LIMITED_REASON = "Too many questions in a short time. Wait a minute, then ask again.";
 
 /** The thread's latest turns, opening on a question, each earlier answer clipped to what the server takes. */
-function turnsToSend(history: Message[]): Array<Pick<Message, "role" | "content">> {
+function turnsToSend(history: Message[]): Array<Pick<Message, "role" | "content" | "sig">> {
   const recent = history.slice(-MAX_TURNS);
   const firstQuestion = recent.findIndex((turn) => turn.role === "user");
   return recent
     .slice(Math.max(firstQuestion, 0))
-    .map(({ role, content }) => ({ role, content: content.slice(0, MAX_ANSWER_CHARS) }));
+    .map(({ role, content, sig }) => ({ role, content: content.slice(0, MAX_ANSWER_CHARS), ...(sig ? { sig } : {}) }));
 }
 
 interface ThreadState {

@@ -47,6 +47,9 @@ def served(monkeypatch):
     """``httpx.get`` answering from ``state["answers"]`` (path suffix -> MRData, status or exception)."""
     state: dict = {"answers": {}, "requests": []}
     monkeypatch.setattr(jolpica, "PACER", Pacer(clock=lambda: 0.0, sleep=lambda _s: None))
+    monkeypatch.setattr(
+        jolpica, "race_schedule", lambda year: [{"round": n} for n in range(1, 25)] if year == 2026 else []
+    )
 
     def get(url: str, params: dict | None = None, timeout: float = 0) -> httpx.Response:
         state["requests"].append((url, params))
@@ -331,3 +334,11 @@ def test_every_request_goes_through_the_pacer(served, monkeypatch):
     jolpica.race_results(2026, 19)
 
     assert waits == [1]
+
+
+@pytest.mark.parametrize(("year", "round_num"), [(2026, 0), (2026, 99), (1900, 1), (999_999, 1)])
+def test_a_race_not_on_the_f1db_calendar_costs_no_request(served, year, round_num):
+    assert jolpica.provisional_grid(year, round_num) == []
+    assert jolpica.pit_stops(year, round_num) == []
+    assert jolpica.race_results(year, round_num) == []
+    assert served["requests"] == []

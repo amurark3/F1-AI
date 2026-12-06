@@ -397,3 +397,10 @@ def test_a_document_without_a_cover_date_is_placed_by_its_event_name():
     dated_by_name = source("Italian Grand Prix", "Doc 41", "decision_italy_car30.txt", text=text)
     evidence = gather_evidence(replace(corpus(), documents=(dated_by_name,)), season_context())
     assert [item.round for item in evidence.decisions] == [13]
+
+
+def test_a_season_with_no_elements_is_answered_without_being_cached():
+    for year in (1900, 2025, 999_999):
+        assert report.build_power_units(year)["available"] is False
+
+    assert report._cache == {}

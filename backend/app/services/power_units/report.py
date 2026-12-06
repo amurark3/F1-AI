@@ -238,8 +238,6 @@ def _payload(year: int, build: _Build) -> dict:
 
 
 def _build(year: int) -> dict:
-    if year not in SUPPORTED_SEASONS:
-        return _unavailable(year, f"Power-unit elements for {year} have not been read from its regulations yet.")
     sources = load_season(year)
     fresh = freshness(year, sources.updated_at, _now())
     if not sources.documents:
@@ -263,6 +261,9 @@ def _build(year: int) -> dict:
 
 def build_power_units(year: int) -> dict:
     """The season's power-unit payload, rebuilt at most every few minutes."""
+    if year not in SUPPORTED_SEASONS:
+        # Never cached: the year comes from the URL, so caching it would let any visitor grow the cache.
+        return _unavailable(year, f"Power-unit elements for {year} have not been read from its regulations yet.")
     now = time.monotonic()
     with _cache_lock:
         cached = _cache.get(year)

@@ -17,10 +17,16 @@ from __future__ import annotations
 
 from collections import Counter
 import re
+import sqlite3
 import time
+
+import structlog
 
 from app.data.f1db_source import connect
 
+logger = structlog.get_logger()
+
+MAX_VALUE_BYTES = 1_000_000
 DEFAULT_MAX_ROWS = 50
 DEFAULT_TIMEOUT_SECONDS = 5.0
 
@@ -28,10 +34,12 @@ DEFAULT_TIMEOUT_SECONDS = 5.0
 # read-only, so the model gets a clear error rather than a SQLite exception.
 _FORBIDDEN = re.compile(
     r"\b(insert|update|delete|drop|alter|create|replace|attach|detach|"
-    r"pragma|vacuum|reindex|analyze|truncate|grant|revoke)\b",
+    r"pragma\w*|vacuum|reindex|analyze|truncate|grant|revoke)\b",
     re.IGNORECASE,
 )
 _HAS_LIMIT = re.compile(r"\blimit\b", re.IGNORECASE)
+_ALLOWED_ACTIONS = frozenset({sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_RECURSIVE})
+_DENIED_FUNCTIONS = frozenset({"load_extension", "readfile", "writefile", "edit", "fts3_tokenizer"})
 
 # Compact, LLM-facing schema.  Kept curated (not the full 31 tables) so the
 # model sees the useful surface without noise.  Included verbatim in the tool
@@ -175,6 +183,36 @@ def validate_query(sql: str) -> str:
     return cleaned
 
 
+def _authorize(action: int, *args: str | None) -> int:
+    """SQLite authorizer: reads and safe functions only, whatever the SQL text says.
+
+    SQLite passes (action, arg1, arg2, db, trigger); for SQLITE_FUNCTION, arg2 is the function name.
+    """
+    if action == sqlite3.SQLITE_FUNCTION:
+        allowed = (args[1] or "").lower() not in _DENIED_FUNCTIONS
+    else:
+        allowed = action in _ALLOWED_ACTIONS
+    if allowed:
+        return sqlite3.SQLITE_OK
+    logger.warning("security.sql_denied", action=action)
+    return sqlite3.SQLITE_DENY
+
+
+def _execute(conn: sqlite3.Connection, sql: str, max_rows: int) -> tuple[list[str], list[dict]]:
+    try:
+        cursor = conn.execute(sql)
+        columns = [d[0] for d in cursor.description] if cursor.description else []
+        return columns, [dict(row) for row in cursor.fetchmany(max_rows)]
+    except sqlite3.DatabaseError as exc:
+        message = str(exc)
+        if "too big" in message:
+            logger.warning("security.sql_denied", reason="too_large")
+            raise QueryValidationError("Query result is too large.") from exc
+        if "not authorized" not in message:
+            raise
+        raise QueryValidationError("Query uses an operation that is not allowed.") from exc
+
+
 def run_readonly_query(
     sql: str,
     *,
@@ -199,11 +237,12 @@ def run_readonly_query(
             return 1 if (time.monotonic() - start) > timeout_seconds else 0
 
         conn.set_progress_handler(_budget_guard, 10_000)
+        conn.set_authorizer(_authorize)
+        conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_VALUE_BYTES)  # connection is per-call
         try:
-            cursor = conn.execute(cleaned)
-            columns = [d[0] for d in cursor.description] if cursor.description else []
-            rows = [dict(row) for row in cursor.fetchmany(max_rows)]
+            columns, rows = _execute(conn, cleaned, max_rows)
         finally:
+            conn.set_authorizer(None)
             conn.set_progress_handler(None, 0)
 
     return {

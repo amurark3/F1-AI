@@ -13,6 +13,27 @@ from app.services.predictions import get_cached_race_prediction
 logger = structlog.get_logger()
 
 
+def _probability_lines(predictions: list[dict], probabilities: dict | None) -> list[str]:
+    """Calibrated chances per driver, with the method stated so the model never calls them a certainty."""
+    if probabilities is None:
+        return ["#### Probabilities", "Probabilities are not available: the model has no calibration yet.", ""]
+    races = probabilities["calibrated_on_races"]
+    lines = [
+        "#### Probabilities",
+        f"Simulated finishes calibrated against {races} past races, not a certainty.",
+    ]
+    for p in predictions:
+        if p.get("win_pct") is None:
+            lines.append(f"- {p['driver_name']}: no calibrated probabilities")
+            continue
+        lines.append(
+            f"- {p['driver_name']}: {p['win_pct']:g}% win, {p['podium_pct']:g}% podium, "
+            f"likely P{p['finish_p10']}\u2013P{p['finish_p90']} (calibrated over {races} races)"
+        )
+    lines.append("")
+    return lines
+
+
 @tool
 def get_race_predictions(year: int, round_num: int) -> str:
     """Predicts race finishing order with confidence ranges and reasoning.
@@ -69,6 +90,8 @@ def get_race_predictions(year: int, round_num: int) -> str:
             )
             lines.append(f"  Key factors: {factors_str}")
             lines.append("")
+
+        lines.extend(_probability_lines(predictions[:10], result.get("probabilities")))
 
         # Positions 6-20 summary table
         if len(predictions) > 5:

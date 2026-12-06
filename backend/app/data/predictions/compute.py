@@ -32,6 +32,7 @@ from app.data.predictions.form import _load_recent_sprint_form, circuit_editions
 from app.data.predictions.history import prediction_call
 from app.data.predictions.model import _adaptive_position_corrections
 from app.data.predictions.phases import PHASE_POST_QUALIFYING, PHASE_PRE_QUALIFYING, normalise_phase
+from app.data.predictions.probabilities import add_probabilities
 from app.data.predictions.review import get_prediction_review
 from app.data.predictions.scoring import _compute_risk_predictions
 from app.data.predictions.sessions import (
@@ -504,6 +505,14 @@ def compute_race_predictions(year: int, round_num: int, *, phase: str | None = N
         data_sources.append("adaptive_history")
 
     predictions = _with_seat_status(_rank(scored_drivers), roster.drivers)
+    risk_predictions = _compute_risk_predictions(predictions, scored_by_code, year, round_num)
+    predictions, probabilities, probability_warnings = add_probabilities(
+        predictions,
+        {code: scored["score"] for code, scored in scored_by_code.items()},
+        {row["driver_code"]: row["dnf_risk_pct"] for row in risk_predictions},
+        (year, round_num, resolved_phase),
+    )
+    warnings = [*warnings, *probability_warnings]
     result = _response(
         year,
         round_num,
@@ -511,7 +520,8 @@ def compute_race_predictions(year: int, round_num: int, *, phase: str | None = N
         {
             "data_sources": sorted(set(data_sources)),
             "predictions": predictions,
-            "risk_predictions": _compute_risk_predictions(predictions, scored_by_code, year, round_num),
+            "risk_predictions": risk_predictions,
+            "probabilities": probabilities,
             "prediction_phase": resolved_phase,
             "weather_impact": weather_impact,
             "warnings": warnings or None,

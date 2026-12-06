@@ -28,6 +28,8 @@ from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.integrations.starlette import StarletteIntegration
 import structlog
 
+from app.redaction import redact_event
+
 logger = structlog.get_logger()
 
 DEFAULT_TRACES_SAMPLE_RATE = 0.1
@@ -50,6 +52,8 @@ def init_error_tracking() -> bool:
         # Render sets this to the deployed commit; elsewhere the SDK detects it.
         release=os.getenv("RENDER_GIT_COMMIT") or None,
         traces_sample_rate=_traces_sample_rate(),
+        before_send=redact_event,
+        before_send_transaction=redact_event,
         # No `send_default_pii` (deprecated) and no `data_collection`: leaving
         # both unset keeps the SDK's conservative default of no user data,
         # whereas passing a `data_collection` dict opts into collecting every

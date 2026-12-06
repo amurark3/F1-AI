@@ -22,6 +22,12 @@ import structlog
 
 from app import SAFE_CONSOLE_RENDERER
 from app.error_tracking import report_to_sentry
+from app.redaction import redact
+
+
+def _redact_event_dict(_logger: object, _method: str, event_dict: dict) -> dict:
+    """Scrub secrets from every event before Sentry or a renderer sees it."""
+    return redact(event_dict)
 
 
 def setup_logging() -> None:
@@ -38,6 +44,7 @@ def setup_logging() -> None:
         structlog.processors.TimeStamper(fmt="iso"),
         structlog.processors.StackInfoRenderer(),
         structlog.processors.UnicodeDecoder(),
+        _redact_event_dict,
         # Error-level events also go to Sentry (a no-op without SENTRY_DSN).
         report_to_sentry,
     ]

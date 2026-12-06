@@ -128,10 +128,12 @@ def _postmortem_prompt(year: int, round_num: int, review: dict, misses: list[dic
 def _ask_engines(messages: list) -> str:
     """The first engine's reply; a provider failure rests that engine and tries the next."""
     from app.api.llm import available_providers, build_chat_llm, is_provider_failure, mark_unavailable, message_text
+    from app.api.llm_budget import spend_llm_call
 
     failure: Exception | None = None
     for provider in available_providers():
         try:
+            spend_llm_call()
             return message_text(build_chat_llm(provider).invoke(messages))
         except Exception as exc:
             if not is_provider_failure(exc):

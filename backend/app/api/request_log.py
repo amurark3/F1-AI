@@ -44,7 +44,7 @@ def ip_hash(ip: str) -> str:
     return hashlib.blake2b(ip.encode(), key=_salt[1]).hexdigest()[:_HASH_LENGTH]
 
 
-def _route_template(request: Request) -> str:
+def route_template(request: Request) -> str:
     """The matched route's template; FastAPI reports routes of an included router without their prefix."""
     template = getattr(request.scope.get("route"), "path", None)
     if template is None:
@@ -62,7 +62,7 @@ async def request_log(request: Request, call_next: Callable[[Request], Awaitable
     structlog.contextvars.bind_contextvars(request_id=request_id)
     started = time.perf_counter()
     response = await call_next(request)
-    route = _route_template(request)
+    route = route_template(request)
     log = logger.debug if route in _PROBE_ROUTES else logger.info
     log(
         "http.request",

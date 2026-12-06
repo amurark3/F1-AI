@@ -61,6 +61,9 @@ class TurnTelemetry:
             output_tokens=_sum_known(self.output_tokens, tokens[1]),
         )
 
+    def with_budget_remaining(self, remaining: int) -> TurnTelemetry:
+        return replace(self, budget_remaining=remaining)
+
     def with_tool(self, name: str, *, error: bool = False, timeout: bool = False) -> TurnTelemetry:
         return replace(
             self,

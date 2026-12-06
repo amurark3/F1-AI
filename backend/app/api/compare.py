@@ -1,13 +1,13 @@
 """Fastest-lap telemetry comparison between two drivers."""
 
-from __future__ import annotations
-
 import asyncio
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 import structlog
 
 from app.api.errors import client_error
+from app.api.path_types import Year
+from app.api.rate_limit import limit_heavy
 from app.config import FASTF1_TIMEOUT_SECONDS
 
 logger = structlog.get_logger()
@@ -17,8 +17,8 @@ router = APIRouter()
 FASTF1_TIMEOUT = FASTF1_TIMEOUT_SECONDS
 
 
-@router.get("/compare/{year}/{driver1}/{driver2}")
-async def compare_drivers_endpoint(year: int, driver1: str, driver2: str) -> dict:
+@router.get("/compare/{year}/{driver1}/{driver2}", dependencies=[Depends(limit_heavy)])
+async def compare_drivers_endpoint(year: Year, driver1: str, driver2: str) -> dict:
     """
     Head-to-head comparison of two drivers across the season.
 
@@ -33,7 +33,7 @@ async def compare_drivers_endpoint(year: int, driver1: str, driver2: str) -> dic
         return client_error("api.compare_drivers.error", e, year=year, driver1=driver1, driver2=driver2)
 
 
-def _build_comparison_sync(year: int, driver1_query: str, driver2_query: str) -> dict:
+def _build_comparison_sync(year: Year, driver1_query: str, driver2_query: str) -> dict:
     """Season-long head-to-head stats for two drivers.
 
     Points and places come from the table as of its newest round

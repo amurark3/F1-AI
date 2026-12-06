@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import structlog
 
-from app.config import WS_HEARTBEAT_INTERVAL, WS_STALE_TIMEOUT
+from app.config import MAX_SOCKETS, MAX_SOCKETS_PER_IP, WS_HEARTBEAT_INTERVAL, WS_STALE_TIMEOUT
 
 if TYPE_CHECKING:
     from fastapi import WebSocket
@@ -27,6 +27,19 @@ class ConnectionManager:
     def __init__(self) -> None:
         self.rooms: dict[str, list[WebSocket]] = {}
         self.last_activity: dict[int, float] = {}  # id(ws) -> timestamp
+        self.per_ip: dict[str, int] = {}
+
+    def reserve(self, ip: str) -> bool:
+        """Count a socket for ``ip``; False when that visitor or the whole process is at its cap."""
+        if self.per_ip.get(ip, 0) >= MAX_SOCKETS_PER_IP or sum(self.per_ip.values()) >= MAX_SOCKETS:
+            return False
+        self.per_ip = {**self.per_ip, ip: self.per_ip.get(ip, 0) + 1}
+        return True
+
+    def release(self, ip: str) -> None:
+        """Give back a socket counted by :meth:`reserve`."""
+        left = self.per_ip.get(ip, 0) - 1
+        self.per_ip = {key: n for key, n in self.per_ip.items() if key != ip} | ({ip: left} if left > 0 else {})
 
     async def connect(self, room: str, ws: WebSocket) -> None:
         """Accept a WebSocket and register it in the room."""

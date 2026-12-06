@@ -60,6 +60,8 @@ DOCUMENT_POWER_UNIT_STATUS = "power_unit_ingest_status"
 DOCUMENT_RACE_STINTS = "race_stints"
 # The last good Open-Meteo hourly series per venue, served "as of" when the feed fails.
 DOCUMENT_OPEN_METEO_FORECASTS = "open_meteo_forecasts"
+# How many LLM calls today has spent, against the daily cap (app/api/llm_budget.py).
+DOCUMENT_LLM_BUDGET = "llm_budget"
 
 _FALLBACK_FILES: dict[str, str] = {
     DOCUMENT_PREDICTION_CACHE: PREDICTION_CACHE_PATH,
@@ -72,6 +74,7 @@ _FALLBACK_FILES: dict[str, str] = {
     DOCUMENT_POWER_UNIT_STATUS: "data/power_unit_ingest_status.json",
     DOCUMENT_RACE_STINTS: "data/race_stints.json",
     DOCUMENT_OPEN_METEO_FORECASTS: "data/open_meteo_forecasts.json",
+    DOCUMENT_LLM_BUDGET: "data/llm_budget.json",
 }
 
 BACKEND_POSTGRES = "postgres"

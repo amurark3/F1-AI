@@ -139,6 +139,17 @@ TRAFFIC_GAP_SECONDS = float(os.getenv("TRAFFIC_GAP_SECONDS", "1.5"))
 # that finds nothing new is one small GitHub API call.
 F1DB_REFRESH_INTERVAL_SECONDS = int(os.getenv("F1DB_REFRESH_INTERVAL_SECONDS", "21600"))
 
+# LLM calls the whole site may make in a UTC day: every provider invocation,
+# not every question. Two free engines (Gemini 20/day per model) are the ceiling.
+CHAT_DAILY_LLM_CALLS = int(os.getenv("CHAT_DAILY_LLM_CALLS", "200"))
+
+# Tool calls one question may run across all its turns.
+MAX_TOOL_CALLS_PER_QUESTION = 12
+
+# Live-timing sockets: each one polls OpenF1, so both a visitor and the process are capped.
+MAX_SOCKETS_PER_IP = 3
+MAX_SOCKETS = 200
+
 # Chat retention purge runs once a day.
 CHAT_PURGE_INTERVAL_SECONDS = 24 * 3600
 

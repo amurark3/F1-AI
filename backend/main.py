@@ -164,6 +164,8 @@ def parse_origins(raw: str, *, production: bool) -> list[str]:
 
 # CORS: nothing uses cookies and chat tokens travel in the body, so no credentials.
 ALLOWED_ORIGINS = parse_origins(os.getenv("ALLOWED_ORIGINS", "http://localhost:3000"), production=IS_PRODUCTION)
+# CORS does not cover WebSockets; the live socket checks the Origin header against this list.
+app.state.allowed_origins = ALLOWED_ORIGINS
 
 app.add_middleware(
     CORSMiddleware,

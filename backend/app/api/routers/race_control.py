@@ -4,9 +4,11 @@ import asyncio
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.api.errors import client_error
+from app.api.path_types import Round, Year
+from app.api.rate_limit import limit_heavy
 from app.api.schemas.race_control import RulebookSearchRequest
 from app.data.fia_documents.circuit_notes import build_circuit_notes
 from app.services import rulebook
@@ -42,7 +44,7 @@ router = APIRouter(prefix="/race-control", tags=["race-control"])
 
 
 @router.get("/overview/{year}")
-async def get_overview(year: int) -> dict:
+async def get_overview(year: Year) -> dict:
     """Every segment in one response — slowest input decides the latency."""
     try:
         return await asyncio.to_thread(build_overview, year)
@@ -55,7 +57,7 @@ async def get_overview(year: int) -> dict:
 
 
 @router.get("/overview/{year}/shell")
-async def get_overview_shell(year: int) -> dict:
+async def get_overview_shell(year: Year) -> dict:
     """Schedule, standings, and session state. Answers without telemetry."""
     try:
         return await asyncio.to_thread(build_overview_shell, year)
@@ -64,7 +66,7 @@ async def get_overview_shell(year: int) -> dict:
 
 
 @router.get("/overview/{year}/weather")
-async def get_overview_weather(year: int) -> dict:
+async def get_overview_weather(year: Year) -> dict:
     try:
         return await asyncio.to_thread(build_overview_weather, year)
     except Exception as exc:
@@ -76,7 +78,7 @@ async def get_overview_weather(year: int) -> dict:
 
 
 @router.get("/overview/{year}/circuit")
-async def get_overview_circuit(year: int) -> dict:
+async def get_overview_circuit(year: Year) -> dict:
     """Circuit map, layout facts and history. Waits on MultiViewer and OpenF1 once, then cache."""
     try:
         return await asyncio.to_thread(build_overview_circuit, year)
@@ -91,7 +93,7 @@ async def get_overview_circuit(year: int) -> dict:
 
 
 @router.get("/circuit/{year}/{round_num}")
-async def get_round_circuit(year: int, round_num: int) -> dict:
+async def get_round_circuit(year: Year, round_num: Round) -> dict:
     """The given round's circuit map, f1db record and lap record."""
     try:
         return await asyncio.to_thread(build_round_circuit, year, round_num)
@@ -107,7 +109,7 @@ async def get_round_circuit(year: int, round_num: int) -> dict:
 
 
 @router.get("/circuit-notes/{year}/{round_num}")
-async def get_circuit_notes(year: int, round_num: int) -> dict:
+async def get_circuit_notes(year: Year, round_num: Round) -> dict:
     """The round's tyre allocation and circuit layout (sectors, straight-mode zones, overtake points) from the FIA."""
     try:
         return await asyncio.to_thread(build_circuit_notes, year, round_num)
@@ -122,7 +124,7 @@ async def get_circuit_notes(year: int, round_num: int) -> dict:
 
 
 @router.get("/results/{year}/{round_num}")
-async def get_race_results(year: int, round_num: int) -> dict:
+async def get_race_results(year: Year, round_num: Round) -> dict:
     """The round's official race classification, and its sprint's, with whether each is final."""
     try:
         return await asyncio.to_thread(build_race_results, year, round_num)
@@ -137,7 +139,7 @@ async def get_race_results(year: int, round_num: int) -> dict:
 
 
 @router.get("/overview/{year}/predictions")
-async def get_overview_predictions(year: int) -> dict:
+async def get_overview_predictions(year: Year) -> dict:
     try:
         return await asyncio.to_thread(build_overview_predictions, year)
     except Exception as exc:
@@ -149,7 +151,7 @@ async def get_overview_predictions(year: int) -> dict:
 
 
 @router.get("/overview/{year}/strategy")
-async def get_overview_strategy(year: int) -> dict:
+async def get_overview_strategy(year: Year) -> dict:
     try:
         return await asyncio.to_thread(build_overview_strategy, year)
     except Exception as exc:
@@ -161,7 +163,7 @@ async def get_overview_strategy(year: int) -> dict:
 
 
 @router.get("/teams/{year}")
-async def get_teams(year: int) -> dict:
+async def get_teams(year: Year) -> dict:
     try:
         return await asyncio.to_thread(build_teams, year)
     except Exception as exc:
@@ -169,7 +171,7 @@ async def get_teams(year: int) -> dict:
 
 
 @router.get("/teams/{team_slug}/{year}")
-async def get_team(team_slug: str, year: int) -> dict:
+async def get_team(team_slug: str, year: Year) -> dict:
     try:
         teams = await asyncio.to_thread(build_teams, year)
         match = next((team for team in teams["teams"] if team["slug"] == team_slug), None)
@@ -183,7 +185,7 @@ async def get_team(team_slug: str, year: int) -> dict:
 
 
 @router.get("/drivers/{year}")
-async def get_drivers(year: int) -> dict:
+async def get_drivers(year: Year) -> dict:
     try:
         return await asyncio.to_thread(get_driver_options, year)
     except Exception as exc:
@@ -191,7 +193,7 @@ async def get_drivers(year: int) -> dict:
 
 
 @router.get("/standings/{year}/progression")
-async def get_standings_progression(year: int) -> dict:
+async def get_standings_progression(year: Year) -> dict:
     """Every round's drivers' and constructors' table, and the round each title was clinched."""
     try:
         return await asyncio.to_thread(build_standings_progression, year)
@@ -204,7 +206,7 @@ async def get_standings_progression(year: int) -> dict:
 
 
 @router.get("/grid/{year}/{round_num}")
-async def get_starting_grid(year: int, round_num: int) -> dict:
+async def get_starting_grid(year: Year, round_num: Round) -> dict:
     """The round's starting grid and any grid penalties applied to it."""
     try:
         return await asyncio.to_thread(build_starting_grid, year, round_num)
@@ -221,7 +223,7 @@ async def get_starting_grid(year: int, round_num: int) -> dict:
 
 
 @router.get("/sessions/{year}/{round_num}")
-async def get_weekend_sessions(year: int, round_num: int) -> dict:
+async def get_weekend_sessions(year: Year, round_num: Round) -> dict:
     """Every session the weekend ran — practice, and the sprint set if any."""
     try:
         return await asyncio.to_thread(build_weekend_sessions, year, round_num)
@@ -237,7 +239,7 @@ async def get_weekend_sessions(year: int, round_num: int) -> dict:
 
 
 @router.get("/stints/{year}/{round_num}")
-async def get_race_strategy(year: int, round_num: int) -> dict:
+async def get_race_strategy(year: Year, round_num: Round) -> dict:
     """Tyre stints and pit stops for the race."""
     try:
         return await asyncio.to_thread(build_race_strategy, year, round_num)
@@ -255,7 +257,7 @@ async def get_race_strategy(year: int, round_num: int) -> dict:
 
 
 @router.get("/standings/{year}/clinch")
-async def get_clinch(year: int) -> dict:
+async def get_clinch(year: Year) -> dict:
     """What each championship hangs on: decided (where) or what the leader must do at the next event."""
     try:
         return await asyncio.to_thread(build_clinch, year)
@@ -269,7 +271,7 @@ async def get_clinch(year: int) -> dict:
 
 
 @router.get("/forecast/{year}")
-async def get_championship_forecast(year: int) -> dict:
+async def get_championship_forecast(year: Year) -> dict:
     try:
         return await asyncio.to_thread(build_championship_forecast, year)
     except Exception as exc:
@@ -281,13 +283,13 @@ async def get_championship_forecast(year: int) -> dict:
         }
 
 
-@router.get("/battle/{year}/{driver1}/{driver2}")
-async def get_battle(year: int, driver1: str, driver2: str) -> dict:
+@router.get("/battle/{year}/{driver1}/{driver2}", dependencies=[Depends(limit_heavy)])
+async def get_battle(year: Year, driver1: str, driver2: str) -> dict:
     return build_driver_battle(year, driver1, driver2)
 
 
 @router.get("/debrief/{year}/{round_num}")
-async def get_debrief(year: int, round_num: int) -> dict:
+async def get_debrief(year: Year, round_num: Round) -> dict:
     try:
         return await asyncio.to_thread(build_race_debrief, year, round_num)
     except Exception as exc:
@@ -298,7 +300,7 @@ async def get_debrief(year: int, round_num: int) -> dict:
         }
 
 
-async def _debrief_part(name: str, builder: Callable[[int, int], dict], year: int, round_num: int) -> dict:
+async def _debrief_part(name: str, builder: Callable[[int, int], dict], year: Year, round_num: Round) -> dict:
     try:
         return await asyncio.to_thread(builder, year, round_num)
     except Exception as exc:
@@ -310,26 +312,26 @@ async def _debrief_part(name: str, builder: Callable[[int, int], dict], year: in
 
 
 @router.get("/debrief/{year}/{round_num}/laps")
-async def get_debrief_laps(year: int, round_num: int) -> dict:
+async def get_debrief_laps(year: Year, round_num: Round) -> dict:
     return await _debrief_part("laps", build_debrief_laps, year, round_num)
 
 
 @router.get("/debrief/{year}/{round_num}/penalties")
-async def get_debrief_penalties(year: int, round_num: int) -> dict:
+async def get_debrief_penalties(year: Year, round_num: Round) -> dict:
     return await _debrief_part("penalties", build_debrief_penalties, year, round_num)
 
 
 @router.get("/debrief/{year}/{round_num}/overtakes")
-async def get_debrief_overtakes(year: int, round_num: int) -> dict:
+async def get_debrief_overtakes(year: Year, round_num: Round) -> dict:
     return await _debrief_part("overtakes", build_debrief_overtakes, year, round_num)
 
 
-@router.get("/debrief/{year}/{round_num}/radio")
-async def get_debrief_radio(year: int, round_num: int) -> dict:
+@router.get("/debrief/{year}/{round_num}/radio", dependencies=[Depends(limit_heavy)])
+async def get_debrief_radio(year: Year, round_num: Round) -> dict:
     return await _debrief_part("radio", build_debrief_radio, year, round_num)
 
 
-@router.post("/rulebook/search")
+@router.post("/rulebook/search", dependencies=[Depends(limit_heavy)])
 async def search_rulebook(request: RulebookSearchRequest) -> dict:
     return await asyncio.to_thread(rulebook.search_rulebook, request.query, request.category, request.year)
 
@@ -349,7 +351,7 @@ async def get_intel(team_slug: str) -> dict:
 
 
 @router.get("/glance/{year}/{round_num}")
-async def get_race_glance(year: int, round_num: int) -> dict:
+async def get_race_glance(year: Year, round_num: Round) -> dict:
     """Last edition's winner and pole here, and this round's PU penalty decisions."""
     try:
         return await asyncio.to_thread(build_race_glance, year, round_num)
@@ -363,8 +365,8 @@ async def get_race_glance(year: int, round_num: int) -> dict:
         }
 
 
-@router.get("/pit-window/{year}/{round_num}")
-async def get_pit_window(year: int, round_num: int) -> dict:
+@router.get("/pit-window/{year}/{round_num}", dependencies=[Depends(limit_heavy)])
+async def get_pit_window(year: Year, round_num: Round) -> dict:
     """What the pit-window calculator can read for the round: pit loss, tyre rates, race length."""
     try:
         return await asyncio.to_thread(build_pit_window, year, round_num)
@@ -378,8 +380,8 @@ async def get_pit_window(year: int, round_num: int) -> dict:
         }
 
 
-@router.get("/debrief/{year}/{round_num}/pace")
-async def get_debrief_pace(year: int, round_num: int) -> dict:
+@router.get("/debrief/{year}/{round_num}/pace", dependencies=[Depends(limit_heavy)])
+async def get_debrief_pace(year: Year, round_num: Round) -> dict:
     return await _debrief_part("pace", build_race_pace, year, round_num)
 
 

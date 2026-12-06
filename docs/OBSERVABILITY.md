@@ -13,7 +13,10 @@ Errors and alertable events reach Sentry through the structlog processor `report
 | `security.forged_turn` | `count` | `app/api/chat_signing.py` |
 | `security.bad_user_token` | none | `app/api/chat_signing.py` |
 | `security.signing_key_missing` (error level) | none | `app/api/chat_signing.py` |
-| `security.prompt_leak`, `security.rate_limited`, `security.llm_budget_spent` | per emitter | planned (other trust-and-insight tasks); the processor already forwards them when they are logged as warnings |
+| `security.rate_limited` | `limiter` (chat, api, heavy), `route`, `ip_hash` | `app/api/rate_limit.py` (warning) |
+| `security.llm_budget_spent` | `cap` (once per UTC day) | `app/api/llm_budget.py` (warning) |
+| `security.tool_cap`, `security.socket_refused` | `tool` / `room` | `app/api/routers/chat.py`, `app/api/live/websocket.py` (warning) |
+| `security.prompt_leak` | per emitter | planned (other trust-and-insight tasks); the processor already forwards it when it is logged as a warning |
 | `ml.calibration_drift` | `races`, values | planned (task O4) |
 
 ## Alerts to create in Sentry

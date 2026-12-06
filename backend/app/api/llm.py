@@ -18,6 +18,7 @@ Clients are imported lazily so app startup stays light on Render's 512 MB.
 
 from __future__ import annotations
 
+import asyncio
 import os
 import time
 from typing import TYPE_CHECKING
@@ -26,6 +27,7 @@ import httpx
 import sentry_sdk
 import structlog
 
+from app.api import llm_budget
 from app.api.chat_telemetry import record
 from app.config import (
     GEMINI_THINKING_LEVEL,
@@ -194,11 +196,16 @@ def message_text(message: BaseMessage | None) -> str:
 
 
 async def timed_ainvoke(llm: Runnable, provider: LLMProvider, messages: list[BaseMessage]) -> AIMessage:
-    """``llm.ainvoke(messages)``, traced and counted in the turn's telemetry.
+    """``llm.ainvoke(messages)``, counted against the daily budget, traced and recorded in the turn's telemetry.
+
+    Raises :class:`BudgetSpentError` before any provider is called when today's allowance is gone.
 
     The span and the event carry the engine, model, duration and token counts
     only. A provider that reports no usage leaves the counts None.
     """
+    await asyncio.to_thread(llm_budget.spend_llm_call)
+    remaining = await asyncio.to_thread(llm_budget.budget.remaining)
+    record(lambda t: t.with_budget_remaining(remaining))
     started = time.monotonic()
     usage: dict = {}
     with sentry_sdk.start_span(op="gen_ai.chat", name=provider.model) as span:

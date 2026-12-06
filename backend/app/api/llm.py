@@ -23,8 +23,10 @@ import time
 from typing import TYPE_CHECKING
 
 import httpx
+import sentry_sdk
 import structlog
 
+from app.api.chat_telemetry import record
 from app.config import (
     GEMINI_THINKING_LEVEL,
     LLM_ACCOUNT_COOLDOWN_SECONDS,
@@ -40,7 +42,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from langchain_core.language_models import BaseChatModel
-    from langchain_core.messages import BaseMessage
+    from langchain_core.messages import AIMessage, BaseMessage
+    from langchain_core.runnables import Runnable
 
 logger = structlog.get_logger()
 
@@ -188,3 +191,26 @@ def message_text(message: BaseMessage | None) -> str:
     if message is None:
         return ""
     return message.text.rpartition(_REASONING_END)[2].strip()
+
+
+async def timed_ainvoke(llm: Runnable, provider: LLMProvider, messages: list[BaseMessage]) -> AIMessage:
+    """``llm.ainvoke(messages)``, traced and counted in the turn's telemetry.
+
+    The span and the event carry the engine, model, duration and token counts
+    only. A provider that reports no usage leaves the counts None.
+    """
+    started = time.monotonic()
+    usage: dict = {}
+    with sentry_sdk.start_span(op="gen_ai.chat", name=provider.model) as span:
+        span.set_data("provider", provider.name)
+        span.set_data("model", provider.model)
+        try:
+            reply = await llm.ainvoke(messages)
+            usage = reply.usage_metadata or {}
+        finally:
+            ms = round((time.monotonic() - started) * 1000)
+            tokens = (usage.get("input_tokens"), usage.get("output_tokens"))
+            record(lambda t: t.with_llm_call(provider, ms, tokens))
+            span.set_data("input_tokens", tokens[0])
+            span.set_data("output_tokens", tokens[1])
+    return reply

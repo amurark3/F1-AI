@@ -56,6 +56,9 @@ DOCUMENTS_INDEX_URL = f"{FIA_BASE_URL}/documents/championships/fia-formula-one-w
 #: robots.txt ``Crawl-delay``.
 CRAWL_DELAY_SECONDS = 10.0
 REQUEST_TIMEOUT_SECONDS = 60
+#: Largest page or PDF read; a longer body is refused rather than held in memory.
+FIA_MAX_BYTES = 25_000_000
+_CHUNK_BYTES = 1 << 16
 USER_AGENT = "F1-AI FIA document ingest (github.com/amurark3/F1-AI; honours robots.txt crawl-delay)"
 #: Extra pause before each retry of a transiently failed request — one entry per
 #: retry, so three attempts in all. The server just turned us away, so the second
@@ -136,12 +139,15 @@ def _listed(block: str, event: str) -> ListedDocument | None:
     # From the end of the title tag to the start of the tag carrying the
     # published date: everything between is the title, in either markup.
     title_html = block[block.index(">", title_at) + 1 : block.rfind("<", title_at, published_at)]
-    title = squash(html.unescape(_TAG.sub(" ", title_html)))
+    title = squash(html.unescape(_TAG.sub(" ", title_html)).replace("\x00", ""))
+    url = urljoin(FIA_BASE_URL, html.unescape(link["href"]))
+    if not url.startswith(f"{FIA_BASE_URL}/"):
+        return None
     published = _PUBLISHED.search(block)
     return ListedDocument(
         event=event,
         title=title,
-        url=urljoin(FIA_BASE_URL, html.unescape(link["href"])),
+        url=url,
         published=published["when"] if published else "",
     )
 
@@ -163,7 +169,8 @@ def pdf_text(data: bytes) -> str:
 
     try:
         reader = PdfReader(io.BytesIO(data))
-        return "\n".join(page.extract_text() or "" for page in reader.pages)
+        text = "\n".join(page.extract_text() or "" for page in reader.pages)
+        return text.replace("\x00", "")
     except (PyPdfError, ValueError, OSError) as exc:
         raise DocumentParseError(f"PDF text could not be extracted: {exc}") from exc
 
@@ -218,12 +225,19 @@ class PoliteFetcher:
     def _attempt(self, url: str) -> bytes:
         self._wait_turn()
         try:
-            response = self._session.get(url, headers={"User-Agent": USER_AGENT}, timeout=REQUEST_TIMEOUT_SECONDS)
-            response.raise_for_status()
+            with self._session.get(
+                url, headers={"User-Agent": USER_AGENT}, timeout=REQUEST_TIMEOUT_SECONDS, stream=True
+            ) as response:
+                response.raise_for_status()
+                body = bytearray()
+                for chunk in response.iter_content(_CHUNK_BYTES):
+                    body += chunk
+                    if len(body) > FIA_MAX_BYTES:
+                        raise FetchError(f"GET {url} failed: body too large")
         finally:
             self._last_request = time.monotonic()
             self.requests_made += 1
-        return response.content
+        return bytes(body)
 
     def _get(self, url: str) -> bytes:
         for backoff in RETRY_BACKOFF_SECONDS:
@@ -245,9 +259,18 @@ class PoliteFetcher:
         """An HTML page, decoded."""
         return self._get(url).decode("utf-8", errors="replace")
 
+    def _cache_path(self, url: str) -> Path | None:
+        """Where ``url``'s PDF is cached; its name never leaves ``cache_dir``."""
+        if self._cache_dir is None:
+            return None
+        path = self._cache_dir / Path(unquote(Path(urlsplit(url).path).name)).name
+        if path.resolve().parent != self._cache_dir.resolve():
+            raise FetchError(f"GET {url} failed: document name outside the cache")
+        return path
+
     def document(self, url: str) -> bytes:
         """A PDF's bytes, from ``cache_dir`` when it already holds them."""
-        cached = self._cache_dir / unquote(Path(urlsplit(url).path).name) if self._cache_dir else None
+        cached = self._cache_path(url)
         if cached is not None and cached.is_file():
             return cached.read_bytes()
         data = self._get(url)

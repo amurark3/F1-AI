@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from app.ml.simulate import _finishing_positions, simulate_finishes
+from app.ml.simulate import finishing_positions, simulate_finishes
 
 if TYPE_CHECKING:
     from sklearn.isotonic import IsotonicRegression
@@ -135,7 +135,7 @@ def _simulate(
     fold: RaceFold, tau: float, draws: tuple[int, int]
 ) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
     sim = simulate_finishes(fold.scores, fold.dnf_prob, tau, draws)
-    own = _finishing_positions(fold.scores, fold.dnf_prob, tau, (SELF_DRAWS, draws[1] + 1_000_003)).ravel()
+    own = finishing_positions(fold.scores, fold.dnf_prob, tau, (SELF_DRAWS, draws[1] + 1_000_003)).ravel()
     p10, p90 = np.tile(sim.p10, SELF_DRAWS), np.tile(sim.p90, SELF_DRAWS)
     hits = {
         "hit": interval_hits(fold.finish, sim.p10, sim.p90),

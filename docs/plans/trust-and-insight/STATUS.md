@@ -19,7 +19,7 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | S11 Chat retention | todo | | after S3 |
 | O1, O2 | todo | | O1 after S7 + O3 (main.py, error_tracking.py); O2 after S4 (chat.py) |
 | O3 | done | fe98062 | owner sets up Sentry alerts per docs/OBSERVABILITY.md; prompt_leak, rate_limited, llm_budget_spent, calibration_drift emitters come with S4, S8, O4 |
-| O4 | in progress | task/o4 | |
+| O4 | done | 5c449d3 | scores nothing until M3 stores podium_probabilities in history (asked of M3) and calibration.json exists |
 | E1–E4 | todo | | after S2, S4 |
 | M1 Simulator | done | f638fc4 | |
 | M2 Calibration | done | 86dd41b | coverage gate uses discrete-aware measure (user, 2026-12-05): 0.843 in band; inclusive 0.910, self-consistency 0.865; no calibration.json committed yet |

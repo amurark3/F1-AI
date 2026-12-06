@@ -95,8 +95,6 @@ def _scored(code: str, score: float, *, team: str = "Red Bull", factors: list[st
         "driver_name": f"{code} Driver",
         "team": team,
         "score": score,
-        "confidence_low": max(1, int(score) - 2),
-        "confidence_high": int(score) + 2,
         "factors": factors or [],
         "model_attribution": None,
     }
@@ -930,6 +928,14 @@ def test_the_same_round_gives_the_same_numbers_on_reload(pipeline):
 
 
 @pytest.mark.unit
+def test_predictions_no_longer_carry_confidence_fields(pipeline):
+    result = module.compute_race_predictions(2024, 5)
+
+    assert all("confidence_low" not in row and "confidence_high" not in row for row in result["predictions"])
+    assert "average_top3_confidence" not in (result.get("model_summary") or {})
+
+
+@pytest.mark.unit
 def test_without_calibration_fields_are_null_and_a_warning_is_shown(pipeline):
     pipeline["calibration"] = None
 
@@ -938,8 +944,7 @@ def test_without_calibration_fields_are_null_and_a_warning_is_shown(pipeline):
     assert result["probabilities"] is None
     assert all(row[field] is None for row in result["predictions"] for field in _PROBABILITY_FIELDS)
     assert result["warnings"] == ["Probabilities unavailable: the model has no calibration yet."]
-    # The old band stays until the UI switches, but is never reused as a probability.
-    assert result["predictions"][0]["confidence_low"] is not None
+    assert "confidence_low" not in result["predictions"][0]
 
 
 @pytest.mark.unit

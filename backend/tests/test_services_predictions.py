@@ -61,9 +61,7 @@ def _snapshot(**fields) -> dict:
     base = {
         "year": 2026,
         "round": 2,
-        "predictions": [
-            {"driver_name": "Max Verstappen", "driver_code": "VER", "confidence_low": 60, "confidence_high": 80}
-        ],
+        "predictions": [{"driver_name": "Max Verstappen", "driver_code": "VER"}],
         "data_sources": ["qualifying"],
     }
     return {**base, **fields}

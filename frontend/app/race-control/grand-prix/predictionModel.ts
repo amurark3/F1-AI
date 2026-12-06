@@ -13,8 +13,18 @@ export interface DriverPrediction {
   driver_code: string;
   driver_name: string;
   team: string;
-  confidence_low: number;
-  confidence_high: number;
+  /**
+   * Calibrated chances, 0.1-rounded percentages. `null` when the model has no
+   * calibration; absent on a snapshot stored before probabilities existed.
+   */
+  win_pct?: number | null;
+  podium_pct?: number | null;
+  points_pct?: number | null;
+  dnf_pct?: number | null;
+  /** The middle 80% and the median of simulated finishes; `null` when the car never finishes in the simulation. */
+  finish_p10?: number | null;
+  finish_p50?: number | null;
+  finish_p90?: number | null;
   factors: string[];
   model_attribution?: ModelAttribution[] | null;
   /** The seat is held by a stand-in until the entry list publishes. */
@@ -95,6 +105,13 @@ export interface PredictionReview {
   driver_results?: PredictionDriverResult[];
 }
 
+export interface PredictionProbabilities {
+  simulations: number;
+  calibrated_on_races: number;
+  method: string;
+  calibration_generated_at: string;
+}
+
 /**
  * Which of a race's two predictions a payload holds.
  *
@@ -114,6 +131,8 @@ export interface PredictionsResponse {
   prediction_phase?: PredictionPhase | null;
   predictions: DriverPrediction[];
   risk_predictions?: RiskPrediction[];
+  /** How the chances were made; `null` when the model has no calibration, absent on old snapshots. */
+  probabilities?: PredictionProbabilities | null;
   prediction_review?: PredictionReview;
   accuracy?: {
     recent_winner_pct?: number;
@@ -132,7 +151,6 @@ export interface PredictionsResponse {
   model_summary?: {
     leader?: string | null;
     leader_code?: string | null;
-    average_top3_confidence?: number | null;
     source_count?: number;
     status?: string;
     snapshot_policy?: string;

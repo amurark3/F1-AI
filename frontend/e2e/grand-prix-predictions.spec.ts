@@ -33,13 +33,19 @@ test("?tab=predictions&view=review scores the call: DNF rows read DNF and a reas
   await expect(page.getByRole("columnheader", { name: "Outcome" })).toHaveCount(0);
 });
 
-test("?tab=predictions&view=order lists 22 cars with an agreement band and vs grid, and none of the removed columns", async ({
+test("?tab=predictions&view=order lists 22 cars with the chance columns and vs grid, and none of the removed columns", async ({
   page,
 }) => {
   await page.goto("/race-control/grand-prix?round=19&tab=predictions&view=order");
 
   await expect(page.getByText("Predicted order \u00b7 22 cars")).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Agreement", exact: true })).toBeVisible();
+  for (const name of ["Win", "Podium", "Points", "DNF"]) {
+    await expect(page.getByRole("columnheader", { name, exact: true })).toBeVisible();
+  }
+  await expect(page.getByRole("columnheader", { name: "Agreement" })).toHaveCount(0);
+  await expect(
+    page.getByText(/Computed before probabilities existed|Probabilities unavailable|simulations, calibrated/),
+  ).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "vs grid" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Pts" })).toHaveCount(0);
   await expect(page.getByRole("columnheader", { name: "Win est." })).toHaveCount(0);

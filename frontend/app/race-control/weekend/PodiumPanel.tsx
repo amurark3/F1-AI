@@ -15,8 +15,7 @@ export interface PodiumPick {
   driver_code: string;
   driver_name: string;
   team: string;
-  confidence_low: number;
-  confidence_high: number;
+  podium_pct?: number | null;
 }
 
 /** Drawn P2 · P1 · P3, with each step's height and the order the steps rise in. */
@@ -27,7 +26,6 @@ const STEPS = [
 ];
 
 function Step({ pick, place, height, rise }: { pick: PodiumPick; place: number; height: string; rise: number }) {
-  const confidence = Math.round((pick.confidence_low + pick.confidence_high) / 2);
   return (
     <div className="flex min-w-0 flex-1 flex-col items-center justify-end">
       <div
@@ -52,7 +50,13 @@ function Step({ pick, place, height, rise }: { pick: PodiumPick; place: number; 
       >
         <p className="font-display text-[44px] font-extrabold leading-none text-rc-ink">{place}</p>
         <p className="font-mono text-[10px] text-rc-ink-3">
-          <AnimatedNumber value={confidence} />% conf.
+          {pick.podium_pct == null ? (
+            "—"
+          ) : (
+            <>
+              <AnimatedNumber value={Math.round(pick.podium_pct)} />% podium
+            </>
+          )}
         </p>
       </div>
     </div>
@@ -65,10 +69,7 @@ interface PodiumPanelProps {
   orderHref?: string;
 }
 
-export function PodiumPanel({
-  podium,
-  orderHref = predictedOrderHref(),
-}: PodiumPanelProps) {
+export function PodiumPanel({ podium, orderHref = predictedOrderHref() }: PodiumPanelProps) {
   const ready = podium.length >= 3;
   return (
     <Panel className="flex h-full flex-col p-5 sm:p-6">

@@ -28,7 +28,6 @@ from app.data.predictions.scoring import (
     RISK_MODEL_VERSION,
     FactorInputs,
     RiskContext,
-    _compute_confidence,
     _compute_risk_predictions,
     _generate_factors,
     _get_team_position,
@@ -114,46 +113,6 @@ def test_safe_number_coerces_untrusted_history_fields_without_raising(value, exp
     # History rows come from JSON/Postgres, so a stored risk can legitimately be
     # a string, a null, or junk — accuracy math must not blow up on any of them.
     assert safe_number(value) == expected
-
-
-# ---------------------------------------------------------------------------
-# Confidence band
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.unit
-def test_confidence_is_a_wide_default_when_there_is_only_one_signal():
-    assert _compute_confidence([4.0]) == (40, 60)
-
-
-@pytest.mark.unit
-def test_agreeing_signals_produce_a_tighter_and_higher_confidence_band_than_conflicting_ones():
-    agreeing = _compute_confidence([1.0, 1.0, 1.2])
-    conflicting = _compute_confidence([1.0, 20.0, 3.0])
-
-    assert agreeing[1] > conflicting[1]
-    assert agreeing[0] > conflicting[0]
-
-
-@pytest.mark.unit
-def test_confidence_band_stays_inside_its_published_bounds():
-    for signals in ([1.0, 1.0], [1.0, 20.0], [5.0, 5.5, 6.0, 18.0]):
-        low, high = _compute_confidence(signals)
-        assert 35 <= low <= high <= 95
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize("signals", [[4.0], [1.0, 1.0], [1.0, 20.0]])
-def test_pre_qualifying_predictions_are_reported_less_confidently(signals):
-    # Practice pace is a weaker read than a grid slot, so the band must widen
-    # downward rather than claim the same certainty.
-    post = _compute_confidence(signals, is_pre_qualifying=False)
-    pre = _compute_confidence(signals, is_pre_qualifying=True)
-
-    assert pre[0] < post[0]
-    assert pre[1] < post[1]
-    assert pre[0] >= 20
-    assert pre[1] >= pre[0] + 5
 
 
 # ---------------------------------------------------------------------------

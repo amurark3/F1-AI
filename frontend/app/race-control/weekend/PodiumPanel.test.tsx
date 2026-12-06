@@ -25,17 +25,19 @@ describe("PodiumPanel", () => {
     server.use(http.get(DIRECTORY_URL, () => HttpResponse.json(DIRECTORY_2026)));
   });
 
-  it("draws the model's São Paulo podium second, first, third, with each pick's mid confidence", async () => {
-    renderWithProviders(<PodiumPanel podium={SAO_PAULO_2026.podium} />);
+  it("draws the model's São Paulo podium second, first, third, with each pick's calibrated podium chance", async () => {
+    const chances = [71, 63, 52];
+    const podium = SAO_PAULO_2026.podium.map((pick, index) => ({ ...pick, podium_pct: chances[index] }));
+    renderWithProviders(<PodiumPanel podium={podium} />);
 
     expect(screen.getByRole("heading", { name: "Projected podium" })).toBeInTheDocument();
     const codes = screen.getAllByText(/^(ANT|VER|RUS)$/).map((code) => code.textContent);
     expect(codes).toEqual(["VER", "ANT", "RUS"]);
-    // ANT 60–75 → 68, VER 56–71 → 64, RUS 48–63 → 56.
-    expect(screen.getAllByText(/% conf\.$/).map((label) => label.textContent)).toEqual([
-      "64% conf.",
-      "68% conf.",
-      "56% conf.",
+    // Drawn P2 · P1 · P3.
+    expect(screen.getAllByText(/% podium$/).map((label) => label.textContent)).toEqual([
+      "63% podium",
+      "71% podium",
+      "52% podium",
     ]);
     expect(await screen.findByRole("link", { name: "Antonelli" })).toHaveAttribute(
       "href",
@@ -47,11 +49,18 @@ describe("PodiumPanel", () => {
     );
   });
 
+  it("shows a dash, not a zero, for a pick with no calibrated chance", () => {
+    renderWithProviders(<PodiumPanel podium={SAO_PAULO_2026.podium} />);
+
+    expect(screen.queryByText(/% podium$/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("—")).toHaveLength(3);
+  });
+
   it("waits for the race model before drawing a podium", () => {
     renderWithProviders(<PodiumPanel podium={[]} />);
 
     expect(screen.getByText("The podium appears once the race model has inputs for this weekend.")).toBeInTheDocument();
-    expect(screen.queryByText(/% conf\.$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/% podium$/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Full predicted order →" })).toHaveAttribute(
       "href",
       "/race-control/grand-prix?tab=predictions&view=order#predictions",

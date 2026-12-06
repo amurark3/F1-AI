@@ -12,12 +12,13 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | S4 Fence + canary + links | in progress | task/s4 | |
 | S5 | removed | | no paid OpenF1 |
 | S6 Redaction | done | 6596958 | |
-| S7 Headers / CSP / CORS | in progress | task/s7 (.claude/worktrees/task-s7) | |
+| S7 Headers / CSP / CORS | done | 5a88d15 | owner: Render ALLOWED_ORIGINS must be https-only and set explicitly (http entries and the localhost default are dropped in production); Vercel NEXT_PUBLIC_API_URL is baked into the CSP |
 | S8 Rate limits + budget | todo | | after S4 |
 | S9 Secret scanning | todo | | phase close: security-review |
-| S10 Hardening sweep | done (4 of 5) | 9162250 | model-digest item in progress on task/s10b; power-units cache done on fix/audit-caches |
+| S10 Hardening sweep | done | 9162250, a7e8e14, e290344 | model.sha256 recomputed after merging origin/main (retrain v2026.22.0); power-units cache on fix/audit-caches |
 | S11 Chat retention | todo | | after S3 |
-| O1, O2 | todo | | O1 after S7 + O3 (main.py, error_tracking.py); O2 after S4 (chat.py) |
+| O1 Request log | in progress | task/o1 | |
+| O2 Chat telemetry | todo | | after S4 (chat.py) |
 | O3 | done | fe98062 | owner sets up Sentry alerts per docs/OBSERVABILITY.md; prompt_leak, rate_limited, llm_budget_spent, calibration_drift emitters come with S4, S8, O4 |
 | O4 | done | 5c449d3 | scores nothing until M3 stores podium_probabilities in history (asked of M3) and calibration.json exists |
 | E1–E4 | todo | | after S2, S4 |
@@ -36,6 +37,8 @@ Audit report (read-only, outside the repo): `~/security-audit-skill/F1-AI/run-1/
 fix/audit-caches: merged 2026-12-05 (4f49336 TtlCache bound + power-units cache, 2128a58 Jolpica skips rounds not on the f1db calendar + grid qualifying cache). Known limit: no Jolpica fallback for a season f1db hasn't published a calendar for.
 
 Flaky capsys log tests (prediction_cache, fastf1_cache) fixed in 25d6489: the redaction test leaked setup_logging's global config.
+
+dev merged origin/main on 2026-12-06 (f7646b8: dependabot bumps + model retrain). Root frontend/node_modules predates those bumps: run `npm ci` once no agent is using the symlinked copy.
 
 ## Handoff
 

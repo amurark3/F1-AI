@@ -23,7 +23,8 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | O4 | done | 5c449d3 | scores nothing until M3 stores podium_probabilities in history (asked of M3) and calibration.json exists |
 | E1 Eval runner | done | merged | `python -m app.evals.run` replaces scripts.eval_answers; run._ask duplicates ask_anonymously: dedupe once O2 frees chat.py (follow-up) |
 | E3 Offline evals | done | merged | 25 cases labelled from the 2026 regulation PDFs; recall baseline is None (report-only) until the owner measures it against the production index; SQL fuzz found no bypass |
-| E2, E4 | todo | | E2 after E1 (dataset.py); E4 after E1–E3 |
+| E2 Golden set | in progress | task/e2 | |
+| E4 Evals in CI | todo | | after E2; S9 owns pr-auto-review.yml until it merges |
 | M1 Simulator | done | f638fc4 | |
 | M2 Calibration | done | 86dd41b | coverage gate uses discrete-aware measure (user, 2026-12-05): 0.843 in band; inclusive 0.910, self-consistency 0.865; no calibration.json committed yet |
 | M3 Probabilities in predictions | done | c2865d6 | all fields null + an 'unavailable' warning until a calibration.json ships; prediction_call stores podium_probabilities for O4 |

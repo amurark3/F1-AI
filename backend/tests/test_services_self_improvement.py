@@ -17,6 +17,8 @@ no real client is ever constructed.
 
 from __future__ import annotations
 
+import threading
+import time
 from types import SimpleNamespace
 
 from langchain_core.messages import AIMessage
@@ -148,6 +150,26 @@ def test_get_postmortem_returns_the_stored_entry(store):
 
     assert si.get_postmortem(2026, 2) == {"summary": "safety car"}
     assert si.get_postmortem(2026, 3) is None
+
+
+@pytest.mark.unit
+def test_concurrent_postmortems_keep_both(monkeypatch):
+    class SlowStore(_FakeStore):
+        def read(self, name):
+            snapshot = dict(self.payload)
+            time.sleep(0.05)  # widens the read-modify-write window
+            return ReadResult(payload=snapshot)
+
+    fake = SlowStore(payload={})
+    monkeypatch.setattr(si, "document_store", fake)
+
+    threads = [threading.Thread(target=si._write_postmortem, args=(key, {"n": key})) for key in ("(1,1)", "(1,2)")]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert set(fake.payload) == {"(1,1)", "(1,2)"}
 
 
 @pytest.mark.unit

@@ -24,6 +24,8 @@ from typing import TYPE_CHECKING
 
 import httpx
 
+from app.data.f1db_results import race_schedule
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -101,6 +103,8 @@ def _get(path: str, params: dict | None = None) -> dict:
 
 def _race_rows(year: int, round_num: int, kind: str, key: str) -> list[dict]:
     """The ``key`` rows of one race's ``kind`` table (empty before it is published); every page, or an error."""
+    if round_num not in {event["round"] for event in race_schedule(year)}:
+        return []  # not on the f1db calendar: nothing to ask Jolpica, and no request budget to spend on it
     rows: list[dict] = []
     while True:
         data = _get(f"{year}/{round_num}/{kind}", {"limit": PAGE_LIMIT, "offset": len(rows)})

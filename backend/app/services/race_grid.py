@@ -40,6 +40,7 @@ from app.data.f1db_grid import GridSlot, starting_grid
 from app.data.fia_documents.results import fia_starting_grid
 from app.data.jolpica import QUALIFYING_SOURCE, JolpicaUnavailableError, provisional_grid
 from app.data.predictions import load_qualifying
+from app.utils.ttl_cache import TtlCache
 
 if TYPE_CHECKING:
     from app.data.fia_documents.parsers.fields import RuledNote
@@ -168,13 +169,26 @@ def _jolpica_row(year: int, row: dict) -> dict:
     }
 
 
+# Every grid request that reaches Jolpica spends one of the process's 500 requests an hour, so an
+# answer is kept, and an empty one (nothing published yet, or Jolpica down) for less time.
+QUALIFYING_TTL_SECONDS = 5 * 60
+EMPTY_QUALIFYING_TTL_SECONDS = 60
+_qualifying: TtlCache[tuple[int, int], list[dict]] = TtlCache()
+
+
 def _jolpica_qualifying(year: int, round_num: int) -> list[dict]:
     """Jolpica's qualifying order as grid rows; empty when it has none or cannot be read."""
+    key = (year, round_num)
+    kept = _qualifying.get(key)
+    if kept is not None:
+        return kept
     try:
-        return [_jolpica_row(year, row) for row in provisional_grid(year, round_num)]
+        rows = [_jolpica_row(year, row) for row in provisional_grid(year, round_num)]
     except JolpicaUnavailableError as exc:
         logger.warning("race_grid.jolpica_unavailable", year=year, round=round_num, error=str(exc))
-        return []
+        rows = []
+    _qualifying.put(key, rows, QUALIFYING_TTL_SECONDS if rows else EMPTY_QUALIFYING_TTL_SECONDS)
+    return rows
 
 
 def _empty(year: int, round_num: int) -> dict:

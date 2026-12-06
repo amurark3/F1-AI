@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from langchain_core.tools import tool
 import structlog
 
-from app.api.tools.provenance import Provenance, Sourced
+from app.api.tools.provenance import Provenance, Sourced, untrusted
 from app.data.fia_documents.text import compact
 from app.services.power_units import build_power_units
 
@@ -98,8 +98,9 @@ def _event_line(event: dict, names: dict[int, str]) -> str:
     if event["new_parts"]:
         details.append("new " + ", ".join(_part_label(part) for part in event["new_parts"]))
     for decision in event["decisions"]:
-        outcome = _OUTCOME_WORDS.get(decision["outcome"], decision["summary"]).format(places=decision["places"])
-        details.append(f"stewards: {outcome} ({decision['title']})")
+        words = _OUTCOME_WORDS.get(decision["outcome"])
+        outcome = words.format(places=decision["places"]) if words else untrusted("fia-documents", decision["summary"])
+        details.append(f"stewards: {outcome} ({untrusted('fia-documents', decision['title'])})")
     if event["penalty_status"] == "pending":
         details.append("stewards' decision not published yet")
     grid = event["grid"]

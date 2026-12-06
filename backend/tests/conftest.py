@@ -86,6 +86,7 @@ from tests.profiles_support import profiles_f1db  # noqa: E402, F401
 from tests.qualifying_tools_support import qualifying_f1db  # noqa: E402, F401
 from tests.race_results_support import race_results_f1db  # noqa: E402, F401
 from tests.strategy_openf1_support import no_fastf1  # noqa: E402, F401
+from tests.title_odds_support import point_f1db  # noqa: E402, F401
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent
 

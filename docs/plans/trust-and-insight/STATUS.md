@@ -22,7 +22,7 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | O3 | done | fe98062 | owner sets up Sentry alerts per docs/OBSERVABILITY.md; prompt_leak, rate_limited, llm_budget_spent, calibration_drift emitters come with S4, S8, O4 |
 | O4 | done | 5c449d3 | scores nothing until M3 stores podium_probabilities in history (asked of M3) and calibration.json exists |
 | E1 Eval runner | in progress | task/e1 | |
-| E3 Offline evals | in progress | task/e3 | |
+| E3 Offline evals | done | merged | 25 cases labelled from the 2026 regulation PDFs; recall baseline is None (report-only) until the owner measures it against the production index; SQL fuzz found no bypass |
 | E2, E4 | todo | | E2 after E1 (dataset.py); E4 after E1–E3 |
 | M1 Simulator | done | f638fc4 | |
 | M2 Calibration | done | 86dd41b | coverage gate uses discrete-aware measure (user, 2026-12-05): 0.843 in band; inclusive 0.910, self-consistency 0.865; no calibration.json committed yet |

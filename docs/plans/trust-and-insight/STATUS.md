@@ -9,19 +9,21 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | S1 SQL authorizer | done | 8012ad6 | + value-size limit (audit); dropped an unbriefed subquery LIMIT wrap |
 | S2 Signed turns | done | 92a0115 | CHAT_SIGNING_KEY set on Render 2026-12-05 (saved, goes live with the next main deploy) |
 | S3 Signed identity | done | 8719efc | tail order USER_TOKEN then TURN_SIG; new visitors' messages are saved (S8/S11 cap growth) |
-| S4 Fence + canary + links | in progress | task/s4 | |
+| S4 Fence + canary + links | done | 2ae56ea | fence helper in app/data/fence.py; power-units decision text fenced too |
 | S5 | removed | | no paid OpenF1 |
 | S6 Redaction | done | 6596958 | |
 | S7 Headers / CSP / CORS | done | 5a88d15 | owner: Render ALLOWED_ORIGINS must be https-only and set explicitly (http entries and the localhost default are dropped in production); Vercel NEXT_PUBLIC_API_URL is baked into the CSP |
-| S8 Rate limits + budget | todo | | after S4 |
-| S9 Secret scanning | todo | | phase close: security-review |
+| S8 Rate limits + budget | todo | | after O2 (llm.py) and U3 (race_control.py) |
+| S9 Secret scanning | in progress | task/s9 | phase close: security-review |
 | S10 Hardening sweep | done | 9162250, a7e8e14, e290344 | model.sha256 recomputed after merging origin/main (retrain v2026.22.0); power-units cache on fix/audit-caches |
-| S11 Chat retention | todo | | after S3 |
+| S11 Chat retention | in progress | task/s11 | |
 | O1 Request log | in progress | task/o1 | |
-| O2 Chat telemetry | todo | | after S4 (chat.py) |
+| O2 Chat telemetry | todo | | after S11 (chat.py) |
 | O3 | done | fe98062 | owner sets up Sentry alerts per docs/OBSERVABILITY.md; prompt_leak, rate_limited, llm_budget_spent, calibration_drift emitters come with S4, S8, O4 |
 | O4 | done | 5c449d3 | scores nothing until M3 stores podium_probabilities in history (asked of M3) and calibration.json exists |
-| E1–E4 | todo | | after S2, S4 |
+| E1 Eval runner | in progress | task/e1 | |
+| E3 Offline evals | in progress | task/e3 | |
+| E2, E4 | todo | | E2 after E1 (dataset.py); E4 after E1–E3 |
 | M1 Simulator | done | f638fc4 | |
 | M2 Calibration | done | 86dd41b | coverage gate uses discrete-aware measure (user, 2026-12-05): 0.843 in band; inclusive 0.910, self-consistency 0.865; no calibration.json committed yet |
 | M3 Probabilities in predictions | done | c2865d6 | all fields null + an 'unavailable' warning until a calibration.json ships; prediction_call stores podium_probabilities for O4 |

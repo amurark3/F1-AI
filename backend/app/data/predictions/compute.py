@@ -355,8 +355,6 @@ def _rank(scored_drivers: list[dict]) -> list[dict]:
             "driver_code": driver["driver_code"],
             "driver_name": driver["driver_name"],
             "team": driver["team"],
-            "confidence_low": driver["confidence_low"],
-            "confidence_high": driver["confidence_high"],
             "factors": driver["factors"],
             "model_attribution": driver.get("model_attribution"),
         }

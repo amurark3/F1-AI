@@ -1,10 +1,13 @@
 import { rc } from "@/app/ui/tokens";
 
-import type { DriverLookup, DriverPrediction, DriverStanding, PredictionPhase, RaceEvent } from "./predictionModel";
-
-export function confidenceMidpoint(prediction: DriverPrediction): number {
-  return Math.round((prediction.confidence_low + prediction.confidence_high) / 2);
-}
+import type {
+  DriverLookup,
+  DriverPrediction,
+  DriverStanding,
+  PredictionPhase,
+  PredictionsResponse,
+  RaceEvent,
+} from "./predictionModel";
 
 export function buildDriverLookup(drivers: DriverStanding[]): DriverLookup {
   return Object.fromEntries(drivers.map((driver) => [driver.code.toUpperCase(), driver]));
@@ -73,15 +76,30 @@ export function qualifyingHasRun(race: RaceEvent | null | undefined, now: number
   return start - 86400000 <= now;
 }
 
-export function estimatePodiumPct(prediction: DriverPrediction): number {
-  const confidence = confidenceMidpoint(prediction);
-  const pos = Math.max(1, prediction.position);
-  const value = pos <= 3 ? confidence * 0.72 + (4 - pos) * 4 : confidence * 0.4 * Math.pow(0.72, pos - 3);
-  return Math.max(0.2, Math.min(99, value));
+/** A calibrated chance as the tables print it: whole percent, "<1%" under one, a dash when there is none. */
+export function formatChance(value: number | null | undefined): string {
+  if (value == null) return "—";
+  return value < 1 ? "<1%" : `${Math.round(value)}%`;
 }
 
-export function formatPct(value: number): string {
-  return `${value.toFixed(1)}%`;
+/**
+ * Whether a payload's chances can be shown. `legacy` is a snapshot stored before
+ * probabilities existed (the fields are absent); `unavailable` is a run the
+ * model could not calibrate (the fields are null).
+ */
+export type ChanceState = "ready" | "unavailable" | "legacy";
+
+export function chanceState(predictions: DriverPrediction[], data?: PredictionsResponse): ChanceState {
+  if (predictions.every((prediction) => prediction.win_pct === undefined)) return "legacy";
+  return data?.probabilities ? "ready" : "unavailable";
+}
+
+/** The driver with the highest win chance, or null when none has one. */
+export function favourite(predictions: DriverPrediction[]): DriverPrediction | null {
+  return predictions.reduce<DriverPrediction | null>(
+    (best, row) => (row.win_pct != null && row.win_pct > (best?.win_pct ?? -1) ? row : best),
+    null,
+  );
 }
 
 /** Available is a quiet caption, missing reads red, limited or fallback is info blue. */

@@ -80,31 +80,6 @@ def safe_number(value: object) -> float:
         return 0.0
 
 
-def _compute_confidence(inputs: list[float], is_pre_qualifying: bool = False) -> tuple[int, int]:
-    """Compute confidence range as (low, high) percentages.
-
-    When data signals agree (low variance), confidence is tighter.
-    When they conflict (high variance), confidence is wider.
-    Pre-qualifying predictions get an additional 15pp widening.
-    """
-    if len(inputs) < 2:
-        base_low = 40
-        base_high = 60
-    else:
-        # Normalize inputs to 0-20 range (positions)
-        std = statistics.stdev(inputs)
-        # Lower std = more agreement = higher confidence
-        # std of ~0 = 85-95% confidence; std of ~8+ = 35-55% confidence
-        base_high = max(55, min(95, int(95 - std * 5)))
-        base_low = max(35, base_high - 15)
-
-    if is_pre_qualifying:
-        base_low = max(20, base_low - 15)
-        base_high = max(base_low + 5, base_high - 15)
-
-    return (base_low, base_high)
-
-
 @dataclass(frozen=True)
 class FactorInputs:
     """The signals the human-readable reasoning factors are drawn from."""

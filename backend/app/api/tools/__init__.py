@@ -6,7 +6,7 @@ chat engine (app/api/llm.py) can invoke during the agentic loop in the chat rout
 
 Available tools
 ---------------
-  get_race_predictions        — Probabilistic race outcome predictions with confidence ranges.
+  get_race_predictions        — Probabilistic race outcome predictions with calibrated chances.
   query_f1_database           — Read-only text-to-SQL over the f1db dataset (1950–present).
   get_race_anomalies          — Statistical anomalies/upsets detected in a race result.
   get_pit_strategy            — Pit strategy analysis with stint data and undercut/overcut.

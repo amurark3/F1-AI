@@ -10,7 +10,7 @@ import { ModelAttributionBars, type AttributionEntry } from "../components/Chart
 import { Panel } from "../components/RaceControlPrimitives";
 import { DriverLink } from "../profiles/EntityLinks";
 
-import { driverDisplayName, estimatePodiumPct, formatPct } from "./predictionHelpers";
+import { driverDisplayName, formatChance } from "./predictionHelpers";
 
 import type { DriverLookup, DriverPrediction, PredictionsResponse } from "./predictionModel";
 
@@ -29,9 +29,11 @@ export function PodiumPanel({
         <PanelHeading
           eyebrow="Predicted podium"
           aside={
-            <span className="font-mono text-[10px] text-[#7F8797]">
-              {data?.model_summary?.average_top3_confidence ?? "-"}% confidence
-            </span>
+            data?.probabilities ? (
+              <span className="font-mono text-[10px] text-[#7F8797]">
+                calibrated on {data.probabilities.calibrated_on_races} races
+              </span>
+            ) : undefined
           }
           inset
         />
@@ -53,7 +55,7 @@ export function PodiumPanel({
                       <TeamName name={prediction.team} /> - {prediction.driver_code}
                     </p>
                   </div>
-                  <p className="font-mono text-xl font-black text-white">{formatPct(estimatePodiumPct(prediction))}</p>
+                  <p className="font-mono text-xl font-black text-white">{formatChance(prediction.podium_pct)}</p>
                 </div>
               );
             })

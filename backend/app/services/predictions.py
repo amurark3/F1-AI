@@ -85,20 +85,12 @@ def enrich_prediction_result(result: dict) -> dict:
     risk_predictions = enriched.get("risk_predictions") or []
     sources = set(enriched.get("data_sources") or [])
     warnings = enriched.get("warnings") or []
-    top_three = predictions[:3]
 
-    confidence_values = [
-        round((safe_number(row.get("confidence_low")) + safe_number(row.get("confidence_high"))) / 2)
-        for row in top_three
-    ]
     leader = predictions[0] if predictions else None
 
     enriched["model_summary"] = {
         "leader": leader.get("driver_name") if leader else None,
         "leader_code": leader.get("driver_code") if leader else None,
-        "average_top3_confidence": round(sum(confidence_values) / len(confidence_values), 1)
-        if confidence_values
-        else None,
         "source_count": len(sources),
         "status": "ready" if predictions else "data_unavailable",
         "snapshot_policy": "Stored race predictions stay fixed until a manual compute or qualifying recompute is requested.",

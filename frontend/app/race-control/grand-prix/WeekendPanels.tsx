@@ -9,7 +9,6 @@ import { ChampionshipStakes } from "../weekend/ChampionshipStakes";
 import { CircuitHistoryPanel } from "../weekend/CircuitHistoryPanel";
 import { FiaFeedPanel } from "../weekend/FiaFeedPanel";
 
-import { PitWindow } from "./PitWindow";
 import { WeekendFacts } from "./WeekendFacts";
 import { WeekendGlance } from "./WeekendGlance";
 import { WeekendSchedule } from "./WeekendSchedule";
@@ -62,7 +61,6 @@ function WeekendBody({ year, race }: { year: number; race: RaceEvent }) {
           <CircuitHistoryPanel record={circuit.data?.record} />
         </Section>
       </div>
-      <PitWindow year={year} round={race.round} />
       <FiaFeedPanel year={year} race={race} />
       <WeekendStakes year={year} race={race} />
       <WeekendGlance year={year} round={race.round} />

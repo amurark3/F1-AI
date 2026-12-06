@@ -28,7 +28,7 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | M1 Simulator | done | f638fc4 | |
 | M2 Calibration | done | 86dd41b | coverage gate uses discrete-aware measure (user, 2026-12-05): 0.843 in band; inclusive 0.910, self-consistency 0.865; no calibration.json committed yet |
 | M3 Probabilities in predictions | done | c2865d6 | all fields null + an 'unavailable' warning until a calibration.json ships; prediction_call stores podium_probabilities for O4 |
-| U3 Pit window | done | 436b210 | no limit_heavy yet (S8 adds it); form defaults (lap 20, 1.0 s gap, age 10, rival lap 25, MEDIUM→HARD) and input controls are the agent's choice, not in the mockup: user to confirm |
+| U3 Pit window | removed 2026-12-06 | built 436b210, removed on the user's request | see docs/REMOVED_FEATURES.md |
 | U1 Probabilities UI | done | e9fad3d | confidence_low/high removed everywhere; dashes + footnote when uncalibrated; OrderPanels podium view still has hard-coded hex colours (pre-existing): follow-up |
 | U2 Calibration panel | done | 18d06a7 | 404 'not available yet' state until calibration.json ships; route gets its rate limit in S8 |
 | U5 Race pace | done | f767f99 | OPEN (user): corrected pace has no per-compound offset, so a soft-tyre runner can look faster than a hard-tyre runner; NC added as a finish state; SlopeChart label order fixed ("VER P3 +0.12%") |

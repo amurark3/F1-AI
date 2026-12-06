@@ -12,7 +12,7 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | S4 Fence + canary + links | done | 2ae56ea | fence helper in app/data/fence.py; power-units decision text fenced too |
 | S5 | removed | | no paid OpenF1 |
 | S6 Redaction | done | 6596958 | |
-| S7 Headers / CSP / CORS | done | 5a88d15 | owner: Render ALLOWED_ORIGINS must be https-only and set explicitly (http entries and the localhost default are dropped in production); Vercel NEXT_PUBLIC_API_URL is baked into the CSP |
+| S7 Headers / CSP / CORS | done | 5a88d15 | Render ALLOWED_ORIGINS checked 2026-12-06: https://f1-ai-delta.vercel.app, fine; Vercel NEXT_PUBLIC_API_URL is baked into the CSP |
 | S8 Rate limits + budget | done | 0fa97bc | client IP = cf-connecting-ip then socket peer (true-client-ip dropped); api 120/min, heavy 20/min + 300/day, chat 6/min + 100/day; LLM budget 200/day (CHAT_DAILY_LLM_CALLS); sockets 3/IP, 200 total. VERIFY AFTER DEPLOY: ip_hash on security.rate_limited varies per visitor (if not, Render isn't behind Cloudflare and everyone shares one key); Vercel SSR fetches share Vercel IPs; Render should accept only Cloudflare traffic |
 | S9 Secret scanning | done | merged | gitleaks history clean (5 false positives allowlisted); dismiss stale approvals ON (2026-12-06); auto-retrain/* push restriction not needed while the owner is the only collaborator; phase close /security-review after S8 |
 | S10 Hardening sweep | done | 9162250, a7e8e14, e290344 | model.sha256 recomputed after merging origin/main (retrain v2026.22.0); power-units cache on fix/audit-caches |

@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import os
+import uuid
 
 import structlog
 
@@ -21,6 +22,29 @@ def sign_turn(thread_id: str, index: int, content: str) -> str:
         return ""
     payload = f"{thread_id}{_SEP}{index}{_SEP}{content}".encode()
     return hmac.new(key.encode(), payload, hashlib.sha256).hexdigest()
+
+
+def _mac(message: str) -> str:
+    return hmac.new(config.CHAT_SIGNING_KEY.encode(), message.encode(), hashlib.sha256).hexdigest()
+
+
+def issue_user_token() -> str:
+    """A fresh `<uuid>.<hmac>` identity for a browser; empty without a key (no memory then)."""
+    if not config.CHAT_SIGNING_KEY:
+        return ""
+    user = uuid.uuid4().hex
+    return f"{user}.{_mac(user)}"
+
+
+def user_id_from_token(token: str | None) -> str | None:
+    """The user a token names, only if we signed it; anything else is logged and gets no memory."""
+    if not token:
+        return None
+    user, _, mac = token.partition(".")
+    if config.CHAT_SIGNING_KEY and hmac.compare_digest(_mac(user), mac):
+        return user
+    logger.warning("security.bad_user_token")
+    return None
 
 
 def _is_signed(turn: Turn, thread_id: str, index: int) -> bool:

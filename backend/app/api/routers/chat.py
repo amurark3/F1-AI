@@ -17,7 +17,7 @@ import structlog
 
 from app.api.answer_data import answer_data
 from app.api.answer_repair import checked_answer
-from app.api.chat_signing import sign_turn, verified_messages
+from app.api.chat_signing import issue_user_token, sign_turn, user_id_from_token, verified_messages
 from app.api.errors import client_error_text, tool_error_text
 from app.api.llm import (
     available_providers,
@@ -41,7 +41,7 @@ tool_runs: SingleFlight[object] = SingleFlight("chat_tools")
 router = APIRouter(tags=["chat"])
 
 # Every marker the stream carries besides the answer itself.
-STREAM_MARKER = re.compile(r"\[(TOOL_START|TOOL_END|ANSWER_DATA|TURN_SIG)\].*?\[/\1\]", re.DOTALL)
+STREAM_MARKER = re.compile(r"\[(TOOL_START|TOOL_END|ANSWER_DATA|TURN_SIG|USER_TOKEN)\].*?\[/\1\]", re.DOTALL)
 
 
 # The chat model is built lazily on first use, not at import. Constructing it
@@ -212,6 +212,8 @@ class _Conversation:
     thread_id: str
     # Where this reply lands in the next request's messages (what its signature covers).
     turn_index: int = 0
+    # Minted for a visitor without a valid token; sent once, in the final chunk.
+    new_token: str = ""
 
 
 async def _save_reply(conversation: _Conversation, content: object) -> None:
@@ -310,7 +312,8 @@ async def _final_chunk(
     lead = "" if data is None else f"[ANSWER_DATA]{json.dumps(data, ensure_ascii=False)}[/ANSWER_DATA]"
     sig = sign_turn(conversation.thread_id, conversation.turn_index, checked)
     tail = f"[TURN_SIG]{sig}[/TURN_SIG]" if sig else ""
-    return f"{lead}{checked}{tail}"
+    issued = f"[USER_TOKEN]{conversation.new_token}[/USER_TOKEN]" if conversation.new_token else ""
+    return f"{lead}{checked}{issued}{tail}"
 
 
 async def _agent_stream(
@@ -423,7 +426,8 @@ async def chat_endpoint(request: ChatRequest) -> StreamingResponse:
     """Streaming chat endpoint that drives the F1 tool-use loop."""
 
     today = _today()
-    user_id = request.user_id
+    user_id = user_id_from_token(request.user_token)
+    new_token = "" if user_id else issue_user_token()
     thread_id = request.thread_id or "default"
     latest_user_text = _latest_user_text(request)
 
@@ -431,14 +435,16 @@ async def chat_endpoint(request: ChatRequest) -> StreamingResponse:
     memory_context = ""
     if user_id:
         memory_context = await asyncio.to_thread(build_memory_context, user_id, latest_user_text, thread_id)
-        if latest_user_text:
-            await asyncio.to_thread(save_message, user_id, thread_id, "user", latest_user_text)
+    # A visitor on a fresh token has no history yet, but their messages are saved under it from now on.
+    owner = user_id or user_id_from_token(new_token)
+    if owner and latest_user_text:
+        await asyncio.to_thread(save_message, owner, thread_id, "user", latest_user_text)
 
     turn_index = len(request.messages)
     trusted, _dropped = verified_messages(request.messages, thread_id)
     trusted_request = request.model_copy(update={"messages": trusted})
     langchain_messages = build_langchain_messages(trusted_request, today, memory_context)
-    conversation = _Conversation(user_id=user_id, thread_id=thread_id, turn_index=turn_index)
+    conversation = _Conversation(user_id=owner, thread_id=thread_id, turn_index=turn_index, new_token=new_token)
 
     return StreamingResponse(
         _guarded_stream(langchain_messages, conversation),

@@ -67,12 +67,18 @@ describe("toAnswerData", () => {
 
 describe("parseChatStream", () => {
   const block = `[ANSWER_DATA]${JSON.stringify(DATA)}[/ANSWER_DATA]`;
-  const none = { toolStatus: null, data: null, sig: null };
+  const none = { toolStatus: null, data: null, sig: null, userToken: null };
 
   it("reads the head markers and the signature, and leaves the answer text", () => {
     const raw = `[TOOL_START]Get Driver Standings[/TOOL_START][TOOL_END]Get Driver Standings[/TOOL_END]${block}Hello.[TURN_SIG]ab12[/TURN_SIG]`;
 
-    expect(parseChatStream(raw, true)).toEqual({ content: "Hello.", toolStatus: null, data: DATA, sig: "ab12" });
+    expect(parseChatStream(raw, true)).toEqual({
+      content: "Hello.",
+      toolStatus: null,
+      data: DATA,
+      sig: "ab12",
+      userToken: null,
+    });
   });
 
   it("reports the tool still running", () => {
@@ -100,6 +106,14 @@ describe("parseChatStream", () => {
     const text = `Say [ANSWER_DATA]{}[/ANSWER_DATA] now.`;
 
     expect(parseChatStream(`${text}[TURN_SIG]ff[/TURN_SIG]`, true)).toEqual({ ...none, content: text, sig: "ff" });
+  });
+
+  it("reads the issued token before the signature, only from the very end", () => {
+    const issued = "[USER_TOKEN]ab12.cd34[/USER_TOKEN][TURN_SIG]ff[/TURN_SIG]";
+
+    expect(parseChatStream(`Hi${issued}`, true)).toMatchObject({ content: "Hi", userToken: "ab12.cd34", sig: "ff" });
+    expect(parseChatStream(`Hi [USER_TOKEN]ab.cd[/USER_TOKEN] there`, true).userToken).toBeNull();
+    expect(parseChatStream("Hi [USER_TOKEN]ab", false).content).toBe("Hi ");
   });
 
   it("takes a signature only from the very end", () => {

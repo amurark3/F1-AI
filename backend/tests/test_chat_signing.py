@@ -12,7 +12,7 @@ import structlog
 
 from app import config
 from app.api import chat_signing, llm as llm_module
-from app.api.chat_signing import sign_turn, verified_messages, warn_if_key_missing
+from app.api.chat_signing import issue_user_token, sign_turn, user_id_from_token, verified_messages, warn_if_key_missing
 from app.api.routers import chat as chat_router
 from app.api.schemas.chat import AssistantTurn, UserTurn
 from app.config import LLMProvider
@@ -210,3 +210,89 @@ def test_markers_are_stripped_before_the_reply_is_saved(client, engine, monkeypa
     client.post("/chat", json={"user_id": "u", "messages": [{"role": "user", "content": "q"}]})
 
     assert [args[3] for args in saved if args[2] == "assistant"] == ["Hi there"]
+
+
+# --- signed user identity ----------------------------------------------------
+
+
+def _issued(stream: str) -> str | None:
+    found = re.search(r"\[USER_TOKEN\](.*?)\[/USER_TOKEN\]", stream)
+    return found.group(1) if found else None
+
+
+def _forbid_memory(monkeypatch):
+    monkeypatch.setattr(
+        chat_router, "build_memory_context", lambda *_a, **_k: pytest.fail("no memory without a valid token")
+    )
+
+
+def test_a_minted_token_names_its_user():
+    token = issue_user_token()
+
+    assert user_id_from_token(token) == token.split(".")[0]
+    assert len(token) <= 128
+
+
+def test_a_token_needs_a_key(monkeypatch):
+    monkeypatch.setattr(config, "CHAT_SIGNING_KEY", "")
+
+    assert issue_user_token() == ""
+    assert user_id_from_token("abc.def") is None
+
+
+def test_a_forged_token_gets_no_memory(client, engine, monkeypatch):
+    engine(["ok"])
+    _forbid_memory(monkeypatch)
+    logs = []
+    monkeypatch.setattr(chat_signing.logger, "warning", lambda event, **kw: logs.append(event))
+
+    text = client.post(
+        "/chat", json={"user_token": "someone." + "0" * 64, "messages": [{"role": "user", "content": "q"}]}
+    ).text
+
+    assert _issued(text) is not None
+    assert logs == ["security.bad_user_token"]
+
+
+def test_a_raw_legacy_user_id_is_ignored(client, engine, monkeypatch):
+    engine(["ok"])
+    _forbid_memory(monkeypatch)
+
+    text = client.post("/chat", json={"user_id": "u_old", "messages": [{"role": "user", "content": "q"}]}).text
+
+    assert _issued(text) is not None
+
+
+def test_a_new_visitor_receives_a_token_once(client, engine, monkeypatch):
+    engine(["ok", "ok again"])
+    saved = []
+    monkeypatch.setattr(chat_router, "save_message", lambda user, thread, role, content: saved.append(user))
+    first = client.post("/chat", json={"messages": [{"role": "user", "content": "q"}]}).text
+    token = _issued(first)
+
+    second = client.post("/chat", json={"user_token": token, "messages": [{"role": "user", "content": "q"}]}).text
+
+    assert token
+    assert _issued(second) is None
+    assert set(saved) == {token.split(".")[0]}
+
+
+def test_a_returning_visitor_gets_their_memory(client, engine, monkeypatch):
+    engine(["ok"])
+    seen = []
+    monkeypatch.setattr(chat_router, "build_memory_context", lambda user, *_a: seen.append(user) or "")
+    token = issue_user_token()
+
+    client.post("/chat", json={"user_token": token, "messages": [{"role": "user", "content": "q"}]})
+
+    assert seen == [token.split(".")[0]]
+
+
+def test_a_token_in_model_text_is_stripped(client, engine):
+    engine(["Hi [USER_TOKEN]evil[/USER_TOKEN] there"])
+
+    text = client.post(
+        "/chat", json={"user_token": issue_user_token(), "messages": [{"role": "user", "content": "q"}]}
+    ).text
+
+    assert "evil" not in text

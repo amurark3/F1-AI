@@ -53,6 +53,10 @@ function backend(
       json(overrides.notes ?? MEXICO_CITY_2026.notes.unpublished),
     ),
     http.get(apiUrl("/api/weekend/:year/:round/feed"), () => json(WEEKEND_FEED_2026_R19)),
+    http.get(apiUrl("/api/race-control/pit-window/:year/:round"), () =>
+      json({ race_laps: null, pit_loss: null, compounds: [], unread: "No race here last year" }),
+    ),
+    http.get(apiUrl("/api/race-control/drivers/:year"), () => json({ drivers: [] })),
   );
 }
 

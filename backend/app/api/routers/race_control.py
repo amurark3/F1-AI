@@ -14,6 +14,7 @@ from app.services.debrief_laps import build_debrief_laps
 from app.services.debrief_overtakes import build_debrief_overtakes
 from app.services.debrief_penalties import build_debrief_penalties
 from app.services.debrief_radio import build_debrief_radio
+from app.services.pit_window import build_pit_window
 from app.services.race_control import (
     build_overview,
     build_overview_circuit,
@@ -358,6 +359,21 @@ async def get_race_glance(year: int, round_num: int) -> dict:
             "previous": None,
             "power_units": {"available": False, "reason": None, "decisions": []},
             **client_error("api.race_control_glance.error", exc, year=year, round=round_num),
+        }
+
+
+@router.get("/pit-window/{year}/{round_num}")
+async def get_pit_window(year: int, round_num: int) -> dict:
+    """What the pit-window calculator can read for the round: pit loss, tyre rates, race length."""
+    try:
+        return await asyncio.to_thread(build_pit_window, year, round_num)
+    except Exception as exc:
+        return {
+            "race_laps": None,
+            "pit_loss": None,
+            "compounds": [],
+            "unread": "The pit window could not be read",
+            **client_error("api.race_control_pit_window.error", exc, year=year, round=round_num),
         }
 
 

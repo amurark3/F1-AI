@@ -372,3 +372,20 @@ def test_starting_the_sdk_loads_no_heavy_library():
     )
 
     assert result.stdout.strip() == ""
+
+
+def test_sentry_events_are_redacted():
+    event = {
+        "exception": {"values": [{"value": "GET https://x/?appid=abc123"}]},
+        "breadcrumbs": [{"message": "Bearer zzz"}],
+    }
+    out = error_tracking.redact_event(event, {})
+    assert "abc123" not in str(out)
+    assert "zzz" not in str(out)
+
+
+def test_the_sdk_is_given_the_redaction_hooks(sentry, monkeypatch):
+    monkeypatch.setenv("SENTRY_DSN", "https://k@example.ingest.sentry.io/1")
+    error_tracking.init_error_tracking()
+    assert sentry.inits[0]["before_send"] is error_tracking.redact_event
+    assert sentry.inits[0]["before_send_transaction"] is error_tracking.redact_event

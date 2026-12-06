@@ -9,7 +9,7 @@ import json
 import re
 import threading
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import Runnable
@@ -29,12 +29,12 @@ from app.api.llm import (
 )
 from app.api.prompts import LEAK_REFUSAL, RACE_ENGINEER_PERSONA, leaks_prompt
 from app.api.rate_limit import limit_chat
-from app.api.schemas.chat import ChatRequest
+from app.api.schemas.chat import ChatRequest, DeleteThreadRequest
 from app.api.single_flight import SingleFlight
 from app.api.tools import TOOL_LIST, TOOL_MAP
 from app.api.tools.provenance import Provenance, Sourced
 from app.config import MAX_AGENT_TURNS, TOOL_TIMEOUT_SECONDS, LLMProvider
-from app.data.memory import build_memory_context, save_message
+from app.data.memory import build_memory_context, delete_thread, save_message
 
 logger = structlog.get_logger()
 tool_runs: SingleFlight[object] = SingleFlight("chat_tools")
@@ -453,3 +453,13 @@ async def chat_endpoint(request: ChatRequest) -> StreamingResponse:
         _guarded_stream(langchain_messages, conversation),
         media_type="text/plain",
     )
+
+
+@router.delete("/chat/thread/{thread_id}", status_code=204, dependencies=[Depends(limit_chat)])
+async def delete_chat_thread(thread_id: str, body: DeleteThreadRequest) -> Response:
+    """Delete the caller's stored rows for a thread. The signed token is the only authority; a bad one is a 404."""
+    user_id = user_id_from_token(body.user_token)
+    if not user_id:
+        raise HTTPException(status_code=404, detail="Not found")
+    await asyncio.to_thread(delete_thread, user_id, thread_id, body.message_id)
+    return Response(status_code=204)

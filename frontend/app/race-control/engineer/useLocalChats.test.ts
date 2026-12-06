@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useLocalChats } from "./useLocalChats";
 
@@ -130,6 +130,39 @@ describe("useLocalChats", () => {
     expect(removed).toEqual({ chat: chat("b"), index: 1 });
     expect(missing).toBeNull();
     expect(stored().map((c) => c.id)).toEqual(["a", "c"]);
+  });
+
+  it("deleting a chat also deletes it on the server", () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    window.localStorage.setItem("f1ai_user_token", "tok.mac");
+    seed([chat("a")]);
+    const { result } = renderHook(() => useLocalChats());
+
+    act(() => void result.current.deleteChat("a"));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/api\/chat\/thread\/a$/);
+    expect(init.method).toBe("DELETE");
+    expect(JSON.parse(init.body as string)).toEqual({ user_token: "tok.mac" });
+    vi.unstubAllGlobals();
+  });
+
+  it("skips the server when there is no token, and survives a failed request", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new Error("offline"));
+    vi.stubGlobal("fetch", fetchMock);
+    seed([chat("a"), chat("b")]);
+    const { result } = renderHook(() => useLocalChats());
+
+    act(() => void result.current.deleteChat("a"));
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    window.localStorage.setItem("f1ai_user_token", "tok.mac");
+    act(() => void result.current.deleteChat("b"));
+    await Promise.resolve();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 
   it("restores a deleted thread at its place, or at the end when the list is shorter", () => {

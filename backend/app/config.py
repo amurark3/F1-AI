@@ -139,6 +139,9 @@ TRAFFIC_GAP_SECONDS = float(os.getenv("TRAFFIC_GAP_SECONDS", "1.5"))
 # that finds nothing new is one small GitHub API call.
 F1DB_REFRESH_INTERVAL_SECONDS = int(os.getenv("F1DB_REFRESH_INTERVAL_SECONDS", "21600"))
 
+# Chat retention purge runs once a day.
+CHAT_PURGE_INTERVAL_SECONDS = 24 * 3600
+
 # ---------------------------------------------------------------------------
 # Startup warm-up / readiness settings
 # ---------------------------------------------------------------------------

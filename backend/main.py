@@ -34,11 +34,13 @@ from app.api import routes
 from app.api.chat_signing import warn_if_key_missing
 from app.api.request_log import REQUEST_ID_HEADER, request_log
 from app.config import (
+    CHAT_PURGE_INTERVAL_SECONDS,
     F1DB_REFRESH_INTERVAL_SECONDS,
     PREFETCH_INTERVAL,
     PREFETCH_STARTUP_DELAY,
 )
 from app.data.f1db_source import sync_to_latest
+from app.data.memory import purge_old_messages
 from app.error_tracking import init_error_tracking
 from app.logging_config import setup_logging
 from app.services.readiness import run_warmup
@@ -90,6 +92,17 @@ async def _refresh_f1db_dataset() -> None:
             logger.exception("f1db.refresh_loop_error", error=str(e))
 
 
+async def _purge_old_chats() -> None:
+    """Background loop: once a day, delete chat rows past the retention window."""
+    while True:
+        try:
+            removed = await asyncio.to_thread(purge_old_messages)
+            logger.info("memory.purged", rows=removed)
+        except Exception as e:
+            logger.exception("memory.purge_loop_error", error=str(e))
+        await asyncio.sleep(CHAT_PURGE_INTERVAL_SECONDS)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Application lifespan: starts background tasks on boot, cancels on shutdown.
@@ -112,6 +125,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         asyncio.create_task(run_warmup()),
         asyncio.create_task(_self_improvement_loop()),
         asyncio.create_task(_refresh_f1db_dataset()),
+        asyncio.create_task(_purge_old_chats()),
     ]
     yield
     for task in tasks:

@@ -19,6 +19,8 @@ joblib round-trip and the linear attribution path are genuinely exercised.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import joblib
 import numpy as np
 import pytest
@@ -35,6 +37,7 @@ from app.data.predictions.model import (
     warm_model_cache,
 )
 from app.ml import explain as explain_module
+from app.ml.digest import write_digest
 from app.ml.features import FEATURES
 
 
@@ -90,6 +93,7 @@ def trained_model(tmp_path, monkeypatch):
     payload = {"model": _fit_pipeline(), "features": FEATURES}
     path = tmp_path / "race_predictor.joblib"
     joblib.dump(payload, path)
+    write_digest(path)
     monkeypatch.setattr(model_module, "MODEL_PATH", path)
     return path
 
@@ -103,6 +107,31 @@ def trained_model(tmp_path, monkeypatch):
 def test_a_valid_artefact_loads_and_is_reported_as_warm(trained_model):
     assert warm_model_cache() is True
     assert _load_ml_model()["features"] == FEATURES
+
+
+@pytest.mark.integration
+def test_a_tampered_model_is_not_loaded(trained_model, monkeypatch):
+    loaded: list[object] = []
+    monkeypatch.setattr(joblib, "load", loaded.append)
+    trained_model.write_bytes(trained_model.read_bytes() + b"tampered")
+
+    assert _load_ml_model() is None
+    assert loaded == []  # never unpickled
+
+
+@pytest.mark.integration
+def test_a_model_without_a_digest_is_not_loaded(trained_model):
+    trained_model.with_name("model.sha256").unlink()
+
+    assert _load_ml_model() is None
+
+
+@pytest.mark.integration
+def test_the_committed_model_matches_its_committed_digest():
+    from app.ml.digest import matches_digest
+
+    committed = Path(__file__).parents[1] / "models" / "race_predictor.joblib"
+    assert matches_digest(committed)
 
 
 @pytest.mark.integration
@@ -129,7 +158,10 @@ def test_a_failed_load_is_remembered_so_it_is_not_retried_per_driver(tmp_path, m
         calls.append(str(path))
         raise OSError("no such artefact")
 
-    monkeypatch.setattr(model_module, "MODEL_PATH", tmp_path / "absent.joblib")
+    path = tmp_path / "corrupt.joblib"
+    path.write_bytes(b"not a pickle")
+    write_digest(path)
+    monkeypatch.setattr(model_module, "MODEL_PATH", path)
     monkeypatch.setattr(joblib, "load", _count)
 
     assert _load_ml_model() is None
@@ -152,6 +184,7 @@ def test_an_artefact_missing_its_feature_contract_is_rejected(tmp_path, monkeypa
     # would silently feed it columns in an arbitrary order.
     path = tmp_path / "bad.joblib"
     joblib.dump(payload, path)
+    write_digest(path)
     monkeypatch.setattr(model_module, "MODEL_PATH", path)
 
     assert _load_ml_model() is None

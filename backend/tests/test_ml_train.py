@@ -25,6 +25,7 @@ import pandas as pd
 import pytest
 
 from app.ml import train as train_module
+from app.ml.digest import matches_digest
 from app.ml.features import (
     CIRCUIT_FALLBACK,
     FEATURES,
@@ -705,6 +706,7 @@ def test_training_writes_the_model_artifact(model_path, capsys):
     train(_training_frame())
 
     assert model_path.exists()
+    assert matches_digest(model_path)
     assert "Model saved to" in capsys.readouterr().out
 
 

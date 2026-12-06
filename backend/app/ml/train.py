@@ -52,6 +52,7 @@ from app.data.f1db_standings import (
     driver_standings_after_round,
 )
 from app.ml.calibration import save_calibration
+from app.ml.digest import write_digest
 from app.ml.features import FEATURES, TARGET, DriverSignals, build_feature_row
 
 # Suppress pandas noise during bulk data assembly
@@ -438,7 +439,7 @@ def train(df: pd.DataFrame, calibration: Calibration | None = None) -> None:
         },
         MODEL_PATH,
     )
-    print(f"\nModel saved to {MODEL_PATH}")
+    print(f"\nModel saved to {MODEL_PATH} (digest {write_digest(MODEL_PATH).name})")
     if calibration:
         print(f"Calibration saved to {save_calibration(calibration, MODEL_PATH.parent)}")
 

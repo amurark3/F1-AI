@@ -30,6 +30,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import structlog
 
 from app.api import routes
+from app.api.chat_signing import warn_if_key_missing
 from app.config import (
     F1DB_REFRESH_INTERVAL_SECONDS,
     PREFETCH_INTERVAL,
@@ -104,6 +105,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """
     setup_logging()
     logger.info("server.starting")
+    warn_if_key_missing()
     tasks = [
         asyncio.create_task(run_warmup()),
         asyncio.create_task(_self_improvement_loop()),

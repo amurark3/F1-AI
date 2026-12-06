@@ -17,6 +17,7 @@ import structlog
 
 from app.api.answer_data import answer_data
 from app.api.answer_repair import checked_answer
+from app.api.chat_signing import sign_turn, verified_messages
 from app.api.errors import client_error_text, tool_error_text
 from app.api.llm import (
     available_providers,
@@ -40,7 +41,7 @@ tool_runs: SingleFlight[object] = SingleFlight("chat_tools")
 router = APIRouter(tags=["chat"])
 
 # Every marker the stream carries besides the answer itself.
-STREAM_MARKER = re.compile(r"\[(TOOL_START|TOOL_END|ANSWER_DATA)\].*?\[/\1\]", re.DOTALL)
+STREAM_MARKER = re.compile(r"\[(TOOL_START|TOOL_END|ANSWER_DATA|TURN_SIG)\].*?\[/\1\]", re.DOTALL)
 
 
 # The chat model is built lazily on first use, not at import. Constructing it
@@ -209,6 +210,8 @@ class _Conversation:
 
     user_id: str | None
     thread_id: str
+    # Where this reply lands in the next request's messages (what its signature covers).
+    turn_index: int = 0
 
 
 async def _save_reply(conversation: _Conversation, content: object) -> None:
@@ -271,6 +274,10 @@ async def _next_response(messages: list[BaseMessage], provider: LLMProvider, tur
     return await _get_llm(provider, with_tools=True).ainvoke(messages)
 
 
+def _without_markers(text: str) -> str:
+    return STREAM_MARKER.sub("", text).strip()
+
+
 async def _finalise(
     messages: list[BaseMessage],
     provider: LLMProvider,
@@ -283,7 +290,9 @@ async def _finalise(
     repair request (app/api/answer_repair.py) on the same engine, so the user
     and their saved history both get the corrected text.
     """
-    checked = await checked_answer(messages, answer, partial(_answer_or_none, provider))
+    # Model text never carries our markers: stripped before the check, and again after a repair.
+    clean = _without_markers(answer)
+    checked = _without_markers(await checked_answer(messages, clean, partial(_answer_or_none, provider)))
     await _save_reply(conversation, checked)
     return checked
 
@@ -298,9 +307,10 @@ async def _final_chunk(
     """
     checked = await _finalise(messages, provider, conversation, answer)
     data = answer_data(messages)
-    if data is None:
-        return checked
-    return f"[ANSWER_DATA]{json.dumps(data, ensure_ascii=False)}[/ANSWER_DATA]{checked}"
+    lead = "" if data is None else f"[ANSWER_DATA]{json.dumps(data, ensure_ascii=False)}[/ANSWER_DATA]"
+    sig = sign_turn(conversation.thread_id, conversation.turn_index, checked)
+    tail = f"[TURN_SIG]{sig}[/TURN_SIG]" if sig else ""
+    return f"{lead}{checked}{tail}"
 
 
 async def _agent_stream(
@@ -424,8 +434,11 @@ async def chat_endpoint(request: ChatRequest) -> StreamingResponse:
         if latest_user_text:
             await asyncio.to_thread(save_message, user_id, thread_id, "user", latest_user_text)
 
-    langchain_messages = build_langchain_messages(request, today, memory_context)
-    conversation = _Conversation(user_id=user_id, thread_id=thread_id)
+    turn_index = len(request.messages)
+    trusted, _dropped = verified_messages(request.messages, thread_id)
+    trusted_request = request.model_copy(update={"messages": trusted})
+    langchain_messages = build_langchain_messages(trusted_request, today, memory_context)
+    conversation = _Conversation(user_id=user_id, thread_id=thread_id, turn_index=turn_index)
 
     return StreamingResponse(
         _guarded_stream(langchain_messages, conversation),

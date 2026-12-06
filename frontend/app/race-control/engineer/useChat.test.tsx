@@ -125,6 +125,28 @@ describe("useChat", () => {
     expect(turns[1].content).toHaveLength(MAX_ANSWER_CHARS);
   });
 
+  it("sends back the signature it received, on the exact text shown", async () => {
+    const { bodies } = serveChat("Norris won.[TURN_SIG]abc123[/TURN_SIG]");
+    const { result } = renderHook(() => useChat());
+
+    await act(() => result.current.sendMessage("Who won?"));
+    await act(() => result.current.sendMessage("Really?"));
+
+    const second = bodies[1] as { messages: unknown[] };
+    expect(second.messages[1]).toEqual({ role: "assistant", content: "Norris won.", sig: "abc123" });
+    expect(result.current.messages[1].content).toBe("Norris won.");
+  });
+
+  it("sends no signature for an answer that came without one", async () => {
+    const { bodies } = serveChat("Plain.");
+    const { result } = renderHook(() => useChat());
+
+    await act(() => result.current.sendMessage("One"));
+    await act(() => result.current.sendMessage("Two"));
+
+    expect((bodies[1] as { messages: unknown[] }).messages[1]).toEqual({ role: "assistant", content: "Plain." });
+  });
+
   it("says to wait when the server is rate limiting", async () => {
     server.use(http.post(CHAT_URL, () => HttpResponse.text("slow down", { status: 429 })));
     const { result } = renderHook(() => useChat());

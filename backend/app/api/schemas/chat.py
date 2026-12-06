@@ -19,6 +19,7 @@ class AssistantTurn(BaseModel):
 
     role: Literal["assistant"]
     content: str = Field(max_length=MAX_ANSWER_CHARS)
+    sig: str | None = Field(None, max_length=128)
 
 
 Turn = Annotated[UserTurn | AssistantTurn, Field(discriminator="role")]

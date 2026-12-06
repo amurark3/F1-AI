@@ -106,6 +106,93 @@ export interface SeasonDetail {
   error?: string;
 }
 
+/** A driver as the season-review payloads carry one (canonical f1db). */
+export interface ReviewDriver {
+  driver_id: string;
+  name: string;
+  last_name: string | null;
+  code: string | null;
+  team_id: string | null;
+}
+
+export interface Award {
+  id: string;
+  label: string;
+  /** A number; `average_finish` is a float where lower is better. */
+  value: number;
+  /** "wins", "avg", or "of {rounds_run}" with the count filled in or not. */
+  unit: string;
+  winners: ReviewDriver[];
+  next: { driver: ReviewDriver; value: number } | null;
+  note: string | null;
+}
+
+/** `GET /api/champions/{year}/awards`. */
+export interface SeasonAwards {
+  year: number;
+  rounds_run: number;
+  rounds_total: number;
+  provisional: boolean;
+  awards: Award[];
+  error?: string;
+}
+
+export interface GridRound {
+  round: number;
+  /** Three-letter circuit code. */
+  code: string;
+  name: string;
+  run: boolean;
+}
+
+export interface GridResult {
+  round: number;
+  /** Null when unclassified; `text` is then f1db's `position_text` (DNF, DNS, DSQ, NC ...). */
+  position: number | null;
+  text: string;
+  points: number;
+  team_id: string | null;
+}
+
+export interface GridDriver {
+  driver: ReviewDriver;
+  position: number;
+  points: number;
+  /** Only the rounds the driver took part in. */
+  results: GridResult[];
+}
+
+/** `GET /api/champions/{year}/results-grid`. */
+export interface SeasonResultsGrid {
+  year: number;
+  rounds_run: number;
+  rounds_total: number;
+  provisional: boolean;
+  rounds: GridRound[];
+  drivers: GridDriver[];
+  error?: string;
+}
+
+export interface TeammateBattle {
+  team_id: string;
+  position: number;
+  shared_races: number;
+  /** [higher in the championship, lower]. */
+  drivers: [ReviewDriver, ReviewDriver];
+  qualifying: [number, number];
+  race: [number, number];
+  points: [number, number];
+  others: ReviewDriver[];
+}
+
+/** `GET /api/champions/{year}/teammates`. */
+export interface SeasonTeammates {
+  year: number;
+  provisional: boolean;
+  teams: TeammateBattle[];
+  error?: string;
+}
+
 /** The first season of the World Championship — the archive's lower bound. */
 export const FIRST_SEASON = 1950;
 

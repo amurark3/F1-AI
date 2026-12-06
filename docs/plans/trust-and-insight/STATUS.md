@@ -31,8 +31,8 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | U3 Pit window | done | 436b210 | no limit_heavy yet (S8 adds it); form defaults (lap 20, 1.0 s gap, age 10, rival lap 25, MEDIUM→HARD) and input controls are the agent's choice, not in the mockup: user to confirm |
 | U1 Probabilities UI | done | e9fad3d | confidence_low/high removed everywhere; dashes + footnote when uncalibrated; OrderPanels podium view still has hard-coded hex colours (pre-existing): follow-up |
 | U2 Calibration panel | done | 18d06a7 | 404 'not available yet' state until calibration.json ships; route gets its rate limit in S8 |
-| U5 Race pace | in progress | task/u5 | |
-| U6 Command Center cards | todo | | after U5 |
+| U5 Race pace | done | f767f99 | OPEN (user): corrected pace has no per-compound offset, so a soft-tyre runner can look faster than a hard-tyre runner; NC added as a finish state; SlopeChart label order fixed ("VER P3 +0.12%") |
+| U6 Command Center cards | in progress | task/u6 | |
 
 ## Outside this plan
 

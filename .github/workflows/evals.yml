@@ -1,0 +1,143 @@
+name: Evals
+
+# - pull_request (touching the agent, RAG, evals or SQL layer): the offline SQL fuzz only.
+#   No secret, no LLM call, so it is safe on forks.
+# - push to dev (RAG/evals paths): the rulebook retrieval eval (report-only until a baseline is set).
+# - schedule (Mondays) and workflow_dispatch: the full golden suite against Token Lab only.
+#   GOOGLE_API_KEY is deliberately absent so the 20-a-day Gemini tier is never spent on evals.
+#   Token Lab is a beta whose access expires, so this job doubles as the expiry alarm.
+on:
+  pull_request:
+    paths:
+      - "backend/app/api/**"
+      - "backend/app/rag/**"
+      - "backend/app/evals/**"
+      - "backend/app/data/f1db_query.py"
+      - ".github/workflows/evals.yml"
+  push:
+    branches: [dev]
+    paths:
+      - "backend/app/rag/**"
+      - "backend/app/evals/**"
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      smoke:
+        description: "Run only the smoke items"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sql_fuzz:
+    name: SQL fuzz (offline)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: pip install -r requirements-ingest.txt -r requirements-dev.txt
+      - name: Run the SQL fuzz
+        run: pytest -q tests/test_data_f1db_query_fuzz.py
+
+  retrieval:
+    name: Rulebook retrieval eval
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: pip install -r requirements-ingest.txt -r requirements-dev.txt
+      - name: Measure recall@k
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python - <<'EOF' | tee retrieval-report.json
+          import json, sys
+          from app.evals import retrieval
+          metrics = retrieval.evaluate_retrieval()
+          print(json.dumps(metrics))
+          sys.exit(0 if retrieval.passes_gate(metrics) else 1)
+          EOF
+      - name: Summary
+        if: always()
+        run: |
+          if [ -s retrieval-report.json ]; then
+            { echo "### Retrieval eval"; echo '```json'; cat retrieval-report.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: retrieval-report
+          path: backend/retrieval-report.json
+          if-no-files-found: ignore
+
+  golden:
+    name: Golden eval (Token Lab)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: pip install -r requirements-ingest.txt -r requirements-dev.txt
+      - name: Run the golden eval
+        env:
+          TOKENLAB_API_KEY: ${{ secrets.TOKENLAB_API_KEY }}
+          SMOKE: ${{ inputs.smoke && '--smoke' || '' }}
+        run: |
+          set -o pipefail
+          # shellcheck disable=SC2086
+          python -m app.evals.run $SMOKE 2>&1 | tee evals.log
+      - name: Flag lapsed Token Lab access
+        if: failure()
+        run: |
+          if grep -Eq '\b(401|403)\b' evals.log; then
+            echo "::error::Token Lab access lapsed: extend it at notebooks.amd.com/tokenlab"
+          fi
+      - name: Per-category summary
+        if: always()
+        run: |
+          [ -f evals-report.json ] || exit 0
+          python - >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          import json
+          r = json.load(open("evals-report.json"))
+          print("### Golden eval\n\n| Category | Pass rate |\n|---|---|")
+          print(f"| overall | {r['overall']:.3f} |")
+          for cat, rate in r["categories"].items():
+              print(f"| {cat} | {rate:.3f} |")
+          if r["missed"]:
+              print(f"\nGates missed: `{r['missed']}`")
+          EOF
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: evals-report
+          path: backend/evals-report.json
+          if-no-files-found: ignore

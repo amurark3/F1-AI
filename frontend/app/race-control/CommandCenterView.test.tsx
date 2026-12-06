@@ -9,10 +9,12 @@ import {
   DIRECTORY_2026,
   OVERVIEW_SEGMENTS_2026,
   POWER_UNITS_2026,
+  PREDICTION_REVIEW_R19,
   RACE_RESULTS_2026,
   TEAMS_2026,
 } from "@/test/fixtures";
 import { CHAMPIONS } from "@/test/fixtures/champions";
+import { DEBRIEF_PACE_R19, DEBRIEF_R19 } from "@/test/fixtures/debrief";
 import { apiUrl, server } from "@/test/msw/server";
 import { renderWithProviders } from "@/test/render";
 
@@ -52,6 +54,12 @@ function serve(bodies: Bodies = {}) {
     http.get(apiUrl("/api/profiles/:year/directory"), () => HttpResponse.json(DIRECTORY_2026)),
     // The glance boards: the last race, the power units and the champions.
     http.get(apiUrl("/api/race-control/results/2026/:round"), () => HttpResponse.json(RACE_RESULTS_2026.mexicoCity)),
+    // The cards: win chances (none, as no calibration ships) and the last race's pace.
+    http.get(apiUrl("/api/predictions/2026/:round/snapshot"), () =>
+      HttpResponse.json({ ...PREDICTION_REVIEW_R19, predictions: [] }),
+    ),
+    http.get(apiUrl("/api/race-control/debrief/2026/:round/pace"), () => HttpResponse.json(DEBRIEF_PACE_R19)),
+    http.get(apiUrl("/api/race-control/debrief/2026/:round"), () => HttpResponse.json(DEBRIEF_R19.summary)),
     http.get(apiUrl("/api/race-control/power-units/2026"), () => HttpResponse.json(POWER_UNITS_2026)),
     http.get(apiUrl("/api/race-control/teams/2026"), () => HttpResponse.json(TEAMS_2026)),
     http.get(apiUrl("/api/champions/latest"), () => HttpResponse.json(CHAMPIONS.latest)),
@@ -124,6 +132,16 @@ describe("CommandCenterView", () => {
     expect(link("Tyre degradation in Telemetry →")).toHaveAttribute("href", "/race-control/telemetry");
     expect(link("Ask the AI Engineer →")).toHaveAttribute("href", "/race-control/engineer");
     expect(link(/Ask the engineer/)).toHaveTextContent(`Ask about the ${OVERVIEW_SEGMENTS_2026.shell.race?.name}`);
+  });
+
+  it("adds the pace card to Last race, and hides the chances card while no win chance exists", async () => {
+    await renderView(seedOf());
+
+    expect(await screen.findByRole("link", { name: /Fastest race car: / })).toHaveAttribute(
+      "href",
+      "/race-control/debriefs?round=19&year=2026#race-pace",
+    );
+    expect(screen.queryByRole("link", { name: /to win$/ })).not.toBeInTheDocument();
   });
 
   it("sends a panel's link to the hub's own pick while there is no race", async () => {

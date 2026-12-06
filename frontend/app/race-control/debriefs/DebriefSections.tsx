@@ -65,9 +65,11 @@ function Body({ year, round, seeds }: BodyProps) {
           <Section state={laps} label="Race trace" skeletonClassName="h-[420px]">
             {laps.data && <RaceTrace laps={laps.data} year={year} round={round} />}
           </Section>
-          <Section state={pace} label="Race pace" skeletonClassName="h-[420px]">
-            {pace.data && data && <RacePace pace={pace.data} summary={data} />}
-          </Section>
+          <div id="race-pace" className="scroll-mt-24">
+            <Section state={pace} label="Race pace" skeletonClassName="h-[420px]">
+              {pace.data && data && <RacePace pace={pace.data} summary={data} />}
+            </Section>
+          </div>
           <Section state={pace} label="Saturday against Sunday" skeletonClassName="h-[420px]">
             {pace.data && data && <SatVsSun pace={pace.data} summary={data} />}
           </Section>

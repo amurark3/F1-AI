@@ -11,6 +11,7 @@ import { SectionHead } from "@/app/ui/SectionHead";
 import { ENGINEER_LINK, RACE_VIEWS } from "@/app/ui/shell/navConfig";
 
 import { BaselineStrategyPanel } from "./components/BaselineStrategyPanel";
+import { ChancesGlance } from "./components/ChancesGlance";
 import {
   RiskRegisterPanel,
   type OverviewPredictions,
@@ -20,8 +21,10 @@ import {
 } from "./components/CommandCenterPanels";
 import { Disclosure } from "./components/Disclosure";
 import { LiveTimingTower } from "./components/LiveTimingTower";
+import { PaceGlance } from "./components/PaceGlance";
 import { PanelExit } from "./components/PanelExit";
 import { SkeletonPanel } from "./components/RaceControlPrimitives";
+import { lastRaceRound } from "./glance/glanceModel";
 import { RecordBook } from "./glance/RecordBook";
 import { LastRaceBoard, RoundBoard } from "./glance/RoundBoard";
 import { SeasonBoard } from "./glance/SeasonBoard";
@@ -189,12 +192,22 @@ function hubTab(round: number | undefined, tab: "sessions" | "weekend"): string 
 function RoundGlance({ year, seeds }: SlotProps) {
   const race = useSegment(year, "/shell", seeds.shell).data?.race;
   const predictions = useSegment(year, "/predictions", seeds.predictions);
-  return <RoundBoard race={race} podium={predictions.data?.predicted_podium} />;
+  return (
+    <div className="space-y-3">
+      <RoundBoard race={race} podium={predictions.data?.predicted_podium} />
+      <ChancesGlance year={year} round={race?.round} />
+    </div>
+  );
 }
 
 function LastRaceGlance({ year, seeds }: SlotProps) {
   const race = useSegment(year, "/shell", seeds.shell).data?.race;
-  return <LastRaceBoard year={year} race={race} />;
+  return (
+    <div className="space-y-3">
+      <LastRaceBoard year={year} race={race} />
+      <PaceGlance year={year} round={lastRaceRound(race)} />
+    </div>
+  );
 }
 
 function SeasonGlance({ year, seeds }: SlotProps) {

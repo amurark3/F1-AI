@@ -3,14 +3,17 @@ import { describe, expect, it } from "vitest";
 import type { NameDirectory } from "@/app/ui/names/names";
 import { DEBRIEF_PACE_R19, DEBRIEF_R19 } from "@/test/fixtures/debrief";
 
-import { finishText, paceRows, paceTitle, satSunItems, satSunTitle } from "./paceModel";
+import { finishText, paceGlance, paceRows, paceTitle, satSunItems, satSunTitle } from "./paceModel";
 
 import type { PaceDriver, RacePace } from "./debriefTypes";
 
 const SUMMARY = DEBRIEF_R19.summary;
 const DIRECTORY: NameDirectory = {
   year: 2026,
-  drivers: [{ id: "hamilton", name: "Lewis Hamilton", code: "HAM", last_name: "Hamilton" }],
+  drivers: [
+    { id: "hamilton", name: "Lewis Hamilton", code: "HAM", last_name: "Hamilton" },
+    { id: "verstappen", name: "Max Verstappen", code: "VER", last_name: "Verstappen" },
+  ],
   teams: [],
 };
 const rowsOf = (pace: RacePace) => paceRows(pace, SUMMARY);
@@ -108,5 +111,25 @@ describe("the Saturday-vs-Sunday items", () => {
     }));
 
     expect(satSunTitle(rowsOf({ ...DEBRIEF_PACE_R19, drivers: held }))).toBe("Saturday's order held on Sunday");
+  });
+});
+
+describe("paceGlance", () => {
+  it("names the fastest car with its margin, Saturday rank and finish", () => {
+    expect(paceGlance(rowsOf(DEBRIEF_PACE_R19), DIRECTORY)).toEqual({
+      title: "Fastest race car: Hamilton",
+      detail: "0.09 s a lap clear of Verstappen · P3 in qualifying, P1 on race pace · finished P2",
+    });
+  });
+
+  it("leaves out what is not known: a lone car, no qualifying lap, no classification", () => {
+    const lone = rowsOf({ ...DEBRIEF_PACE_R19, drivers: [driver({ quali: null, finish: null })] });
+    expect(paceGlance(lone, DIRECTORY)?.detail).toBe("");
+    const dnf = rowsOf({ ...DEBRIEF_PACE_R19, drivers: [driver({ finish: { position: null, status: "dnf" } })] });
+    expect(paceGlance(dnf, DIRECTORY)?.detail).toBe("P3 in qualifying, P1 on race pace · DNF");
+  });
+
+  it("is null with no ranked car", () => {
+    expect(paceGlance([], DIRECTORY)).toBeNull();
   });
 });

@@ -6,6 +6,7 @@ import secrets
 import threading
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi.responses import JSONResponse
 import structlog
 
 from app.api.errors import client_error
@@ -18,6 +19,7 @@ from app.data.predictions import (
     get_prediction_review,
     normalise_phase,
 )
+from app.ml.calibration import TARGETS, load_calibration
 from app.services.predictions import (
     compute_and_store_race_prediction,
     get_cached_race_prediction,
@@ -111,6 +113,32 @@ async def _with_scored_review(result: dict) -> dict:
             error=str(exc),
         )
         return result
+
+
+def _percent_bins(reliability: list[dict]) -> list[dict]:
+    return [{"pred": b["pred"] * 100, "obs": b["obs"] * 100, "n": b["n"]} for b in reliability]
+
+
+@router.get("/predictions/calibration", response_model=None)
+def get_calibration() -> dict | JSONResponse:
+    """How often the model's chances come true, from the shipped calibration artifact (percent)."""
+    calibration = load_calibration()
+    if calibration is None:
+        return JSONResponse(status_code=404, content={"error": "No calibration yet"})
+    return {
+        "targets": {
+            t: {
+                "brier": calibration.metrics[t]["brier"],
+                "grid_baseline_brier": calibration.grid_baseline_brier[t],
+                "calls": calibration.calls,
+                "reliability": _percent_bins(calibration.metrics[t]["reliability"]),
+            }
+            for t in TARGETS
+        },
+        "races": calibration.races,
+        "seasons": [calibration.seasons[0], calibration.seasons[-1]],
+        "generated_at": calibration.generated_at,
+    }
 
 
 @router.get("/predictions/{year}/{round_num}/snapshot")

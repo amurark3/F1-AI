@@ -525,3 +525,39 @@ def test_a_cancelled_review_task_is_ignored(capsys):
     predictions_router._log_late_review(_CancelledTask())
 
     assert capsys.readouterr().out == ""
+
+
+def _artifact():
+    from app.ml.calibration import TARGETS, Calibration
+
+    metrics = {t: {"brier": 0.06, "reliability": [{"pred": 0.25, "obs": 0.3, "n": 40}]} for t in TARGETS}
+    return Calibration(
+        tau=1.0,
+        calibrators={},
+        races=135,
+        seasons=[2019, 2020, 2026],
+        calls=2952,
+        metrics=metrics,
+        grid_baseline_brier=dict.fromkeys(TARGETS, 0.07),
+        interval_coverage=0.8,
+        interval_coverage_inclusive=0.8,
+        interval_coverage_self_inclusive=0.8,
+        per_race_podium_brier={},
+        segments={},
+        generated_at="2026-12-01T00:00:00+00:00",
+        model_version="v",
+    )
+
+
+def test_calibration_route_serves_the_artifact_and_404s_without_one(client, monkeypatch):
+    monkeypatch.setattr(predictions_router, "load_calibration", lambda: None)
+    missing = client.get("/predictions/calibration")
+    assert (missing.status_code, missing.json()) == (404, {"error": "No calibration yet"})
+
+    monkeypatch.setattr(predictions_router, "load_calibration", _artifact)
+    body = client.get("/predictions/calibration").json()
+    assert (body["races"], body["seasons"], body["generated_at"]) == (135, [2019, 2026], "2026-12-01T00:00:00+00:00")
+    assert set(body["targets"]) == {"win", "podium", "points", "dnf"}
+    podium = body["targets"]["podium"]
+    assert (podium["brier"], podium["grid_baseline_brier"], podium["calls"]) == (0.06, 0.07, 2952)
+    assert podium["reliability"] == [{"pred": 25.0, "obs": 30.0, "n": 40}]

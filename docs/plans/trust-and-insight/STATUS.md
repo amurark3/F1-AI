@@ -18,7 +18,7 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | S10 Hardening sweep | done (4 of 5) | 9162250 | model-digest item in progress on task/s10b; power-units cache done on fix/audit-caches |
 | S11 Chat retention | todo | | after S3 |
 | O1, O2 | todo | | O1 after S7 + O3 (main.py, error_tracking.py); O2 after S4 (chat.py) |
-| O3 | in progress | task/o3 | |
+| O3 | done | fe98062 | owner sets up Sentry alerts per docs/OBSERVABILITY.md; prompt_leak, rate_limited, llm_budget_spent, calibration_drift emitters come with S4, S8, O4 |
 | O4 | in progress | task/o4 | |
 | E1–E4 | todo | | after S2, S4 |
 | M1 Simulator | done | f638fc4 | |

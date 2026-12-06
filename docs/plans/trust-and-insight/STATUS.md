@@ -24,9 +24,10 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | E1–E4 | todo | | after S2, S4 |
 | M1 Simulator | done | f638fc4 | |
 | M2 Calibration | done | 86dd41b | coverage gate uses discrete-aware measure (user, 2026-12-05): 0.843 in band; inclusive 0.910, self-consistency 0.865; no calibration.json committed yet |
-| M3 Probabilities in predictions | in progress | task/m3 | |
+| M3 Probabilities in predictions | done | c2865d6 | all fields null + an 'unavailable' warning until a calibration.json ships; prediction_call stores podium_probabilities for O4 |
 | U3 Pit window | in progress | task/u3 | |
-| U1, U2, U5, U6 | todo | | U4 removed; U1/U2 after M3; U5 after U3 (race_control.py); U6 after U1+U5 |
+| U1 Probabilities UI | in progress | task/u1 | |
+| U2, U5, U6 | todo | | U2 after U1 (Prediction tab); U5 after U3 (race_control.py); U6 after U1+U5 |
 
 ## Outside this plan
 

@@ -8,6 +8,7 @@ from functools import partial
 import json
 import re
 import threading
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
@@ -15,6 +16,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langchain_core.runnables import Runnable
 import structlog
 
+from app.api import chat_telemetry
 from app.api.answer_data import answer_data
 from app.api.answer_repair import checked_answer
 from app.api.chat_signing import issue_user_token, sign_turn, user_id_from_token, verified_messages
@@ -26,6 +28,7 @@ from app.api.llm import (
     is_rate_limited,
     mark_unavailable,
     message_text,
+    timed_ainvoke,
 )
 from app.api.prompts import LEAK_REFUSAL, RACE_ENGINEER_PERSONA, leaks_prompt
 from app.api.rate_limit import limit_chat
@@ -104,7 +107,7 @@ def _as_plain_transcript(messages: list[BaseMessage]) -> list[BaseMessage]:
 
 async def _answer_or_none(provider: LLMProvider, messages: list[BaseMessage]) -> AIMessage | None:
     """A reply with no tools offered, or None if the model still asked for one."""
-    answer = await _get_llm(provider, with_tools=False).ainvoke(messages)
+    answer = await timed_ainvoke(_get_llm(provider, with_tools=False), provider, messages)
     return None if answer.tool_calls else answer
 
 
@@ -214,6 +217,7 @@ class _Conversation:
     turn_index: int = 0
     # Minted for a visitor without a valid token; sent once, in the final chunk.
     new_token: str = ""
+    dropped_turns: int = 0
 
 
 async def _save_reply(conversation: _Conversation, content: object) -> None:
@@ -236,13 +240,16 @@ async def _invoke_tool(tool_call: dict) -> tuple[str, Provenance | None]:
         result = await tool_runs.run(key, partial(TOOL_MAP[name].invoke, args), TOOL_TIMEOUT_SECONDS)
     except Exception as exc:
         # Raw exception text can carry hosts and connection strings, and the model may repeat it.
+        chat_telemetry.record(lambda t: t.with_tool(name, error=True))
         return f"Tool '{name}' failed: {tool_error_text('tool.error', exc, tool=name)}", None
     if result is None:
         logger.warning("tool.timeout", tool=name, timeout_seconds=TOOL_TIMEOUT_SECONDS)
+        chat_telemetry.record(lambda t: t.with_tool(name, timeout=True))
         return (
             f"Tool '{name}' timed out after {TOOL_TIMEOUT_SECONDS} seconds. The data source may be slow — try again.",
             None,
         )
+    chat_telemetry.record(lambda t: t.with_tool(name))
     return str(result), result.provenance if isinstance(result, Sourced) else None
 
 
@@ -273,7 +280,7 @@ async def _next_response(messages: list[BaseMessage], provider: LLMProvider, tur
     """
     if turn == MAX_AGENT_TURNS:
         return await _ainvoke_final(provider, messages)
-    return await _get_llm(provider, with_tools=True).ainvoke(messages)
+    return await timed_ainvoke(_get_llm(provider, with_tools=True), provider, messages)
 
 
 def _without_markers(text: str) -> str:
@@ -307,9 +314,11 @@ async def _final_chunk(
     The data is read after the check, so an engine that fails during the repair
     and fails over never leaves its data behind.
     """
+    chat_telemetry.record(lambda t: t.with_outcome("answered"))
     if leaks_prompt(answer):
         logger.warning("security.prompt_leak", thread_id=conversation.thread_id)
         answer = LEAK_REFUSAL
+        chat_telemetry.record(lambda t: t.with_outcome("leak_blocked"))
     checked = await _finalise(messages, provider, conversation, answer)
     data = answer_data(messages)
     lead = "" if data is None else f"[ANSWER_DATA]{json.dumps(data, ensure_ascii=False)}[/ANSWER_DATA]"
@@ -325,7 +334,7 @@ async def _agent_stream(
     conversation: _Conversation,
 ) -> AsyncGenerator[str]:
     """Drive the tool-use loop on one engine, streaming markers and then the final answer."""
-    response = await _get_llm(provider, with_tools=True).ainvoke(messages)
+    response = await timed_ainvoke(_get_llm(provider, with_tools=True), provider, messages)
 
     for turn in range(1, MAX_AGENT_TURNS + 1):
         if not response.tool_calls:
@@ -347,6 +356,7 @@ async def _agent_stream(
         yield await _final_chunk(messages, provider, conversation, answer)
         return
 
+    chat_telemetry.record(lambda t: t.with_outcome("max_steps"))
     yield "**System Notice:** Reached the maximum number of reasoning steps. Please try a more specific question."
 
 
@@ -359,7 +369,9 @@ def _failure_text(exc: Exception) -> str:
     """What the user sees when the loop dies — a quota gets its own message."""
     if is_rate_limited(exc):
         logger.warning("agent.rate_limited", error=str(exc))
+        chat_telemetry.record(lambda t: t.with_outcome("rate_limited"))
         return RATE_LIMITED_NOTICE
+    chat_telemetry.record(lambda t: t.with_outcome("failed"))
     return f"**System Error:** {client_error_text('agent.critical_error', exc)}"
 
 
@@ -378,7 +390,7 @@ def _fails_over(provider: LLMProvider, exc: Exception, *, is_last: bool) -> bool
     return True
 
 
-async def _guarded_stream(messages: list[BaseMessage], conversation: _Conversation) -> AsyncGenerator[str]:
+async def _failover_stream(messages: list[BaseMessage], conversation: _Conversation) -> AsyncGenerator[str]:
     """The agent stream on the first engine that answers, failures rendered client-safe.
 
     An engine that is out of points or credit, past its access window,
@@ -405,6 +417,17 @@ async def _guarded_stream(messages: list[BaseMessage], conversation: _Conversati
                 continue
             yield _failure_text(exc)
             return
+
+
+async def _guarded_stream(messages: list[BaseMessage], conversation: _Conversation) -> AsyncGenerator[str]:
+    """The failover stream, with exactly one ``chat.turn`` event however the turn ends."""
+    started = time.monotonic()
+    chat_telemetry.begin(conversation.dropped_turns)
+    try:
+        async for chunk in _failover_stream(messages, conversation):
+            yield chunk
+    finally:
+        chat_telemetry.emit(round((time.monotonic() - started) * 1000))
 
 
 def _today() -> str:
@@ -444,10 +467,12 @@ async def chat_endpoint(request: ChatRequest) -> StreamingResponse:
         await asyncio.to_thread(save_message, owner, thread_id, "user", latest_user_text)
 
     turn_index = len(request.messages)
-    trusted, _dropped = verified_messages(request.messages, thread_id)
+    trusted, dropped = verified_messages(request.messages, thread_id)
     trusted_request = request.model_copy(update={"messages": trusted})
     langchain_messages = build_langchain_messages(trusted_request, today, memory_context)
-    conversation = _Conversation(user_id=owner, thread_id=thread_id, turn_index=turn_index, new_token=new_token)
+    conversation = _Conversation(
+        user_id=owner, thread_id=thread_id, turn_index=turn_index, new_token=new_token, dropped_turns=dropped
+    )
 
     return StreamingResponse(
         _guarded_stream(langchain_messages, conversation),

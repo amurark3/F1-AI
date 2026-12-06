@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 import structlog
 
+from app.api.chat_telemetry import record
 from app.api.claim_check import Misattribution, find_misattributions, roster_from_tables
 from app.api.llm import message_text
 from app.data.f1db_query import constructor_names
@@ -83,14 +84,18 @@ async def checked_answer(messages: list[BaseMessage], answer: str, ask: Ask) -> 
     """``answer``, repaired once if it puts a driver at a team its rows contradict."""
     roster = roster_from_tables(str(m.content) for m in messages if isinstance(m, ToolMessage))
     if not roster:
+        record(lambda t: t.with_claim_check("skipped"))
         return answer
     teams = await _team_names()
     flags = find_misattributions(answer, roster, teams)
     if not flags:
+        record(lambda t: t.with_claim_check("clean"))
         return answer
     logger.warning("answer.claims_contradict_rows", claims=[f"{f.driver} -> {f.claimed_team}" for f in flags])
     repaired = await _repair(answer, flags, ask)
     if repaired and not find_misattributions(repaired, roster, teams):
         logger.info("answer.repaired", claims=len(flags))
+        record(lambda t: t.with_claim_check("repaired"))
         return repaired
+    record(lambda t: t.with_claim_check("unrepaired"))
     return answer + _data_check(flags)

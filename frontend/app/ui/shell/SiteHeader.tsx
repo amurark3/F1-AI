@@ -42,7 +42,7 @@ function StatusSlot({ pathname }: { pathname: string }) {
  */
 export function SiteHeader({ pathname }: { pathname: string }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-rc-line bg-background/94">
+    <header className="sticky top-0 z-50 border-b border-rc-line bg-background/94">
       <div className={`${WRAP} flex h-15 items-center gap-10`}>
         <Link href="/" aria-label="F1 AI home" className="shrink-0">
           <BrandLockup />

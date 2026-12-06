@@ -18,12 +18,17 @@ import { WRAP } from "./wrap";
 const MENU_BUTTON =
   "rounded border border-rc-line px-3 py-[9px] font-mono text-[11px] font-semibold uppercase leading-none tracking-[0.18em] text-rc-ink-2 transition-colors hover:text-rc-ink";
 
+/** Race Control's full-width tile, above the grouped grids. */
+const PRIMARY_TILE =
+  "relative block overflow-hidden rounded border px-3 py-3 leading-none transition-colors hover:bg-surface";
+
 /**
  * The top bar below `lg`: a MENU button that opens every section as a
- * full-screen modal menu.
+ * full-screen modal menu: Race Control, each group as a two-column grid of
+ * tiles, then AI Engineer, so the whole site fits on one phone screen.
  *
  * The menu is a `dialog` that repeats the bar's top row (logo, then "Close"
- * where "Menu" was), so the bar seems to stay put. Focus starts on Close and
+ * where "Menu" was) and keeps it pinned, so the bar seems to stay put. Focus starts on Close and
  * Tab cycles inside it; Escape or Close shuts it and returns focus to MENU.
  * The page behind it cannot scroll. Choosing a link or any navigation closes
  * it. On data routes it also carries the race status, which the bar has no
@@ -68,7 +73,7 @@ export function MobileNav({ pathname }: { pathname: string }) {
         >
           {/* A presentation wrapper: it only hears the keys of the controls inside it. */}
           <div role="presentation" onKeyDown={onKeyDown}>
-            <div className="border-b border-rc-line">
+            <div className="sticky top-0 z-10 border-b border-rc-line bg-background">
               <div className={`${WRAP} flex h-15 items-center justify-between gap-4`}>
                 <Link href="/" aria-label="F1 AI home" onClick={close} className="shrink-0">
                   <BrandLockup />
@@ -79,9 +84,9 @@ export function MobileNav({ pathname }: { pathname: string }) {
               </div>
               <div aria-hidden="true" className="h-0.5 bg-f1-red" />
             </div>
-            <nav aria-label="Main" className={`${WRAP} pb-16 pt-6`}>
+            <nav aria-label="Main" className={`${WRAP} pb-10 pt-5`}>
               {showsRaceStatus(pathname) ? (
-                <div className="mb-6 flex">
+                <div className="mb-4 flex">
                   <RaceStatusChip />
                 </div>
               ) : null}
@@ -89,13 +94,13 @@ export function MobileNav({ pathname }: { pathname: string }) {
                 href={COMMAND_CENTER_LINK.href}
                 aria-current={ariaCurrent(COMMAND_CENTER_LINK, pathname)}
                 onClick={close}
-                className="block border-b border-rc-line-soft py-3 font-display text-lg font-bold uppercase tracking-wide text-rc-ink aria-[current=page]:border-l-2 aria-[current=page]:border-l-f1-red aria-[current=page]:pl-2.5"
+                className={`${PRIMARY_TILE} border-rc-line-soft font-display text-xl font-bold uppercase tracking-wide text-rc-ink aria-[current=page]:border-rc-line aria-[current=page]:bg-surface aria-[current=page]:before:absolute aria-[current=page]:before:inset-x-0 aria-[current=page]:before:top-0 aria-[current=page]:before:h-0.5 aria-[current=page]:before:bg-f1-red`}
               >
                 {COMMAND_CENTER_LINK.label}
               </Link>
               {NAV_GROUPS.map((group) => (
                 <div key={group.id}>
-                  <h2 className={`${EYEBROW} mb-1.5 mt-6`}>{group.label}</h2>
+                  <h2 className={`${EYEBROW} mb-2.5 mt-6`}>{group.label}</h2>
                   <MenuList links={group.links} pathname={pathname} onNavigate={close} />
                 </div>
               ))}
@@ -103,7 +108,7 @@ export function MobileNav({ pathname }: { pathname: string }) {
                 href={ENGINEER_LINK.href}
                 aria-current={ariaCurrent(ENGINEER_LINK, pathname)}
                 onClick={close}
-                className={`${MENU_BUTTON} mt-6 block py-3 text-center text-rc-ink aria-[current=page]:border-f1-red`}
+                className={`${MENU_BUTTON} mt-7 block py-3.5 text-center text-rc-ink aria-[current=page]:border-f1-red`}
               >
                 {ENGINEER_LINK.label}
               </Link>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { debriefHref, driverHref, grandPrixHref, predictedOrderHref, teamHref } from "./entityLinks";
+import { debriefHref, driverHref, grandPrixHref, predictedOrderHref, racePaceHref, teamHref } from "./entityLinks";
 
 describe("entity links", () => {
   it("escape ids into driver and team paths", () => {
@@ -13,6 +13,11 @@ describe("entity links", () => {
     expect(debriefHref(5)).toBe("/race-control/debriefs?round=5");
     expect(debriefHref(5, 2025)).toBe("/race-control/debriefs?round=5&year=2025");
     expect(debriefHref(null, 2025)).toBe("/race-control/debriefs?year=2025");
+  });
+
+  it("open the race pace section of a round's debrief", () => {
+    expect(racePaceHref(5)).toBe("/race-control/debriefs?round=5#race-pace");
+    expect(racePaceHref(5, 2025)).toBe("/race-control/debriefs?round=5&year=2025#race-pace");
   });
 
   it("open a Grand Prix round on a tab and a year when given", () => {

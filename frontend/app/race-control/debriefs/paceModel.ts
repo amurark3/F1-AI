@@ -99,3 +99,22 @@ export function satSunTitle(rows: readonly PaceRow[], directory?: NameDirectory)
   if (!best) return "Saturday's order held on Sunday";
   return `${surname(best.row, directory)}: P${best.from} on Saturday pace, P${best.to} on Sunday`;
 }
+
+/** The Command Center card's two lines: the fastest car, and its margin, Saturday rank and finish. */
+export function paceGlance(
+  rows: readonly PaceRow[],
+  directory?: NameDirectory,
+): { title: string; detail: string } | null {
+  const [fastest, second] = rows;
+  if (!fastest) return null;
+  const { quali, finish } = fastest.driver;
+  const parts = [
+    second ? `${second.driver.corrected_s.toFixed(2)} s a lap clear of ${surname(second, directory)}` : null,
+    quali ? `P${quali.rank} in qualifying, P1 on race pace` : null,
+    finishText(finish),
+  ];
+  return {
+    title: `Fastest race car: ${surname(fastest, directory)}`,
+    detail: parts.filter((part) => part !== null).join(" · "),
+  };
+}

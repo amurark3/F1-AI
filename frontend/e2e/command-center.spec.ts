@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
-import { OVERVIEW_SEGMENTS_2026 } from "../test/fixtures";
+import { OVERVIEW_SEGMENTS_2026, PREDICTION_REVIEW_R19 } from "../test/fixtures";
+import { DEBRIEF_PACE_R19, DEBRIEF_R19 } from "../test/fixtures/debrief";
 
 import { E2E_API_ORIGIN, mockBackend } from "./support/mockBackend";
 
@@ -101,4 +102,36 @@ test("a segment that fails before it has data says so, and only there", async ({
   await expect(rain).toContainText("21%");
   await expect(page.getByText("Weather feed unavailable", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Risk register unavailable", { exact: true })).toHaveCount(0);
+});
+
+test("the chances and race pace cards open the prediction and the debrief's pace section", async ({ page }) => {
+  const WIN_PCT = [10, 34, 27, 18];
+  const chances = {
+    ...PREDICTION_REVIEW_R19,
+    predictions: PREDICTION_REVIEW_R19.predictions.map((row, index) => ({ ...row, win_pct: WIN_PCT[index] ?? 0.2 })),
+  };
+  await page.route(`${E2E_API_ORIGIN}/api/predictions/2026/20/snapshot`, (route) =>
+    route.fulfill({ json: chances, headers: CORS_HEADERS }),
+  );
+  await page.route(`${E2E_API_ORIGIN}/api/race-control/debrief/2026/19`, (route) =>
+    route.fulfill({ json: DEBRIEF_R19.summary, headers: CORS_HEADERS }),
+  );
+  await page.route(`${E2E_API_ORIGIN}/api/race-control/debrief/2026/19/pace`, (route) =>
+    route.fulfill({ json: DEBRIEF_PACE_R19, headers: CORS_HEADERS }),
+  );
+  await page.goto("/race-control");
+
+  const prediction = page.getByRole("link", { name: /34% to win/ });
+  await expect(prediction).toBeVisible();
+  await expect(prediction).toHaveAttribute("href", /round=20&tab=predictions&view=order#predictions$/);
+  const pace = page.getByRole("link", { name: /Fastest race car: / });
+  await expect(pace).toBeVisible();
+  await expect(pace).toHaveAttribute("href", "/race-control/debriefs?round=19&year=2026#race-pace");
+});
+
+test("with no win chances and no pace, neither card shows", async ({ page }) => {
+  await page.goto("/race-control");
+  await expect(tile(page, "Title gap")).toContainText("Decided");
+  await expect(page.getByRole("link", { name: /to win$/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Fastest race car: / })).toHaveCount(0);
 });

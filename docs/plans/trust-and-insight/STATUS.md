@@ -21,7 +21,7 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | O2 Chat telemetry | in progress | task/o2 | |
 | O3 | done | fe98062 | owner sets up Sentry alerts per docs/OBSERVABILITY.md; prompt_leak, rate_limited, llm_budget_spent, calibration_drift emitters come with S4, S8, O4 |
 | O4 | done | 5c449d3 | scores nothing until M3 stores podium_probabilities in history (asked of M3) and calibration.json exists |
-| E1 Eval runner | in progress | task/e1 | |
+| E1 Eval runner | done | merged | `python -m app.evals.run` replaces scripts.eval_answers; run._ask duplicates ask_anonymously: dedupe once O2 frees chat.py (follow-up) |
 | E3 Offline evals | done | merged | 25 cases labelled from the 2026 regulation PDFs; recall baseline is None (report-only) until the owner measures it against the production index; SQL fuzz found no bypass |
 | E2, E4 | todo | | E2 after E1 (dataset.py); E4 after E1–E3 |
 | M1 Simulator | done | f638fc4 | |

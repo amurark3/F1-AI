@@ -132,3 +132,32 @@ def test_latest_returns_a_client_safe_error_on_failure(client, monkeypatch):
 
     assert "error_id" in body
     assert "season_driver_standing" not in str(body)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("path", "name"),
+    [("awards", "get_awards"), ("results-grid", "get_results_grid"), ("teammates", "get_teammates")],
+)
+def test_season_review_routes_return_the_payload(client, monkeypatch, path, name):
+    monkeypatch.setattr(champions_router, name, lambda year: {"year": year})
+
+    assert client.get(f"/champions/2026/{path}").json() == {"year": 2026}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("path", "name"),
+    [("awards", "get_awards"), ("results-grid", "get_results_grid"), ("teammates", "get_teammates")],
+)
+def test_season_review_routes_degrade_to_a_client_safe_error(client, monkeypatch, path, name):
+    def explode(year):
+        raise ValueError("no such table: race_data")
+
+    monkeypatch.setattr(champions_router, name, explode)
+
+    body = client.get(f"/champions/2026/{path}").json()
+
+    assert body["year"] == 2026
+    assert "error_id" in body
+    assert "race_data" not in str(body)

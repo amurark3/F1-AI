@@ -13,7 +13,7 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | S5 | removed | | no paid OpenF1 |
 | S6 Redaction | done | 6596958 | |
 | S7 Headers / CSP / CORS | done | 5a88d15 | owner: Render ALLOWED_ORIGINS must be https-only and set explicitly (http entries and the localhost default are dropped in production); Vercel NEXT_PUBLIC_API_URL is baked into the CSP |
-| S8 Rate limits + budget | todo | | after O2 (llm.py) and U3 (race_control.py) |
+| S8 Rate limits + budget | todo | | after O2 (llm.py); rebase over U5's race_control.py route; add limit_heavy to U3/U5 routes and the U2 calibration route; ip_hash on rate_limited events (O1) |
 | S9 Secret scanning | in progress | task/s9 | phase close: security-review |
 | S10 Hardening sweep | done | 9162250, a7e8e14, e290344 | model.sha256 recomputed after merging origin/main (retrain v2026.22.0); power-units cache on fix/audit-caches |
 | S11 Chat retention | done | 305c4a3 | first deploy purges prod chat rows older than 90 days, then daily; undo after delete is local-only (server rows gone); regenerate can't delete the replaced row yet (client has no row ids): follow-up |
@@ -27,10 +27,11 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | M1 Simulator | done | f638fc4 | |
 | M2 Calibration | done | 86dd41b | coverage gate uses discrete-aware measure (user, 2026-12-05): 0.843 in band; inclusive 0.910, self-consistency 0.865; no calibration.json committed yet |
 | M3 Probabilities in predictions | done | c2865d6 | all fields null + an 'unavailable' warning until a calibration.json ships; prediction_call stores podium_probabilities for O4 |
-| U3 Pit window | in progress | task/u3 | |
-| U1 Probabilities UI | in progress | task/u1 | |
+| U3 Pit window | done | 436b210 | no limit_heavy yet (S8 adds it); form defaults (lap 20, 1.0 s gap, age 10, rival lap 25, MEDIUM→HARD) and input controls are the agent's choice, not in the mockup: user to confirm |
+| U1 Probabilities UI | done | e9fad3d | confidence_low/high removed everywhere; dashes + footnote when uncalibrated; OrderPanels podium view still has hard-coded hex colours (pre-existing): follow-up |
 | U2 Calibration panel | done | 18d06a7 | 404 'not available yet' state until calibration.json ships; route gets its rate limit in S8 |
-| U5, U6 | todo | | U5 after U3 (race_control.py); U6 after U1+U5 |
+| U5 Race pace | in progress | task/u5 | |
+| U6 Command Center cards | todo | | after U5 |
 
 ## Outside this plan
 

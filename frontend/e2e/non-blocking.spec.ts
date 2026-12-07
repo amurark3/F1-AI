@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { OVERVIEW_SEGMENTS_2026, SEASON_2026 } from "../test/fixtures";
+import { SEASON_MODE } from "../test/fixtures/seasonStatus";
 
 import { E2E_API_ORIGIN, fulfillJson, mockBackend } from "./support/mockBackend";
 import { mockTelemetry } from "./support/mockTelemetry";
@@ -79,6 +80,7 @@ test.beforeEach(async ({ page }) => {
   await mockBackend(page);
   await page.route(`${E2E_API_ORIGIN}/api/schedule/*`, (route) => fulfillJson(route, SEASON_2026.schedule));
   await mockTelemetry(page);
+  await page.route(`${E2E_API_ORIGIN}/api/race-control/season-status`, (route) => fulfillJson(route, SEASON_MODE));
   for (const name of Object.keys(OVERVIEW_SEGMENTS_2026) as Array<keyof typeof OVERVIEW_SEGMENTS_2026>) {
     await page.route(`${E2E_API_ORIGIN}/api/race-control/overview/*/${name}`, (route) =>
       fulfillJson(route, OVERVIEW_SEGMENTS_2026[name]),
@@ -96,7 +98,10 @@ test("Command Center: the frame and skeletons paint, then each section fills on 
   await expect(page.locator('[aria-busy="true"]').first()).toBeVisible(AT_ONCE);
   await expect(page.getByRole("heading", { level: 2, name: "Projected podium" })).toHaveCount(0);
 
+  // The status picks the view: until it lands no weekend panel shows, whatever else has arrived.
   backend.release(segment("circuit"));
+  await expect(page.getByRole("heading", { level: 2, name: "History" })).toHaveCount(0);
+  backend.release("/season-status");
   await expect(page.getByRole("heading", { level: 2, name: "History" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Projected podium" })).toHaveCount(0);
 

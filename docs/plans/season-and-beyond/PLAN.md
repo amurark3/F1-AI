@@ -112,6 +112,82 @@ Merges A then B into dev after pinging `f1-ai-dc`, runs the full gates and Playw
 
 ---
 
+<<<<<<< HEAD
+## Off-season Race Control (user request 2026-12-06, ahead of the queue)
+
+Mockup: [`off-season-mockup.html`](off-season-mockup.html), real 2026 f1db data.
+
+### What and why
+
+Once the season is over, `/race-control` should stop showing a dead weekend. It shows the finished season and what's known about the next one.
+
+### Decisions
+
+- **Season of record** = the latest year with a Grand Prix classification in f1db, not the clock. On 1 January the clock says 2027, but f1db has no 2027 results.
+- **Complete** = every round of that year in f1db's `race` table has a classification.
+- **Mode (user, 2026-12-06):**
+  - `off_season` while the season of record is complete, until 1 January of the next season (00:00 UTC).
+  - It flips to `season` from then, but only if f1db has that season's calendar. The weekend Command Center reads f1db alone: on 2026-12-06 every 2027 overview segment failed with "f1db has no calendar for 2027 yet". A scratch f1db with a 2027 calendar served all five segments.
+  - `switches_at` = 1 January when f1db has the calendar, otherwise null. `switch_waits_for: "f1db_calendar"` names the wait.
+  - The earlier "7 days before testing / round 1" rules were replaced by this one.
+- **Next season's calendar:** OpenF1 `meetings` + `sessions` first (OpenF1 already had all 24 rounds of 2027, plus testing in Sakhir, on 2026-12-06), then f1db, then Jolpica. Each remote source is cached for 24 h, and a failure for 5 min. `next.testing` gives the first pre-season test. **Nothing is typed in by hand.**
+- **Venue flags** (only when the calendar comes from f1db, where circuit ids are canonical):
+  - `new` = the circuit has never held a Grand Prix (`circuit.total_races_held` = 0).
+  - `returning` = held one before, but not in the season of record.
+  - Jolpica rows carry no flag.
+- **Sprint weekends** = rounds with a sprint date (f1db `sprint_race_date`; Jolpica `Sprint`).
+- **The off-season view** replaces the weekend hero and weekend panels. In order:
+  - The hero: champion, constructors' champion, decided round, and four tiles.
+  - The next-season panel: the unpublished state, or the published state with the countdown (`Countdown` kit), round and sprint count, and a calendar list with venue flags.
+  - "{year} in review": four award tiles (`wins`, `poles`, `places_gained`, `classified_every_race`) from the season-review awards endpoint, linking to `/race-control/champions/{year}`.
+  - Final standings: drivers' top 10 and every constructor (`RankBars`).
+  - Then the existing glance boards (SeasonBoard, RecordBook …), unchanged.
+- **Colours:** gold for the champion, decided round and P1. Silver and bronze for P2/P3 standings numbers. `--rc-blue` for the "Sprint" and venue tags (info). Team colours as data.
+- **Loading:** the status is its own seeded segment. Until it resolves, the hero slot shows its skeleton. Each off-season section is its own `Section` with its own skeleton and request (status, champions season detail, awards, standings), reusing existing endpoints.
+
+### Contract
+
+`GET /api/race-control/season-status`
+
+```json
+{"mode": "off_season", "season": 2026, "complete": true, "switches_at": null,
+ "next": {"year": 2027, "published": false, "source": null, "checked": ["f1db", "jolpica"],
+          "rounds": 0, "sprints": 0, "first": null, "venues": []}}
+```
+
+Published:
+
+```json
+"next": {"year": 2027, "published": true, "source": "f1db", "checked": ["f1db"], "rounds": 24, "sprints": 10,
+         "first": {"round": 1, "code": "AUS", "name": "Australian Grand Prix", "date": "2027-03-07", "start": "2027-03-05T01:30:00Z"},
+         "venues": [{"round": 1, "code": "AUS", "name": "Australian Grand Prix", "date": "2027-03-07", "sprint": false, "flag": null}]}
+```
+
+- `start` is the first session's UTC start when known; otherwise null, and the countdown runs to the race date.
+- Errors use `client_error`.
+- The route sits in a new `backend/app/api/routers/season_status.py`, so it stays clear of `race_control.py`.
+
+### Task OA: backend (worktree `feat/off-season-api`, one Sonnet agent)
+
+- `app/data/season_status.py` (pure decisions plus f1db queries), a Jolpica `schedule(year)` in `app/data/jolpica.py`, the router, and registration in `app/api/routes.py`.
+- TDD covers: the season of record vs the clock, a complete vs incomplete season, unpublished, published by f1db, published by Jolpica (no flags), new vs returning venues, the 7-day switch, a Jolpica failure (unpublished, with `checked` still listed), and the cache.
+- Gates: full pytest at 100 %, Ruff.
+
+### Task OB: frontend (worktree `feat/off-season-ui`, one Sonnet agent, against the contract)
+
+- `frontend/app/race-control/offseason/`: `OffSeasonView.tsx`, `OffSeasonHero.tsx`, `NextSeasonPanel.tsx`, `ReviewHighlights.tsx` (reuses the champions `SeasonAwards` through an `only` prop rather than a copy), `FinalStandings.tsx`, `offSeasonModel.ts`.
+- `page.tsx` adds the status seed. `CommandCenterView.tsx` chooses between the off-season view and today's view from the status. While the status is pending, it shows the hero skeleton and doesn't render the weekend panels.
+- Kit first: `PageHero`, `StatTile(s)`, `Countdown`, `RankBars`, `SectionHead`, `Section`, names kit.
+- TDD and all frontend gates, including Playwright: off-season unpublished, off-season published (mocked 2027), status in `season` mode renders today's view, and status failure falls back to today's view.
+
+### Coordinator
+
+Ping `f1-ai-dc` (CommandCenterView was its U6), merge OA and OB in a combined worktree, run all gates, render against real f1db, fast-forward dev, and update STATUS.
+
+### Decided: no change to other pages (user, 2026-12-06)
+
+Every other page uses `currentSeason()` = the clock year. On 1 January, Standings, Teams & Drivers and the rest will ask for 2027, which has no data. The user chose to leave them on the clock year: by then the 2027 calendar should be out. Until round 1, those pages show 2027 without results.
+=======
 ## Feature 2: Title odds
 
 Mockup: [`odds-mockup.html`](odds-mockup.html), real 2026 standings with odds from the prototype model.
@@ -199,3 +275,4 @@ Prototype (2026-12-06), walk-forward over 240 rounds of 2014–2025, Brier summe
 ### Coordinator
 
 Before merging, ping `f1-ai-dc`. Then merge 2A and 2B in a combined worktree, run all gates, render against real f1db (backend `ALLOWED_ORIGINS` set to the dev port), compare with the mockup, fast-forward dev, and update STATUS.
+>>>>>>> dev

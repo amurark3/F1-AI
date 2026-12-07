@@ -209,3 +209,39 @@ def constructor_standings(year: int, round_num: int) -> list[dict]:
         ]
     except (KeyError, TypeError, ValueError) as exc:
         raise JolpicaUnavailableError(f"constructorstandings: unreadable row ({exc})") from exc
+
+
+_SESSION_KEYS = (
+    "FirstPractice",
+    "SecondPractice",
+    "ThirdPractice",
+    "SprintQualifying",
+    "SprintShootout",
+    "Sprint",
+    "Qualifying",
+)
+
+
+def _start(race: dict) -> str | None:
+    """The weekend's earliest session start, ``YYYY-MM-DDTHH:MM:SSZ``; ``None`` when no session has a time."""
+    parts = [race, *(race.get(key, {}) for key in _SESSION_KEYS)]
+    starts = [f"{part['date']}T{part['time']}" for part in parts if part.get("date") and part.get("time")]
+    return min(starts, default=None)
+
+
+def schedule(year: int) -> list[dict]:
+    """The season's calendar: ``round``, ``name``, ``date``, ``start`` (UTC or ``None``) and ``sprint``; empty if unpublished."""
+    data = _get(f"{year}/races", {"limit": PAGE_LIMIT})
+    try:
+        return [
+            {
+                "round": int(race["round"]),
+                "name": race["raceName"],
+                "date": race["date"],
+                "start": _start(race),
+                "sprint": "Sprint" in race,
+            }
+            for race in data["RaceTable"]["Races"]
+        ]
+    except (KeyError, TypeError, ValueError) as exc:
+        raise JolpicaUnavailableError(f"races: unreadable row ({exc})") from exc

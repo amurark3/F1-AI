@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · Race Control off-season (real 2026 f1db data)</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --background:#07090d; --surface:#0d111b; --rc-hero:#0b0f18; --rc-raised:#121826; --rc-line:#1e2633; --rc-line-soft:#161d28; --rc-dim:#3a4254;
+    --rc-ink:#f0f2f6; --rc-ink-2:#aeb6c6; --rc-ink-3:#7f8797; --rc-gold:#ffc93c; --rc-blue:#4c8dff; --rc-red-text:#ff4655; --rc-gain:#00d66b; --rc-silver:#c9ced8; --rc-bronze:#c98b52;
+    --display:"Barlow Condensed",sans-serif; --sans:"Geist",system-ui,sans-serif; --mono:"Geist Mono",ui-monospace,monospace; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--background); color:var(--rc-ink); font:14px/1.45 var(--sans); }
+  .wrap { max-width:1280px; margin:0 auto; padding:28px 32px 80px; }
+  .eyebrow { font:600 11px/1 var(--mono); letter-spacing:.22em; text-transform:uppercase; color:var(--rc-ink-3); }
+  .note { border:1px dashed var(--rc-line); color:var(--rc-ink-3); font:12px/1.5 var(--mono); padding:10px 14px; margin-bottom:28px; }
+  .hero { background:var(--rc-hero); border-bottom:1px solid var(--rc-line); padding:30px 0 28px; }
+  .hero h1 { font:800 72px/.92 var(--display); text-transform:uppercase; margin:12px 0 0; }
+  .hero .rule { width:72px; height:3px; background:var(--rc-gold); margin:18px 0 14px; }
+  .hero .meta { color:var(--rc-ink-2); }
+  .tiles { display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid var(--rc-line); border-bottom:1px solid var(--rc-line); margin-top:26px; }
+  .tile { padding:16px 18px; border-right:1px solid var(--rc-line); }
+  .tile:last-child { border-right:0; }
+  .tile .v { font:700 40px/1 var(--display); margin-top:10px; }
+  .tile .v small { font:600 18px var(--display); color:var(--rc-ink-3); margin-left:4px; }
+  .tile .s { color:var(--rc-ink-3); font:12px var(--mono); margin-top:6px; }
+  section { margin-top:52px; }
+  .head { display:flex; align-items:end; justify-content:space-between; gap:24px; border-bottom:1px solid var(--rc-line); padding-bottom:12px; margin-bottom:18px; }
+  .head h2 { font:700 30px/1 var(--display); text-transform:uppercase; margin:0; }
+  .head .num { color:var(--rc-red-text); font:600 12px var(--mono); margin-right:10px; }
+  .head .meta { color:var(--rc-ink-3); font:12px/1.5 var(--mono); text-align:right; max-width:480px; }
+  .head a, .link { color:var(--rc-ink); font:600 11px var(--mono); letter-spacing:.16em; text-transform:uppercase; text-decoration:none; border-bottom:1px solid var(--rc-red-text); padding-bottom:3px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .panel { background:var(--surface); border:1px solid var(--rc-line); padding:20px 22px; }
+  .panel h3 { font:700 22px/1.05 var(--display); text-transform:uppercase; margin:8px 0 10px; }
+  .muted { color:var(--rc-ink-2); }
+  .small { color:var(--rc-ink-3); font:12px/1.6 var(--mono); }
+  .awards { display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid var(--rc-line); border-left:1px solid var(--rc-line); }
+  .award { background:var(--surface); padding:16px 18px; border-right:1px solid var(--rc-line); border-bottom:1px solid var(--rc-line); }
+  .award .who { display:flex; gap:8px; align-items:center; font-weight:600; margin-top:10px; }
+  .bar { width:3px; height:15px; }
+  .award .fig { font:600 38px/1 var(--mono); margin-top:10px; }
+  .award .fig small { font:500 12px var(--mono); color:var(--rc-ink-3); margin-left:6px; }
+  .award .sub { color:var(--rc-ink-3); font:12px var(--mono); margin-top:10px; }
+  .rank { display:grid; grid-template-columns:22px 1fr 60px; gap:10px; align-items:center; padding:7px 0; border-bottom:1px solid var(--rc-line-soft); font-variant-numeric:tabular-nums; }
+  .rank .p { color:var(--rc-ink-3); font:500 12px var(--mono); text-align:right; }
+  .rank .n { display:flex; gap:8px; align-items:center; }
+  .rank .n .code { font:600 12px var(--mono); color:var(--rc-ink-2); }
+  .rank .pts { text-align:right; font:600 13px var(--mono); }
+  .rank .track { grid-column:2 / -1; height:3px; background:var(--rc-line-soft); margin-top:-3px; }
+  .rank .track i { display:block; height:100%; }
+  .cal { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--rc-line); border:1px solid var(--rc-line); margin-top:14px; }
+  .cal div { background:var(--surface); padding:10px 12px; font:12px var(--mono); color:var(--rc-ink-2); }
+  .cal b { color:var(--rc-ink); font-weight:600; }
+  .tag { display:inline-block; border:1px solid var(--rc-blue); color:var(--rc-blue); font:600 10px var(--mono); letter-spacing:.14em; text-transform:uppercase; padding:3px 6px; margin-left:6px; }
+  .count { display:flex; gap:18px; margin:14px 0 4px; }
+  .count div { font:700 44px/1 var(--display); }
+  .count small { display:block; font:600 10px var(--mono); letter-spacing:.18em; color:var(--rc-ink-3); margin-top:6px; }
+  .example { border:1px dashed var(--rc-dim); }
+  .later { color:var(--rc-ink-3); font:12px/1.6 var(--mono); margin-top:16px; border-top:1px dashed var(--rc-line); padding-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="note">MOCKUP · /race-control in off-season mode (switches on once the season's last round is classified; switches back 7 days before round 1 of the next season). Every number is real 2026 f1db data. The right-hand "2027" panel is shown in both states: as it reads today (no source has published 2027), and an example of the published layout drawn with the 2026 calendar, clearly not 2027 data.</div>
+
+  <div class="hero">
+    <div class="eyebrow" style="color:var(--rc-gold)">Off-season · 2026 season complete</div>
+    <h1 id="champ"></h1>
+    <div class="rule"></div>
+    <div class="meta" id="meta"></div>
+    <div class="tiles" id="tiles"></div>
+  </div>
+
+  <section>
+    <div class="two">
+      <div class="panel">
+        <div class="eyebrow">Next season</div>
+        <h3>2027 · not published yet</h3>
+        <p class="muted">No source we use has the 2027 calendar yet (f1db, Jolpica). This panel fills in by itself when one does: rounds, sprint weekends, new and returning venues, and a countdown to round 1.</p>
+        <p class="small">Checked daily. Nothing here is typed in by hand.</p>
+        <div class="later">Until then: the full 2026 review, the final standings and the record book are below.</div>
+      </div>
+      <div class="panel example">
+        <div class="eyebrow">Example only · layout once published, drawn with the 2026 calendar</div>
+        <h3 id="exTitle"></h3>
+        <div class="count"><div>91<small>DAYS</small></div><div>14<small>HRS</small></div><div>22<small>MIN</small></div></div>
+        <div class="small" id="exFirst"></div>
+        <div class="cal" id="exCal"></div>
+        <div class="small" style="margin-top:10px" id="exFoot"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><div><span class="num">01</span><h2 style="display:inline">2026 in review</h2></div><a href="#">Full season review →</a></div>
+    <div class="awards" id="awards"></div>
+  </section>
+
+  <section>
+    <div class="head"><div><span class="num">02</span><h2 style="display:inline">Final standings</h2></div><div class="meta">After all 23 rounds · sprints included</div></div>
+    <div class="two">
+      <div class="panel"><div class="eyebrow">Drivers · top 10</div><div id="drivers" style="margin-top:10px"></div></div>
+      <div class="panel"><div class="eyebrow">Constructors</div><div id="teams" style="margin-top:10px"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><div><span class="num">03</span><h2 style="display:inline">Record book and season boards</h2></div><div class="meta">The existing glance boards (SeasonBoard, RecordBook), unchanged</div></div>
+    <div class="panel small">[ existing boards render here as today ]</div>
+  </section>
+</div>
+<script>
+const D = {"awards": {"year": 2026, "rounds_run": 23, "rounds_total": 23, "provisional": false, "awards": [{"id": "wins", "label": "Most wins", "value": 10, "unit": "wins", "winners": [{"driver_id": "kimi-antonelli", "name": "Kimi Antonelli", "last_name": "Antonelli", "code": "ANT", "team_id": "mercedes", "team_name": "Mercedes"}], "next": {"driver": {"driver_id": "max-verstappen", "name": "Max Verstappen", "last_name": "Verstappen", "code": "VER", "team_id": "red-bull", "team_name": "Red Bull"}, "value": 5}, "note": null}, {"id": "poles", "label": "Most pole positions", "value": 7, "unit": "poles", "winners": [{"driver_id": "kimi-antonelli", "name": "Kimi Antonelli", "last_name": "Antonelli", "code": "ANT", "team_id": "mercedes", "team_name": "Mercedes"}], "next": {"driver": {"driver_id": "george-russell", "name": "George Russell", "last_name": "Russell", "code": "RUS", "team_id": "mercedes", "team_name": "Mercedes"}, "value": 6}, "note": null}, {"id": "podiums", "label": "Most podiums", "value": 18, "unit": "podiums", "winners": [{"driver_id": "kimi-antonelli", "name": "Kimi Antonelli", "last_name": "Antonelli", "code": "ANT", "team_id": "mercedes", "team_name": "Mercedes"}], "next": {"driver": {"driver_id": "max-verstappen", "name": "Max Verstappen", "last_name": "Verstappen", "code": "VER", "team_id": "red-bull", "team_name": "Red Bull"}, "value": 14}, "note": null}, {"id": "points_finishes", "label": "Points in most races", "value": 22, "unit": "of 23", "winners": [{"driver_id": "lewis-hamilton", "name": "Lewis Hamilton", "last_name": "Hamilton", "code": "HAM", "team_id": "ferrari", "team_name": "Ferrari"}], "next": {"driver": {"driver_id": "kimi-antonelli", "name": "Kimi Antonelli", "last_name": "Antonelli", "code": "ANT", "team_id": "mercedes", "team_name": "Mercedes"}, "value": 21}, "note": null}, {"id": "places_gained", "label": "Most places gained", "value": 48, "unit": "places", "winners": [{"driver_id": "sergio-perez", "name": "Sergio P\u00e9rez", "last_name": "P\u00e9rez", "code": "PER", "team_id": "cadillac", "team_name": "Cadillac"}], "next": {"driver": {"driver_id": "max-verstappen", "name": "Max Verstappen", "last_name": "Verstappen", "code": "VER", "team_id": "red-bull", "team_name": "Red Bull"}, "value": 45}, "note": "grid to flag \u00b7 classified finishes from a grid slot"}, {"id": "average_finish", "label": "Best average finish", "value": 3.3, "unit": "avg", "winners": [{"driver_id": "kimi-antonelli", "name": "Kimi Antonelli", "last_name": "Antonelli", "code": "ANT", "team_id": "mercedes", "team_name": "Mercedes"}], "next": {"driver": {"driver_id": "max-verstappen", "name": "Max Verstappen", "last_name": "Verstappen", "code": "VER", "team_id": "red-bull", "team_name": "Red Bull"}, "value": 3.7}, "note": null}, {"id": "classified_every_race", "label": "Classified in every race", "value": 23, "unit": "of 23", "winners": [{"driver_id": "kimi-antonelli", "name": "Kimi Antonelli", "last_name": "Antonelli", "code": "ANT", "team_id": "mercedes", "team_name": "Mercedes"}], "next": null, "note": null}, {"id": "retirements", "label": "Most retirements", "value": 15, "unit": "races", "winners": [{"driver_id": "lance-stroll", "name": "Lance Stroll", "last_name": "Stroll", "code": "STR", "team_id": "aston-martin", "team_name": "Aston Martin"}], "next": {"driver": {"driver_id": "valtteri-bottas", "name": "Valtteri Bottas", "last_name": "Bottas", "code": "BOT", "team_id": "cadillac", "team_name": "Cadillac"}, "value": 11}, "note": "DNF, DNS or not classified"}]}, "drivers": [[1, "Kimi Antonelli", "Antonelli", "ANT", 442, "mercedes"], [2, "Max Verstappen", "Verstappen", "VER", 341, "red-bull"], [3, "George Russell", "Russell", "RUS", 294, "mercedes"], [4, "Lando Norris", "Norris", "NOR", 284, "mclaren"], [5, "Lewis Hamilton", "Hamilton", "HAM", 283, "ferrari"], [6, "Charles Leclerc", "Leclerc", "LEC", 262, "ferrari"], [7, "Oscar Piastri", "Piastri", "PIA", 200, "mclaren"], [8, "Isack Hadjar", "Hadjar", "HAD", 130, "red-bull"], [9, "Liam Lawson", "Lawson", "LAW", 91, "racing-bulls"], [10, "Pierre Gasly", "Gasly", "GAS", 54, "alpine"]], "teams": [[1, "Mercedes", "mercedes", 736], [2, "Ferrari", "ferrari", 545], [3, "Red Bull", "red-bull", 485], [4, "McLaren", "mclaren", 484], [5, "Racing Bulls", "racing-bulls", 116], [6, "Alpine", "alpine", 89], [7, "Haas", "haas", 32], [8, "Audi", "audi", 29], [9, "Williams", "williams", 16], [10, "Aston Martin", "aston-martin", 7], [11, "Cadillac", "cadillac", 0]], "cal": [[1, "AUS", "Australian Grand Prix", "2026-03-08", 0], [2, "CHN", "Chinese Grand Prix", "2026-03-15", 1], [3, "JPN", "Japanese Grand Prix", "2026-03-29", 0], [4, "MIA", "Miami Grand Prix", "2026-05-03", 1], [5, "CAN", "Canadian Grand Prix", "2026-05-24", 1], [6, "MCO", "Monaco Grand Prix", "2026-06-07", 0], [7, "BAR", "Barcelona-Catalunya Grand Prix", "2026-06-14", 0], [8, "AUT", "Austrian Grand Prix", "2026-06-28", 0], [9, "GBR", "British Grand Prix", "2026-07-05", 1], [10, "BEL", "Belgian Grand Prix", "2026-07-19", 0], [11, "HUN", "Hungarian Grand Prix", "2026-07-26", 0], [12, "NLD", "Dutch Grand Prix", "2026-08-23", 1], [13, "ITA", "Italian Grand Prix", "2026-09-06", 0], [14, "ESP", "Spanish Grand Prix", "2026-09-13", 0], [15, "AZE", "Azerbaijan Grand Prix", "2026-09-26", 0], [16, "BHR", "Bahrain Grand Prix", "2026-10-04", 0], [17, "SGP", "Singapore Grand Prix", "2026-10-11", 1], [18, "USA", "United States Grand Prix", "2026-10-25", 0], [19, "MEX", "Mexican Grand Prix", "2026-11-01", 0], [20, "SAO", "S\u00e3o Paulo Grand Prix", "2026-11-08", 0], [21, "LAS", "Las Vegas Grand Prix", "2026-11-22", 0], [22, "QAT", "Qatar Grand Prix", "2026-11-29", 0], [23, "ABD", "Abu Dhabi Grand Prix", "2026-12-06", 0]], "colors": {"red-bull": "#3671C6", "mclaren": "#FF8000", "ferrari": "#E8002D", "mercedes": "#27F4D2", "aston-martin": "#229971", "williams": "#64C4FF", "racing-bulls": "#6692FF", "haas": "#B6BABD", "alpine": "#FF87BC", "audi": "#FF0000", "cadillac": "#E0D4B8", "kick-sauber": "#52E252"}, "neutral": "#6B7280"};
+const col = (t) => D.colors[t] || D.neutral;
+const [c1, c2] = D.drivers;
+document.getElementById("champ").textContent = `${c1[1]}, 2026 World Champion`;
+const teamName = (id) => (D.teams.find((t) => t[2] === id) || [])[1] || id;
+document.getElementById("meta").textContent = `${teamName(c1[5])} · title decided in round 19, Mexico City · ${D.teams[0][1]} win the constructors' title on ${D.teams[0][3]} points`;
+const wins = D.awards.awards.find((a) => a.id === "wins");
+const tiles = [
+  ["Points", c1[4], "pts", "after all 23 rounds"],
+  ["Wins", wins.value, "of 23", `next best: ${wins.next.driver.code} ${wins.next.value}`],
+  ["Margin", c1[4] - c2[4], "pts", `over ${c2[1]} · ${c2[4]} pts`],
+  ["Constructors' champion", D.teams[0][1], "", `${D.teams[0][3]} pts`],
+];
+document.getElementById("tiles").innerHTML = tiles.map(([l, v, u, s]) => `<div class="tile"><div class="eyebrow">${l}</div><div class="v">${v}<small>${u}</small></div><div class="s">${s}</div></div>`).join("");
+
+const pick = ["wins", "poles", "places_gained", "classified_every_race"];
+document.getElementById("awards").innerHTML = pick.map((id) => D.awards.awards.find((a) => a.id === id)).filter(Boolean).map((a) => {
+  const w = a.winners[0];
+  const c = a.id === "wins" ? "var(--rc-gold)" : a.id === "places_gained" ? "var(--rc-gain)" : "var(--rc-ink)";
+  return `<div class="award"><div class="eyebrow">${a.label}</div><div class="who"><span class="bar" style="background:${col(w.team_id)}"></span>${w.name}</div><div class="fig" style="color:${c}">${a.id === "places_gained" ? "+" : ""}${a.value}<small>${a.unit}</small></div><div class="sub">${a.next ? `Next: ${a.next.driver.code} ${a.next.value}` : ""}</div></div>`;
+}).join("");
+
+const medal = (p) => (p === 1 ? "var(--rc-gold)" : p === 2 ? "var(--rc-silver)" : p === 3 ? "var(--rc-bronze)" : "var(--rc-ink-3)");
+const maxD = D.drivers[0][4];
+document.getElementById("drivers").innerHTML = D.drivers.map(([p, n, ln, code, pts, t]) => `<div class="rank"><div class="p" style="color:${medal(p)}">${p}</div><div class="n"><span class="bar" style="background:${col(t)}"></span><span class="code">${code}</span>${ln}</div><div class="pts">${pts}</div><div class="track"><i style="width:${(pts / maxD) * 100}%;background:${col(t)}"></i></div></div>`).join("");
+const maxT = D.teams[0][3];
+document.getElementById("teams").innerHTML = D.teams.map(([p, n, id, pts]) => `<div class="rank"><div class="p" style="color:${medal(p)}">${p}</div><div class="n"><span class="bar" style="background:${col(id)}"></span>${n}</div><div class="pts">${pts}</div><div class="track"><i style="width:${(pts / maxT) * 100}%;background:${col(id)}"></i></div></div>`).join("");
+
+const cal = D.cal;
+document.getElementById("exTitle").textContent = `${cal.length} rounds · ${cal.filter((r) => r[4]).length} sprint weekends`;
+document.getElementById("exFirst").textContent = `Countdown to round 1, ${cal[0][2]} · ${cal[0][3]}`;
+document.getElementById("exCal").innerHTML = cal.slice(0, 8).map(([r, a, n, d, s]) => `<div><b>R${r} ${a}</b>${s ? '<span class="tag">Sprint</span>' : ""}<br>${d}</div>`).join("");
+document.getElementById("exFoot").textContent = `+${cal.length - 8} more · new and returning venues are flagged against the previous season`;
+</script>
+</body>
+</html>

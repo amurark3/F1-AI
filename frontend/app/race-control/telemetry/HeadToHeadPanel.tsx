@@ -3,6 +3,8 @@
 import { useMemo } from "react";
 
 import { AnalysisGate, AnalysisWarnings, ModeledNote } from "./AnalysisNotice";
+import { cornerDistances, fadeZones, straights } from "./energyModel";
+import { EnergyPanel } from "./EnergyPanel";
 import { LapCard, MiniSectorCard } from "./HeadToHeadCards";
 import { pairColours, rankedDrivers, resolvePair, traceRows } from "./headToHeadModel";
 import { resolveSegment } from "./qualifyingSegments";
@@ -24,12 +26,19 @@ function Comparison({ data, part }: { data: ComparisonResponse; part?: string })
   const codes = { a: data.a?.driver.code ?? "A", b: data.b?.driver.code ?? "B" };
   const colours = pairColours(data);
   const rows = useMemo(() => traceRows(data.trace, data.gap), [data.trace, data.gap]);
+  const found = useMemo(
+    () => straights(rows, cornerDistances(data.map, data.corner_markers)),
+    [rows, data.map, data.corner_markers],
+  );
+  const length = rows.at(-1)?.distance ?? 0;
+  const zones = { a: fadeZones(found, "a", length), b: fadeZones(found, "b", length) };
   return (
     <div className="space-y-4">
       <div className="grid gap-5 lg:grid-cols-2">
         <LapCard data={data} colours={colours} codes={codes} part={part} />
         <MiniSectorCard data={data} colours={colours} codes={codes} />
-        <TelemetryTraces rows={rows} colours={colours} codes={codes} />
+        <TelemetryTraces rows={rows} colours={colours} codes={codes} fades={zones} />
+        <EnergyPanel found={found} codes={codes} colours={colours} />
       </div>
       <AnalysisWarnings warnings={data.warnings} />
       <ModeledNote

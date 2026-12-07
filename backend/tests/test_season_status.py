@@ -1,4 +1,4 @@
-"""Tests for app.data.season_status and its route: season of record, the 7-day switch, calendar sources.
+"""Tests for app.data.season_status and its route: season of record, the 1 January switch, calendar sources.
 
 f1db is a tiny hand-built database; Jolpica is a fake ``schedule``. Nothing touches the network.
 """
@@ -124,7 +124,7 @@ def test_season_of_record_ignores_the_clock_and_unpublished_next(db, monkeypatch
     assert status["season"] == 2026
     assert status["complete"]
     assert status["mode"] == "off_season"
-    assert status["switches_at"] is None
+    assert (status["switches_at"], status["switch_waits_for"]) == (None, None)
     assert status["next"] == {
         "year": 2027,
         "published": False,
@@ -172,23 +172,26 @@ def test_published_by_f1db_with_flags_and_sprints(db, monkeypatch):
         "start": "2027-03-05T01:30:00Z",
     }
     assert [(v["sprint"], v["flag"]) for v in nxt["venues"]] == [(False, None), (True, "new"), (False, "returning")]
-    assert status["switches_at"] == "2027-02-26T01:30:00Z"
-    assert status["mode"] == "off_season"
+    assert status["switches_at"] == "2027-01-01T00:00:00Z"
+    assert (status["mode"], status["switch_waits_for"]) == ("off_season", None)
 
 
-def test_switch_back_seven_days_before_the_first_session(db, monkeypatch):
+def test_f1db_calendar_flips_the_mode_at_new_year_to_the_second(db, monkeypatch):
     no_jolpica(monkeypatch)
     edit(db, publish_2027)
-    assert ss.season_status(datetime(2027, 2, 26, 1, 29, 59, tzinfo=UTC))["mode"] == "off_season"
-    assert ss.season_status(datetime(2027, 2, 26, 1, 30, tzinfo=UTC))["mode"] == "season"
+    before = ss.season_status(datetime(2026, 12, 31, 23, 59, 59, tzinfo=UTC))
+    assert (before["mode"], before["switches_at"]) == ("off_season", "2027-01-01T00:00:00Z")
+    after = ss.season_status(datetime(2027, 1, 1, 0, 0, 0, tzinfo=UTC))
+    assert (after["mode"], after["switches_at"], after["switch_waits_for"]) == ("season", "2027-01-01T00:00:00Z", None)
 
 
-def test_untimed_first_session_falls_back_to_race_date(db, monkeypatch):
-    no_jolpica(monkeypatch)
-    edit(db, lambda c: publish_2027(c, fp1=(None, None), time=None))
-    status = ss.season_status(NOW)
-    assert status["next"]["first"]["start"] is None
-    assert status["switches_at"] == "2027-02-28T00:00:00Z"
+def test_after_new_year_without_f1db_calendar_waits_for_it(db, monkeypatch):
+    serve_openf1(monkeypatch)
+    status = ss.season_status(datetime(2027, 1, 5, tzinfo=UTC))
+    assert (status["mode"], status["switches_at"], status["switch_waits_for"]) == ("off_season", None, "f1db_calendar")
+    edit(db, publish_2027)  # f1db gains the calendar later: the next computation flips
+    status = ss.season_status(datetime(2027, 1, 5, tzinfo=UTC))
+    assert (status["mode"], status["switch_waits_for"]) == ("season", None)
 
 
 def test_published_by_jolpica_has_no_flags(db, monkeypatch):
@@ -315,28 +318,13 @@ def test_openf1_without_last_season_sets_no_flags(db, monkeypatch):
     assert {v["flag"] for v in ss.season_status(NOW)["next"]["venues"]} == {None}
 
 
-def test_switch_is_seven_days_before_testing_to_the_second(db, monkeypatch):
-    serve_openf1(monkeypatch)
-    assert ss.season_status(datetime(2027, 2, 17, 3, 59, 59, tzinfo=UTC))["mode"] == "off_season"
-    status = ss.season_status(datetime(2027, 2, 17, 4, 0, 0, tzinfo=UTC))
-    assert (status["mode"], status["switches_at"]) == ("season", "2027-02-17T04:00:00Z")
-
-
-def test_no_testing_known_falls_back_to_round_one(db, monkeypatch):
-    serve_openf1(monkeypatch, testing=None)
-    assert ss.season_status(NOW)["switches_at"] == "2027-02-26T01:30:00Z"
-
-
-def test_testing_alone_still_sets_the_switch(db, monkeypatch):
+def test_remote_only_calendar_never_sets_the_switch_fields_when_unpublished(db, monkeypatch):
     serve_openf1(monkeypatch, rounds=[])
     no_jolpica(monkeypatch)
-    status = ss.season_status(NOW)
+    status = ss.season_status(datetime(2027, 1, 5, tzinfo=UTC))
     assert status["next"]["checked"] == ["openf1", "f1db", "jolpica"]
-    assert (status["next"]["published"], status["next"]["testing"], status["switches_at"]) == (
-        False,
-        TESTING,
-        "2027-02-17T04:00:00Z",
-    )
+    assert (status["next"]["published"], status["next"]["testing"]) == (False, TESTING)
+    assert (status["mode"], status["switches_at"], status["switch_waits_for"]) == ("off_season", None, None)
 
 
 def test_openf1_failure_falls_through_to_f1db_then_jolpica(db, monkeypatch):

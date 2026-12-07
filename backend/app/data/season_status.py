@@ -3,13 +3,14 @@
 The season of record is the latest year f1db holds a Grand Prix classification
 for, not the clock: on 1 January the clock says a year f1db has no results for.
 The next calendar comes from OpenF1, else f1db, else Jolpica (OpenF1 and Jolpica cached 24 h, failures 5 min).
-The page switches back 7 days before pre-season testing (OpenF1), or before round 1 when no testing is known.
+The mode flips to ``season`` on 1 January of the next year, but only once f1db holds that
+calendar (the weekend Command Center reads f1db alone); never from a remote-only calendar.
 Nothing is typed in: with neither source, the answer says "unpublished".
 """
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 import threading
 import time
 from typing import TYPE_CHECKING
@@ -28,7 +29,6 @@ if TYPE_CHECKING:
 
 logger = structlog.get_logger()
 
-SWITCH_BACK_DAYS = 7
 CACHE_SECONDS = 24 * 3600
 FAILURE_CACHE_SECONDS = 300
 ISO = "%Y-%m-%dT%H:%M:%SZ"
@@ -51,6 +51,7 @@ _ROUND_META = """
     FROM race r JOIN grand_prix gp ON gp.id = r.grand_prix_id JOIN circuit c ON c.id = r.circuit_id
     WHERE r.year = ?
 """
+_HAS_CALENDAR = "SELECT COUNT(*) FROM race WHERE year = ?"
 _CODES = "SELECT full_name, abbreviation FROM grand_prix"
 
 
@@ -70,10 +71,6 @@ def _venue_flag(held: int, in_record: bool) -> str | None:
 
 def _iso(moment: datetime) -> str:
     return moment.strftime(ISO)
-
-
-def _parse(text: str) -> datetime:
-    return datetime.strptime(text, ISO if "T" in text else "%Y-%m-%d").replace(tzinfo=UTC)
 
 
 def _f1db_venues(conn: sqlite3.Connection, record: int, year: int) -> list[dict]:
@@ -189,15 +186,6 @@ def _next_block(year: int, found: tuple[str | None, list[str], list[dict], dict 
     }
 
 
-def _switch_moment(venues: list[dict], testing: dict | None) -> datetime | None:
-    """7 days before pre-season testing, else before round 1's first session; ``None`` when neither is known."""
-    if testing:
-        return _parse(testing["start"]) - timedelta(days=SWITCH_BACK_DAYS)
-    if venues:
-        return _parse(venues[0]["start"] or venues[0]["date"]) - timedelta(days=SWITCH_BACK_DAYS)
-    return None
-
-
 def season_status(now: datetime | None = None) -> dict:
     """The ``/season-status`` payload (see ``docs/plans/season-and-beyond/PLAN.md``)."""
     now = now or datetime.now(UTC)
@@ -206,12 +194,14 @@ def season_status(now: datetime | None = None) -> dict:
         if record is None:
             raise LookupError("f1db holds no Grand Prix classification")
         found = _next_calendar(conn, record)
-    switches_at = _switch_moment(found[2], found[3])
-    off_season = complete and (switches_at is None or now < switches_at)
+        f1db_has = conn.execute(_HAS_CALENDAR, (record + 1,)).fetchone()[0] > 0
+    switches_at = datetime(record + 1, 1, 1, tzinfo=UTC) if complete and f1db_has else None
+    flipped = switches_at is not None and now >= switches_at
     return {
-        "mode": "off_season" if off_season else "season",
+        "mode": "off_season" if complete and not flipped else "season",
         "season": record,
         "complete": complete,
-        "switches_at": _iso(switches_at) if switches_at and complete else None,
+        "switches_at": _iso(switches_at) if switches_at else None,
+        "switch_waits_for": "f1db_calendar" if complete and not f1db_has and found[2] else None,
         "next": _next_block(record + 1, found),
     }

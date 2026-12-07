@@ -25,7 +25,7 @@ export interface RankBarItem {
   /** The bar's colour: a team colour from the data, or a token that carries a meaning (gold for titles). */
   color: string;
   /** The place in front of the row, from the data. The list never numbers rows itself, so ties stay the data's. */
-  rank?: number | string;
+  rank?: ReactNode;
 }
 
 export type RankBarSize = "regular" | "large";

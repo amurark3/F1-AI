@@ -10,6 +10,8 @@ export interface CountdownProps {
   label: string;
   /** Adds a seconds cell. Off by default: the mockups count days, hours and minutes. */
   seconds?: boolean;
+  /** Days only: for a moment known to the day, where hours and minutes would claim a precision it lacks. */
+  daysOnly?: boolean;
   /**
    * `hero` (the default) sits on the page, with cells on the panel colour;
    * `panel` sits inside a panel, with smaller cells on the page colour.
@@ -40,7 +42,14 @@ const PLACEHOLDER = "--";
  * The server renders dashes: a prerendered page has no honest "now". Once the
  * moment passes every cell reads 00; saying what is live is the caller's job.
  */
-export function Countdown({ target, label, seconds = false, variant = "hero", className = "" }: CountdownProps) {
+export function Countdown({
+  target,
+  label,
+  seconds = false,
+  daysOnly = false,
+  variant = "hero",
+  className = "",
+}: CountdownProps) {
   const now = useClock();
   const targetMs = new Date(target).getTime();
   const parts = now === null || Number.isNaN(targetMs) ? null : countdownParts(targetMs, now);
@@ -48,7 +57,7 @@ export function Countdown({ target, label, seconds = false, variant = "hero", cl
 
   return (
     <div role="timer" aria-label={label} className={`flex gap-2 ${className}`}>
-      {CELLS.slice(0, seconds ? 4 : 3).map(({ part, unit }) => (
+      {CELLS.slice(0, daysOnly ? 1 : 3 + Number(seconds)).map(({ part, unit }) => (
         <div key={part} className={`rounded border border-rc-line px-1.5 text-center ${style.cell}`}>
           <span className={`block font-display font-extrabold leading-none tabular-nums text-rc-ink ${style.digits}`}>
             {parts ? parts[part] : PLACEHOLDER}

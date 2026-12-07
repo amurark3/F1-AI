@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useLiveTiming } from "@/app/hooks/useLiveTiming";
 import { useServerStatus, type ServerState } from "@/app/hooks/useServerStatus";
+import type { SeasonStatus } from "@/app/lib/server/seasonStatus";
 import {
   CHAMPION_STATS,
   DIRECTORY_2026,
@@ -15,6 +16,8 @@ import {
 } from "@/test/fixtures";
 import { CHAMPIONS } from "@/test/fixtures/champions";
 import { DEBRIEF_PACE_R19, DEBRIEF_R19 } from "@/test/fixtures/debrief";
+import { SEASON_AWARDS } from "@/test/fixtures/seasonReview";
+import { OFF_SEASON_PUBLISHED, OFF_SEASON_UNPUBLISHED, SEASON_MODE } from "@/test/fixtures/seasonStatus";
 import { apiUrl, server } from "@/test/msw/server";
 import { renderWithProviders } from "@/test/render";
 
@@ -31,11 +34,12 @@ type Bodies = Partial<Record<(typeof SEGMENTS)[number], JsonBodyType>>;
  * The server's seeds from the captured segments, any of them replaced. The cast stands in for a
  * fixture whose race lacks the fields the view never reads (`is_sprint`).
  */
-function seedOf(bodies: Bodies = {}): OverviewSeeds {
+function seedOf(bodies: Bodies = {}, status: SeasonStatus | null = SEASON_MODE): OverviewSeeds {
   const resolved = { ...OVERVIEW_SEGMENTS_2026, ...bodies };
-  return Object.fromEntries(
-    SEGMENTS.map((name) => [name, Promise.resolve(resolved[name])]),
-  ) as unknown as OverviewSeeds;
+  return {
+    ...Object.fromEntries(SEGMENTS.map((name) => [name, Promise.resolve(resolved[name])])),
+    status: Promise.resolve(status),
+  } as unknown as OverviewSeeds;
 }
 
 /** Renders the view inside `act`, so the seed promises settle and the slots fill. */
@@ -51,6 +55,7 @@ async function renderView(seeds: OverviewSeeds) {
 /** Serves the five segments, each overridable by a body. */
 function serve(bodies: Bodies = {}) {
   server.use(
+    http.get(apiUrl("/api/race-control/season-status"), () => HttpResponse.json(SEASON_MODE)),
     http.get(apiUrl("/api/profiles/:year/directory"), () => HttpResponse.json(DIRECTORY_2026)),
     // The glance boards: the last race, the power units and the champions.
     http.get(apiUrl("/api/race-control/results/2026/:round"), () => HttpResponse.json(RACE_RESULTS_2026.mexicoCity)),
@@ -209,5 +214,90 @@ describe("CommandCenterView", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Projected podium" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 2, name: "History" })).not.toBeInTheDocument();
     expect(container.querySelector(".h-\\[420px\\]")).toBeInTheDocument();
+  });
+
+  describe("by season status", () => {
+    const WEEKEND_PANEL = { level: 2, name: "Weather, session by session" } as const;
+
+    /** The three sections the off-season view asks for, whatever the season. */
+    function serveSeasonReview(status: SeasonStatus) {
+      server.use(
+        http.get(apiUrl("/api/race-control/season-status"), () => HttpResponse.json(status)),
+        http.get(apiUrl("/api/champions/:year/awards"), () => HttpResponse.json(SEASON_AWARDS)),
+        http.get(apiUrl("/api/champions/:year"), () => HttpResponse.json(CHAMPIONS.season2026)),
+        http.get(apiUrl("/api/race-control/teams/:year"), () => HttpResponse.json(TEAMS_2026)),
+        http.get(apiUrl("/api/race-control/power-units/:year"), () => HttpResponse.json(POWER_UNITS_2026)),
+        http.get(apiUrl("/api/race-control/overview/:year/shell"), () =>
+          HttpResponse.json(OVERVIEW_SEGMENTS_2026.shell),
+        ),
+      );
+    }
+
+    it("keeps today's cards in season mode: the win chances and the last race's pace", async () => {
+      server.use(
+        http.get(apiUrl("/api/predictions/2026/:round/snapshot"), () =>
+          HttpResponse.json({
+            ...PREDICTION_REVIEW_R19,
+            predictions: PREDICTION_REVIEW_R19.predictions.map((row, index) => ({ ...row, win_pct: 40 - index })),
+          }),
+        ),
+      );
+      await renderView(seedOf());
+
+      expect(await screen.findByText(/chance to win/)).toBeInTheDocument();
+      expect(await screen.findByRole("link", { name: /Fastest race car: / })).toBeInTheDocument();
+      expect(screen.getByRole("heading", WEEKEND_PANEL)).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: /in review$/ })).not.toBeInTheDocument();
+    });
+
+    it("falls back to today's view when the status failed", async () => {
+      server.use(http.get(apiUrl("/api/race-control/season-status"), () => new HttpResponse(null, { status: 500 })));
+      await renderView(seedOf({}, null));
+
+      expect(await screen.findByRole("heading", WEEKEND_PANEL)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        OVERVIEW_SEGMENTS_2026.shell.race?.name ?? "",
+      );
+    });
+
+    it("shows only the hero skeleton until the status arrives, never a weekend panel", async () => {
+      server.use(
+        http.get(apiUrl("/api/race-control/season-status"), async () => {
+          await delay("infinite");
+          return HttpResponse.json(SEASON_MODE);
+        }),
+      );
+      const { container } = await renderView(seedOf({}, null));
+
+      expect(container.querySelector(".h-\\[460px\\]")).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+      expect(screen.queryByRole("heading", WEEKEND_PANEL)).not.toBeInTheDocument();
+      expect(screen.queryByRole("group", { name: "Race-day rain" })).not.toBeInTheDocument();
+    });
+
+    it("replaces the weekend with the off-season view, keeping the season and record boards", async () => {
+      serveSeasonReview(OFF_SEASON_UNPUBLISHED);
+      await renderView(seedOf({}, OFF_SEASON_UNPUBLISHED));
+
+      expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Kimi Antonelli, 2026 World Champion");
+      expect(screen.getByRole("heading", { level: 2, name: "2027 · not published yet" })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { level: 2, name: "2026 in review" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 2, name: "Final standings" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 2, name: "The season" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 2, name: "Record book" })).toBeInTheDocument();
+      expect(screen.queryByRole("heading", WEEKEND_PANEL)).not.toBeInTheDocument();
+      expect(screen.queryByRole("group", { name: "Race-day rain" })).not.toBeInTheDocument();
+      expect(useLiveTiming).toHaveBeenCalledTimes(0);
+    });
+
+    it("reads the boards from the season of record when the clock has moved on", async () => {
+      const status = { ...OFF_SEASON_PUBLISHED, season: 2025 };
+      serveSeasonReview(status);
+      await renderView(seedOf({}, status));
+
+      expect(await screen.findByRole("heading", { level: 2, name: "2025 in review" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 2, name: "The season" })).toBeInTheDocument();
+      expect(screen.getByRole("list", { name: "2027 calendar" })).toBeInTheDocument();
+    });
   });
 });

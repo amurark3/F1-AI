@@ -27,7 +27,7 @@ Plan approved 2026-12-05. Answers recorded in `PLAN.md`.
 | E4 Evals in CI | done | merged | evals.yml: SQL fuzz on PRs (no secrets); retrieval eval on dev pushes to rag/evals (~25 Gemini embeddings, prod DB read; DATABASE_URL + GOOGLE_API_KEY secrets already set); golden eval Mondays 06:00 UTC + manual, Token Lab only: TOKENLAB_API_KEY secret added 2026-12-06; first real test is the first run once evals.yml is on main |
 | M1 Simulator | done | f638fc4 | |
 | M2 Calibration | done | 86dd41b | coverage gate uses discrete-aware measure (user, 2026-12-05): 0.843 in band; inclusive 0.910, self-consistency 0.865; no calibration.json committed yet |
-| M3 Probabilities in predictions | done | c2865d6 | all fields null + an 'unavailable' warning until a calibration.json ships; prediction_call stores podium_probabilities for O4 |
+| M3 Probabilities in predictions | done | c2865d6 | calibration.json published 2026-12-06 (user OK; generated without retraining: 137 races, coverage 0.844, podium Brier 0.0672 vs grid 0.0710); prediction_call stores podium_probabilities for O4 |
 | U3 Pit window | removed 2026-12-06 | built 436b210, removed on the user's request | see docs/REMOVED_FEATURES.md |
 | U1 Probabilities UI | done | e9fad3d | confidence_low/high removed everywhere; dashes + footnote when uncalibrated; OrderPanels podium view still has hard-coded hex colours (pre-existing): follow-up |
 | U2 Calibration panel | done | 18d06a7 | 404 'not available yet' state until calibration.json ships; route gets its rate limit in S8 |

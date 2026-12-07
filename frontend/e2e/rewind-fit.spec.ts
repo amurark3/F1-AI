@@ -1,11 +1,14 @@
 import { expect, test } from "@playwright/test";
 
+import { SEASON_2026 } from "../test/fixtures";
 import { REWIND_R19 } from "../test/fixtures/rewind";
 
-import { E2E_API_ORIGIN, mockBackend } from "./support/mockBackend";
+import { E2E_API_ORIGIN, fulfillJson, mockBackend } from "./support/mockBackend";
 
 test("the order tower scrolls beside the lap chart instead of stretching the row", async ({ page }) => {
   await mockBackend(page);
+  await page.route(`${E2E_API_ORIGIN}/api/schedule/*`, (route) => fulfillJson(route, SEASON_2026.schedule));
+  await page.route(`${E2E_API_ORIGIN}/api/champions/*`, (route) => fulfillJson(route, SEASON_2026.winners));
   await page.route(`${E2E_API_ORIGIN}/api/race-control/rewind/2026/19`, (route) =>
     route.fulfill({ json: REWIND_R19, headers: { "access-control-allow-origin": "*" } }),
   );

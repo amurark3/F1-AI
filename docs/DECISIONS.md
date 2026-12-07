@@ -162,3 +162,20 @@ The load assumed: one free Render instance (512 MB, one process), a few visitors
 - **Segments (Brier / ECE):** street win 0.0279 / 0.0165, podium 0.0633 / 0.0156, points 0.1536 / 0.0285, retire 0.1492 / 0.0449. Regulation resets (2022, 2026 in the held-out span) win 0.0305 / 0.0125, podium 0.0703 / 0.0162, points 0.1545 / 0.0339, retire 0.1503 / 0.0406. Retirement calibration is weakest on street and reset races.
 - **Wet segment omitted:** the feature rows carry no weather flag.
 - **Caveat:** DNF probabilities in the backtest come from a logistic fit on earlier seasons only, so they are point-in-time; tau is the one in-sample quantity.
+
+## Season and beyond (2026-12-06 to 2026-12-07)
+
+Off-season features after the 2026 finale. Plan and per-task evidence: [`plans/season-and-beyond/`](plans/season-and-beyond/) (`PLAN.md`, `STATUS.md`, mockups, `model-2027-findings.md`); colour and panel fit: [`plans/teammate-colour/PLAN.md`](plans/teammate-colour/PLAN.md).
+
+| Decision | Why |
+| --- | --- |
+| **Order chosen by the user (2026-12-06):** season review, title odds, 2027 model readiness, energy view, ghost replay; MCP server and picks game on hold. | Make the app worth returning to before 2027. Shareable OG cards and an email digest were offered and not chosen. |
+| **Season review is f1db only, Grands Prix only**, provisional while rounds are unrun; pole = `race_pole_position`; pit-lane starts are left out of places gained. | f1db scores a pit-lane start from P20, which would invent gains. |
+| **Title odds are simulated from recent form** (K=12, tau=12), checked held-out 2016–2025: Brier 0.360 against 0.529 for "the leader wins". | One computed answer per round, gated on a baseline like the race model. |
+| **Off-season Race Control switches on 1 Jan UTC** once f1db has the next season's calendar (user); calendar order OpenF1 → f1db → Jolpica. | f1db publishes the new calendar late. The "Not in <last season>" tag was dropped (91d653d): OpenF1 locations change name between years and a moved race read as not held; f1db's new/returning flags stay. |
+| **What-if and pit window calculator removed the same day they shipped** (user, 2026-12-06). | The user found picker-driven scenario tools confusing. See [`REMOVED_FEATURES.md`](REMOVED_FEATURES.md). New simulators get a mockup and a yes first. |
+| **2027 model:** fix the round-1 standings leak (training uses last season's final table), retrain and recalibrate; round 1 of a new season predicts from a provisional line-up. No change for sprints or returning circuits. | The findings showed the model beats the grid everywhere; round 1 was the one gap. R2+ +0.0026 Spearman, calibration coverage 0.840. |
+| **Energy view is labelled "estimated from speed trace"** (full-throttle speed loss); ghost replay draws driver B as a ring, with start/finish, sector marks, per-sector gap and net gap. | No energy data is published; two cars metres apart stay readable. |
+| **Colour tags a team, never a driver on its own** (user, 2026-12-06, option A): every driver mark carries a code; in two-driver views B turns white when a teammate or a close livery, magenta (`--rc-comparison`) when A is near white; at most four coloured driver series per chart. | Teammates and close liveries were indistinguishable. |
+| **Real liveries first** (user, 2026-12-07): Ferrari and Racing Bulls keep theirs (Ferrari exempt from the brand-red distance check); only Audi, Haas and Cadillac moved. | A first pass recoloured Ferrari and Racing Bulls and was rejected in review. |
+| **Panel fit: scroll, stack or shrink**, chosen per section from the row counts (`FitAside` kit part), not stack by default. | Short lists beside long tables left large empty panels. |

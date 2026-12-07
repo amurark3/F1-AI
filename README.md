@@ -52,22 +52,29 @@ repair if they disagree.
 ### Web app (Race Control)
 
 The web app opens on the **Command Center**, an operational workspace styled
-like a pit wall. The sidebar groups the screens into Operations, Decision Tools
-and Reference. Older top-level routes (`/calendar`, `/standings`, `/champions`,
+like a pit wall. One top bar groups the screens by job: Race Control, then the
+Races menu (Grand Prix, Telemetry, Debrief, Race Rewind), Season (Standings,
+Teams & drivers, Power Units) and Reference (Champions, Rulebook), with AI
+Engineer on the right. Older top-level routes (`/calendar`, `/standings`, `/champions`,
 `/predictions`, `/consumer`, `/live`) redirect into `/race-control`.
 
 | Screen              | Route                                                                 | Description                                                                                                                                                                                                                                                                                  |
 | ------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Command Center**  | `/race-control`                                                       | The current race weekend at a glance: animated circuit map, countdown to the next session, the weather for every session, title stakes, projected podium, circuit history, and the baseline strategy with its risk register. The live timing tower appears here only while a session is live |
+| **Command Center**  | `/race-control`                                                       | The current race weekend at a glance: animated circuit map, countdown to the next session, the weather for every session, title stakes, projected podium, circuit history, and the baseline strategy with its risk register. The live timing tower appears here only while a session is live. Between seasons it becomes the off-season view: the season just finished (linking to its review) and the next season's calendar |
 | **AI Engineer**     | `/race-control/engineer`                                              | Streaming race-engineer chat with tool status, saved chats, voice dictation and spoken replies, and per-user memory                                                                                                                                                                          |
 | **Grand Prix Hub**  | `/race-control/grand-prix`                                            | One race weekend at a time: Weekend, Sessions, Grid (with grid penalties), Stints, and Predictions (order, podium, risk, model factors, post-race review). Round, tab and view are kept in the URL                                                                                           |
-| **Telemetry Lab**   | `/race-control/telemetry`                                             | Track speed map, head-to-head lap traces, and tyre degradation (raw slope beside the fuel-corrected one), from OpenF1                                                                                                                                                                        |
-| **Standings**       | `/race-control/teams`                                                 | WDC and WCC tables with charts                                                                                                                                                                                                                                                               |
+| **Telemetry Lab**   | `/race-control/telemetry`                                             | Track speed map, head-to-head lap traces with the full-throttle speed loss (energy view, estimated from the speed trace) and a ghost-lap replay with sector times and net gap, and tyre degradation (raw slope beside the fuel-corrected one), from OpenF1                                                                                                                                                                        |
+| **Standings**       | `/race-control/standings`                                             | WDC and WCC tables with charts, round-by-round progression, what each title hangs on, and title odds simulated from recent form                                                                                                                                                                                                                                                               |
 | **Teams & Drivers** | `/race-control/constructors/[team]`, `/race-control/drivers/[driver]` | Current-season profiles: line-up, wins, per-round results, cumulative points, and the power units of each car                                                                                                                                                                                |
 | **Power Units**     | `/race-control/power-units`                                           | Element usage per car against the allowance, and the grid penalties it cost — every figure taken from an FIA document                                                                                                                                                                        |
-| **Champions**       | `/race-control/champions`                                             | Every champion 1950→present, title leaderboards, and every race winner per season                                                                                                                                                                                                            |
+| **Champions**       | `/race-control/champions`                                             | Every champion 1950→present, title leaderboards, and a season review per year: awards, every driver's result per round, and teammate head-to-heads                                                                                                                                                                                                            |
 | **Race Debriefs**   | `/race-control/debriefs`                                              | Post-race debrief built from the classification: podium, biggest movers, constructor impact                                                                                                                                                                                                  |
+| **Race Rewind**     | `/race-control/rewind`                                                | Lap-by-lap running order of a finished race, played back, with the final classification beside it |
 | **Rules Search**    | `/race-control/rulebook`                                              | Semantic search of FIA regulations with reranking and page citations                                                                                                                                                                                                                         |
+
+Colour tags a team; it never identifies a driver on its own. Every driver mark
+carries a code, and in a two-driver comparison a teammate (or a close livery)
+switches to white, or magenta when the first driver's colour is near white.
 
 While the backend cold-starts on Render, the app is blocked behind a warm-up
 screen that shows each startup stage, and rechecks when a stale tab comes back.
@@ -109,9 +116,9 @@ sums, same-row matches), so the model doesn't have to add up rows itself.
 
 ### Personalization & memory (optional)
 
-When `DATABASE_URL` is set, the backend persists a per-user profile (favourite
-driver/team + free-form prefs) and every chat turn to Postgres, keyed by an
-anonymous id stored in the browser. Past conversation is embedded with the same
+When `DATABASE_URL` is set, the backend persists every chat turn to Postgres,
+keyed by an anonymous id stored in the browser (there are no memory API
+routes; recall happens inside `/api/chat`). Past conversation is embedded with the same
 sentence-transformers model as the rulebook and recalled semantically via
 **pgvector** cosine search, so briefings are tailored to the person on the pit
 wall. Semantic recall needs `ENABLE_LOCAL_MODELS=true` (see below); without it,
@@ -192,7 +199,7 @@ cd frontend
 npm install
 cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:8000
 npm run dev
-# App available at http://localhost:3000  (redirects to /race-control)
+# App available at http://localhost:3000  (static landing page; the app is /race-control)
 ```
 
 `npm run lint` must be clean before committing; CI runs it on every PR.
@@ -239,6 +246,10 @@ All endpoints are mounted under `/api`.
 | `GET`  | `/api/champions`        | Every season's driver + constructor champions (1950→) |
 | `GET`  | `/api/champions/stats`  | Aggregate title leaderboards                          |
 | `GET`  | `/api/champions/{year}` | Champions + every race winner for a season            |
+| `GET`  | `/api/champions/{year}/awards`       | The season's eight computed superlatives (Grands Prix only)    |
+| `GET`  | `/api/champions/{year}/results-grid` | Every driver's Grand Prix result per round, championship order |
+| `GET`  | `/api/champions/{year}/teammates`    | Each team's teammate head-to-head: qualifying, races, points   |
+| `GET`  | `/api/standings/{year}/title-odds`   | Title odds after each round, simulated from recent form (`kind=drivers\|constructors`) |
 
 ### Race Control
 
@@ -258,6 +269,12 @@ All endpoints are mounted under `/api`.
 | `GET`  | `/api/race-control/grid/{year}/{round_num}`           | Starting grid and the grid penalties applied to it                                               |
 | `GET`  | `/api/race-control/sessions/{year}/{round_num}`       | Every session the weekend ran                                                                    |
 | `GET`  | `/api/race-control/stints/{year}/{round_num}`         | Race tyre stints and pit stops                                                                   |
+| `GET`  | `/api/race-control/season-status`                     | In season or off-season, the season just finished and the next season's calendar                |
+| `GET`  | `/api/race-control/standings/{year}/progression`      | Every round's tables and the round each title was clinched                                       |
+| `GET`  | `/api/race-control/standings/{year}/clinch`           | What each title hangs on: decided (where) or what the leader must do next                        |
+| `GET`  | `/api/race-control/rewind/{year}/{round_num}`         | Lap-by-lap running order for Race Rewind                                                         |
+| `GET`  | `/api/race-control/circuit-notes/{year}/{round_num}`  | FIA tyre allocation and circuit layout notes for the round                                       |
+| `GET`  | `/api/weekend/{year}/{round_num}/feed`                | The weekend's FIA documents, numbered (`after` returns only newer ones)                          |
 | `GET`  | `/api/race-control/forecast/{year}`                   | Championship forecast                                                                            |
 | `GET`  | `/api/race-control/battle/{year}/{driver1}/{driver2}` | Driver battle                                                                                    |
 | `GET`  | `/api/race-control/debrief/{year}/{round_num}`        | Post-race debrief                                                                                |
@@ -273,7 +290,7 @@ All endpoints are mounted under `/api`.
 | `GET`  | `/api/analysis/{year}/{round_num}/sessions`         | The round's sessions, from the calendar                                      |
 | `GET`  | `/api/analysis/{year}/{round_num}/laps`             | Every driver's timed laps in a session, quickest first                       |
 | `GET`  | `/api/analysis/{year}/{round_num}/track-map`        | One lap coloured by speed, with braking and high-speed zones                 |
-| `GET`  | `/api/analysis/{year}/{round_num}/compare`          | Two laps side by side: traces, delta, and where each driver gains            |
+| `GET`  | `/api/analysis/{year}/{round_num}/compare`          | Two laps side by side: traces, delta, and where each driver gains (the energy view and ghost replay are drawn from this) |
 | `GET`  | `/api/analysis/{year}/{round_num}/tyre-degradation` | Lap time against tyre age per stint and compound, with excluded laps and why |
 
 ### Teams & Drivers
@@ -283,14 +300,6 @@ All endpoints are mounted under `/api`.
 | `GET`  | `/api/profiles/{year}/directory`           | Every driver and team of the season, by f1db id (with team aliases) |
 | `GET`  | `/api/profiles/{year}/teams/{team_id}`     | Line-up, wins, results per round, cumulative points, power units    |
 | `GET`  | `/api/profiles/{year}/drivers/{driver_id}` | Every round's result, wins, stats, and the PU of each car raced     |
-
-### Memory (requires `DATABASE_URL`)
-
-| Method | Path                            | Description                          |
-| ------ | ------------------------------- | ------------------------------------ |
-| `GET`  | `/api/profile/{user_id}`        | Fetch user profile                   |
-| `PUT`  | `/api/profile/{user_id}`        | Upsert favourite driver/team + prefs |
-| `GET`  | `/api/threads/{user_id}/recall` | Semantic recall of past messages     |
 
 ---
 
@@ -318,7 +327,9 @@ Predictions blend a trained **Ridge regression** (over standardized features)
 with a transparent heuristic (qualifying position, recent form, circuit history,
 team strength, grid-to-finish delta) plus a learned per-driver adaptive
 correction. Because the model is linear, each prediction carries an exact
-per-feature attribution. The trained model ships in
+per-feature attribution. Round 1 of a new season is predictable too: training
+uses last season's final table for round-1 standings, and the grid comes from a
+provisional line-up until the entry list is out. The trained model ships in
 `backend/models/race_predictor.joblib`.
 
 Retrain and evaluate locally:
@@ -337,7 +348,7 @@ weekends: it retrains on the current f1db release and promotes a new model
 PR and auto-merged, and the merge redeploys it.
 
 The prediction blend is tunable via `ML_PREDICTION_BLEND_WEIGHT` (0 = pure
-heuristic, 1 = pure model; default 0.65) and `PREDICTION_ADAPTIVE_WEIGHT`
+heuristic, 1 = pure model; default 0.80) and `PREDICTION_ADAPTIVE_WEIGHT`
 (default 0.22).
 
 ---
@@ -400,8 +411,9 @@ backend/
 │   │                         they would import torch)
 │   ├── api/
 │   │   ├── routes.py         router aggregation
-│   │   ├── routers/          chat, season, predictions, champions, race_control,
-│   │   │                     analysis, power_units, profiles, memory, readiness
+│   │   ├── routers/          chat, season, season_status, predictions, champions,
+│   │   │                     title_odds, race_control, rewind, weekend, analysis,
+│   │   │                     power_units, profiles, readiness
 │   │   ├── tools/            16 LangChain tools + SQL result tallies
 │   │   ├── live/             live-timing WebSocket + connection manager
 │   │   ├── compare.py        season head-to-head
@@ -429,7 +441,8 @@ backend/
 │   │                         (Telemetry Lab), power_units/, profiles, race_grid,
 │   │                         weekend_sessions, rulebook, anomaly, self_improvement,
 │   │                         readiness, live_timing
-│   ├── ml/                   train, evaluate, promote, features, explain
+│   ├── ml/                   train, evaluate, promote, features, explain, calibration,
+│   │                         risk model, season_odds (title-odds simulation)
 │   ├── rag/                  ingest (PDF → pgvector), pgvector_store, rerank (cross-encoder)
 │   └── evals/                dataset, judge, run — LLM answer evals
 ├── scripts/                  backfill_predictions, ingest_power_units,
@@ -441,12 +454,14 @@ backend/
 └── f1_cache/                 FastF1 disk cache
 
 frontend/app/
-├── page.tsx                  → redirects to /race-control
+├── page.tsx                  static landing page (fetches nothing); home/ holds its sections
 ├── race-control/             Command Center (weekend/ holds its showcase panels),
-│                             engineer, grand-prix, telemetry, teams
-│                             (standings), constructors + drivers + profiles (Teams &
-│                             Drivers), power-units, champions, debriefs, rulebook
-├── calendar/  standings/  champions/  predictions/  consumer/   → redirects
+│                             offseason (between seasons), engineer, grand-prix,
+│                             telemetry (incl. energy view + ghost replay), standings
+│                             (incl. title odds), constructors + drivers + profiles
+│                             (Teams & Drivers), power-units, champions (incl. season
+│                             review), debriefs, rewind, rulebook
+├── calendar/  champions/  predictions/  consumer/   → redirects
 ├── ui/                       UI kit; ui/shell/ is the top bar, More menu, mobile menu, status chip, footer
 ├── components/               chat, LiveTimingTower, ServerWarmingGate, …
 ├── hooks/                    useChat, useLocalChats, useLiveTiming, useServerStatus, useVoice

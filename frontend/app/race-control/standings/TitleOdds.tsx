@@ -7,8 +7,6 @@ import { useSeasonDirectory } from "@/app/race-control/profiles/EntityLinks";
 import { chartTheme } from "@/app/ui/chartTheme";
 import { FitAside } from "@/app/ui/FitAside";
 import { Legend } from "@/app/ui/Legend";
-import { DriverName } from "@/app/ui/names/DriverName";
-import { TeamName } from "@/app/ui/names/TeamName";
 import { PanelHeading } from "@/app/ui/PanelHeading";
 import { Section } from "@/app/ui/section/Section";
 import { SectionHead } from "@/app/ui/SectionHead";
@@ -16,6 +14,7 @@ import { Segmented } from "@/app/ui/Segmented";
 import { rc } from "@/app/ui/tokens";
 import { useChartAnimation } from "@/app/ui/useChartAnimation";
 
+import { EntrantName } from "./EntrantName";
 import {
   chartRows,
   contenders,
@@ -25,13 +24,13 @@ import {
   oddsTitle,
   roundIndexOf,
   roundSummary,
-  type OddsEntrant,
   type OddsKind,
   type OddsLine,
   type OddsRound,
   type TitleOddsResponse,
 } from "./titleOddsModel";
 import { useTitleOdds } from "./useStandingsSections";
+import { WhatIf } from "./WhatIf";
 
 const CARD = "rounded-md border border-rc-line bg-(--surface)";
 const OPTIONS = [
@@ -42,19 +41,6 @@ const TICKS = [0, 25, 50, 75, 100];
 const MARGIN = { top: 14, right: 12, bottom: 0, left: 0 };
 const AXIS_WIDTH = 44;
 const PLURAL: Record<OddsKind, string> = { drivers: "drivers'", constructors: "constructors'" };
-
-function EntrantName({ entrant, kind }: { entrant: OddsEntrant; kind: OddsKind }) {
-  if (kind === "constructors") return <TeamName name={entrant.name} id={entrant.id} />;
-  return (
-    <DriverName
-      name={entrant.name}
-      lastName={entrant.last_name}
-      code={entrant.code}
-      id={entrant.id}
-      variant="codeLast"
-    />
-  );
-}
 
 function Chart({
   rounds,
@@ -213,42 +199,45 @@ function OddsBody({ data }: { data: TitleOddsResponse }) {
     ...(lines.some((l) => l.dashed) ? [{ label: "dashed: the team's second driver" }] : []),
   ];
   return (
-    <div className={CARD}>
-      <div className="grid lg:grid-cols-[1fr_340px]">
-        <figure className="min-w-0 p-5 sm:p-6 lg:border-r lg:border-rc-line">
-          <PanelHeading
-            eyebrow="Odds after every round"
-            title={title}
-            sub={`${rounds.length} rounds · probability of winning the ${PLURAL[data.kind]} title`}
+    <>
+      <div className={CARD}>
+        <div className="grid lg:grid-cols-[1fr_340px]">
+          <figure className="min-w-0 p-5 sm:p-6 lg:border-r lg:border-rc-line">
+            <PanelHeading
+              eyebrow="Odds after every round"
+              title={title}
+              sub={`${rounds.length} rounds · probability of winning the ${PLURAL[data.kind]} title`}
+            />
+            <Chart
+              rounds={rounds}
+              lines={lines}
+              title={title}
+              decided={data.decided}
+              selected={selected}
+              onSelect={(next) => next !== null && setPicked(next)}
+            />
+            <Legend items={legend} label="Lines" className="mt-3.5" />
+          </figure>
+          <SidePanel round={selected} data={data} />
+        </div>
+        <div className="flex items-center gap-3 border-t border-rc-line px-5 py-3 font-mono text-xs text-rc-ink-3 sm:px-6">
+          <span>R{rounds[0].round}</span>
+          <input
+            type="range"
+            aria-label="Show the odds after round"
+            aria-valuetext={`After round ${selected.round}, ${selected.code}`}
+            min={0}
+            max={rounds.length - 1}
+            value={index}
+            onChange={(event) => setPicked(Number(event.target.value))}
+            className="min-w-0 flex-1 scheme-dark accent-f1-red"
           />
-          <Chart
-            rounds={rounds}
-            lines={lines}
-            title={title}
-            decided={data.decided}
-            selected={selected}
-            onSelect={(next) => next !== null && setPicked(next)}
-          />
-          <Legend items={legend} label="Lines" className="mt-3.5" />
-        </figure>
-        <SidePanel round={selected} data={data} />
+          <span>R{rounds[rounds.length - 1].round}</span>
+        </div>
+        <Footnote data={data} lines={lines} />
       </div>
-      <div className="flex items-center gap-3 border-t border-rc-line px-5 py-3 font-mono text-xs text-rc-ink-3 sm:px-6">
-        <span>R{rounds[0].round}</span>
-        <input
-          type="range"
-          aria-label="Show the odds after round"
-          aria-valuetext={`After round ${selected.round}, ${selected.code}`}
-          min={0}
-          max={rounds.length - 1}
-          value={index}
-          onChange={(event) => setPicked(Number(event.target.value))}
-          className="min-w-0 flex-1 scheme-dark accent-f1-red"
-        />
-        <span>R{rounds[rounds.length - 1].round}</span>
-      </div>
-      <Footnote data={data} lines={lines} />
-    </div>
+      <WhatIf year={data.year} kind={data.kind} round={selected.round} />
+    </>
   );
 }
 

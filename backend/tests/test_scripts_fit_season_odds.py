@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import closing
+import dataclasses
 import json
 
 import pytest
@@ -54,7 +55,7 @@ def test_a_season_with_no_points_still_scores_the_points_baseline(seasons):
     season = seasons[0][0]
     blank = fit.Season(
         season.year,
-        tuple(r.__class__(r.number, r.code, r.sprint, r.results, {}, {}) for r in season.rounds),
+        tuple(dataclasses.replace(r, driver_points={}, team_points={}) for r in season.rounds),
         season.drivers,
         season.teams,
         "ver",

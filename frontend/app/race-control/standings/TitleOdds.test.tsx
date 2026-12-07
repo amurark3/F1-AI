@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { cloneElement, isValidElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { DIRECTORY_2026, TITLE_ODDS_2026 } from "@/test/fixtures";
+import { DIRECTORY_2026, TITLE_ODDS_2026, WHAT_IF_2026 } from "@/test/fixtures";
 import { apiUrl, server } from "@/test/msw/server";
 import { renderWithProviders } from "@/test/render";
 
@@ -45,9 +45,15 @@ const CONSTRUCTORS: TitleOddsResponse = {
   ],
 };
 
+const whatIfRounds: string[] = [];
+
 async function renderOdds(body: unknown = TITLE_ODDS_2026) {
   server.use(
     http.get(apiUrl("/api/profiles/:year/directory"), () => HttpResponse.json(DIRECTORY_2026)),
+    http.get(apiUrl("/api/standings/2026/title-odds/what-if"), ({ request }) => {
+      whatIfRounds.push(new URL(request.url).searchParams.get("after_round") ?? "");
+      return HttpResponse.json(WHAT_IF_2026);
+    }),
     http.get(ODDS_URL, ({ request }) => {
       const kind = new URL(request.url).searchParams.get("kind");
       return HttpResponse.json((kind === "constructors" ? CONSTRUCTORS : body) as never);
@@ -59,7 +65,7 @@ async function renderOdds(body: unknown = TITLE_ODDS_2026) {
   });
 }
 
-const sidePanel = () => screen.getByText(/^After round/).closest<HTMLElement>("[aria-live]")!;
+const sidePanel = () => screen.getByText(/^After round \d+ ·/).closest<HTMLElement>("[aria-live]")!;
 
 describe("TitleOdds", () => {
   it("names the chart by its computed title and opens on the decided latest round", async () => {
@@ -93,6 +99,18 @@ describe("TitleOdds", () => {
     expect(within(panel).getByText(/Points after round 9: Antonelli 179\./)).toBeInTheDocument();
     expect(slider).toHaveAttribute("aria-valuetext", "After round 9, GBR");
     expect(panel.closest('[role="region"]')).toHaveAccessibleName("Chance of the title");
+  });
+
+  it("follows the selected round with the what-if beneath, for either kind", async () => {
+    whatIfRounds.length = 0;
+    await renderOdds();
+    await screen.findByRole("img", { name: /favourite from round/ });
+
+    fireEvent.change(screen.getByRole("slider", { name: "Show the odds after round" }), { target: { value: "8" } });
+
+    expect(await screen.findByText("What if · after round 9 · GBR")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /^If Hamilton won round 10/ })).toBeInTheDocument();
+    expect(whatIfRounds).toContain("9");
   });
 
   it("selects the round under the pointer on the chart", async () => {

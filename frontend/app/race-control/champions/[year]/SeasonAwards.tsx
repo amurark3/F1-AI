@@ -12,6 +12,9 @@ import { useSeasonAwards } from "../useChampionsSections";
 
 import { awardFigure, awardsAside, nextLine, tileLinkName, visibleWinners } from "./seasonReviewModel";
 
+/** The widest row follows the tile count, up to four, so a short list leaves no empty slot. */
+const LG_COLUMNS: Record<number, string> = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3" };
+
 const TONE = { gold: "text-rc-gold", gain: "text-rc-gain", ink: "text-rc-ink" } as const;
 
 function Winner({ driver, year }: { driver: ReviewDriver; year: number }) {
@@ -85,7 +88,7 @@ export function SeasonAwards({ year, only, tileHref }: { year: number; only?: re
       {awards && (
         <ul
           aria-label={`${year} season awards`}
-          className="grid grid-cols-2 border-t border-l border-rc-line lg:grid-cols-4"
+          className={`grid grid-cols-2 border-t border-l border-rc-line ${LG_COLUMNS[awards.length] ?? "lg:grid-cols-4"}`}
         >
           {awards.map((award) => (
             <Tile key={award.id} award={award} year={year} href={tileHref} />

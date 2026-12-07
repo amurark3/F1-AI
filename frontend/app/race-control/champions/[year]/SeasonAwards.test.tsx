@@ -37,6 +37,16 @@ describe("SeasonAwards", () => {
     expect(within(list).queryByText("Most pole positions")).not.toBeInTheDocument();
   });
 
+  it("sets the wide row to the tile count, so three tiles fill three columns and more than three make four", async () => {
+    await renderAwards(SEASON_AWARDS, <SeasonAwards year={2026} only={["wins", "poles", "points_finishes"]} />);
+    expect(await screen.findByRole("list", { name: "2026 season awards" })).toHaveClass("lg:grid-cols-3");
+  });
+
+  it("keeps four columns for a long list", async () => {
+    await renderAwards(SEASON_AWARDS);
+    expect(await screen.findByRole("list", { name: "2026 season awards" })).toHaveClass("lg:grid-cols-4");
+  });
+
   it("makes each tile a link when given an href, and a plain tile otherwise", async () => {
     await renderAwards(
       SEASON_AWARDS,

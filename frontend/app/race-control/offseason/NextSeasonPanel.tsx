@@ -57,14 +57,14 @@ function SwitchCaption({ year, switchesAt, waitsFor }: SwitchProps & { year: num
   if (switchesAt) {
     return (
       <p className={caption}>
-        Race Control moves to the {year} season view on <LocalTime value={switchesAt} style="day" />.
+        Race Control moves to the {year} season view on <LocalTime value={switchesAt} style="stamp" /> your time.
       </p>
     );
   }
   if (waitsFor === "f1db_calendar") {
     return (
       <p className={caption}>
-        Race Control moves to the {year} season view from 1 January, once f1db publishes its {year} calendar.
+        Race Control moves to the {year} season view from 1 January (UTC), once f1db publishes its {year} calendar.
       </p>
     );
   }

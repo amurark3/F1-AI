@@ -46,7 +46,7 @@ describe("NextSeasonPanel", () => {
     expect(within(rounds[4]).getByText("Sprint")).toBeInTheDocument();
     expect(within(rounds[1]).getByText("Not in 2026")).toBeInTheDocument();
     expect(screen.getByText("Calendar: OpenF1")).toBeInTheDocument();
-    expect(screen.getByText(/^Race Control moves to the 2027 season view from 1 January/)).toHaveTextContent(
+    expect(screen.getByText(/^Race Control moves to the 2027 season view from 1 January \(UTC\)/)).toHaveTextContent(
       "once f1db publishes its 2027 calendar.",
     );
   });
@@ -56,7 +56,7 @@ describe("NextSeasonPanel", () => {
       <NextSeasonPanel next={PUBLISHED} switchesAt={OFF_SEASON_SWITCHING.switches_at} waitsFor={null} />,
     );
     expect(screen.getByText(/^Race Control moves to the 2027 season view on/)).toHaveTextContent(
-      /on (Dec 31, 2026|Jan 1, 2027)\.$/,
+      /on \w{3} \d+, \d{2}:\d{2} [AP]M your time\.$/,
     );
 
     rerender(<NextSeasonPanel next={PUBLISHED} switchesAt={null} waitsFor={null} />);
@@ -73,6 +73,22 @@ describe("NextSeasonPanel", () => {
 
     expect(screen.getByRole("timer", { name: "Time to 2027 round 1" })).toBeInTheDocument();
     expect(screen.getByText("Round 1, Bahrain Grand Prix · first session")).toBeInTheDocument();
+  });
+
+  it("shows the switch moment in a reader's own zone, here west of UTC: 31 Dec, not 1 Jan", () => {
+    const host = process.env.TZ;
+    process.env.TZ = "America/Los_Angeles";
+    try {
+      renderWithProviders(
+        <NextSeasonPanel next={PUBLISHED} switchesAt={OFF_SEASON_SWITCHING.switches_at} waitsFor={null} />,
+      );
+      expect(screen.getByText(/^Race Control moves to the 2027 season view on/)).toHaveTextContent(
+        "on Dec 31, 04:00 PM your time.",
+      );
+    } finally {
+      if (host === undefined) delete process.env.TZ;
+      else process.env.TZ = host;
+    }
   });
 
   it("names the testing without a location, and shows no testing line or caption without them", () => {

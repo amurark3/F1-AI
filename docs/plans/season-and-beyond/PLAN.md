@@ -452,9 +452,8 @@ Two dots run the two selected laps on the circuit map, both starting at the line
 - **Placement:** a "Replay" panel in `HeadToHeadPanel` after the energy panel. Reuse the existing track map geometry (`trackMapGeometry.ts`, the TrackMap scaling) rather than a new projection.
 - **Accessibility:** the readout is in an `aria-live="polite"` region, updated at most every 500 ms, not every frame.
 
-### Task G: frontend (worktree `feat/ghost-ui`, from feat/energy-ui once its follow-up lands)
+### Task G: frontend (worktree `feat/ghost-ui`, from dev)
 
 - `ghostModel.ts` (pure: time curves, inverse, position, gaps), `GhostReplay.tsx` and `useReplayClock.ts` (rAF clock; testable with fake timers).
 - TDD covers: equal laps keep a gap of 0, scaling to official times, the inverse at both ends, different lap lengths, reduced motion, pause/resume, end of lap, and unmount cancelling rAF. Plus a Playwright check: press Play, the clock advances, Pause stops it, and the scrubber moves the dots.
 - Gates: lint, typecheck, touched files at 100 %, full Playwright.
->>>>>>> feat/ghost

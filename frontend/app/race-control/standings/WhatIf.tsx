@@ -189,7 +189,7 @@ function WhatIfCard({
         </select>
         in round {scenario.round}
         <span className="sm:ml-auto">
-          {scenario.sprint ? "The sprint and every later round" : "Every later round"} are simulated ·{" "}
+          {scenario.sprint ? "The sprint and every later round are" : "Every later round is"} simulated ·{" "}
           {data.simulations.toLocaleString("en-US")} seasons
         </span>
       </div>

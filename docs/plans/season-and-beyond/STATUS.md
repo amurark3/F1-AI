@@ -8,8 +8,8 @@ Coordinator: session `f1-ai-7a`. Executors never edit this file.
 | 1B Season review UI | done | c84b140, 48246c0 | checked against real f1db 2026 at 1440; gates + 99/99 e2e on the merged branch |
 | 2A Title odds API + model | done | 67c2dc2, 240ba8f, c22c826 | held-out Brier 0.360 vs leader 0.529, points 0.739 (2016–2025); K=12, tau=12 |
 | 2B Title odds UI | done | b70a665 | rendered against real f1db; e2e 103/103; local full test:coverage flaky under load (plain dev fails the same: 60 tests), CI to confirm |
-| 2C What-if API | in progress | feat/what-if-api | |
-| 2C What-if UI | in progress | feat/what-if-ui | |
+| 2C What-if API | done | ce1bcc5 | before == served odds (same draws); 0.2 s cold |
+| 2C What-if UI | done | c57271b + caption fix | merged on feat/what-if; rendered against real f1db (R10→R11 Hamilton P1: ANT 81.3→69.2) |
 | OA Off-season status API | done | 6f8cc1f, 3efbd25, 4990279 | OpenF1 → f1db → Jolpica calendar; switch 1 Jan UTC once f1db has next season's calendar (user, 2026-12-06) |
 | OB Off-season Race Control UI | done | 0afdb47, 809ab21 | review tiles link to the season review; calendar scrolls inside its panel |
 | 5 2027 model readiness | todo | | ask f1-ai-dc first |

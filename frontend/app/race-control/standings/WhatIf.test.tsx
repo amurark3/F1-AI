@@ -46,7 +46,7 @@ describe("WhatIf", () => {
     expect(queries).toEqual(["kind=drivers&after_round=9&driver=lewis-hamilton&finish=1"]);
     expect(screen.getByText("What if · after round 9 · GBR")).toBeInTheDocument();
     expect(screen.getByRole("table", { name: title })).toBeInTheDocument();
-    expect(screen.getByText(/Every later round are simulated · 10,000 seasons/)).toBeInTheDocument();
+    expect(screen.getByText(/Every later round is simulated · 10,000 seasons/)).toBeInTheDocument();
   });
 
   it("tables each contender before and with the result, the change in neutral chips", async () => {

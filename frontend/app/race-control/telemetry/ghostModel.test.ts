@@ -168,14 +168,29 @@ describe("sectorSplits", () => {
 
   it("shows a car's sector only once its clock has passed it", () => {
     const rows = sectorSplits(A, B, 27.4);
-    expect(rows[0]).toEqual({ sector: 1, a: 27.225, b: null, faster: null });
-    expect(rows[1]).toEqual({ sector: 2, a: null, b: null, faster: null });
+    expect(rows[0]).toEqual({ sector: 1, a: 27.225, b: null, gap: null, net: null });
+    expect(rows[1]).toEqual({ sector: 2, a: null, b: null, gap: null, net: null });
   });
 
-  it("names the faster car once both are through, or level", () => {
+  it("gives the gap in each sector and the net gap after it, both to the millisecond", () => {
     const rows = sectorSplits(A, B, 90);
-    expect(rows.map((row) => row.faster)).toEqual(["a", "b", "a"]);
-    expect(sectorSplits([30, 30, 30], [30, 30, 30], 90)[0].faster).toBe("even");
+    expect(rows.map((row) => row.gap)).toEqual([
+      { leader: "a", seconds: 0.278 },
+      { leader: "b", seconds: 0.186 },
+      { leader: "a", seconds: 0.646 },
+    ]);
+    expect(rows.map((row) => row.net)).toEqual([
+      { leader: "a", seconds: 0.278 },
+      { leader: "a", seconds: 0.092 },
+      { leader: "a", seconds: 0.738 },
+    ]);
+  });
+
+  it("says level for a dead heat, in the sector and net", () => {
+    const rows = sectorSplits([30, 31, 30], [30, 30, 31], 95);
+    expect(rows[0].gap).toEqual({ leader: "even", seconds: 0 });
+    expect(rows[1].net).toEqual({ leader: "b", seconds: 1 });
+    expect(rows[2].net).toEqual({ leader: "even", seconds: 0 });
   });
 
   it("shows the last sector at the line despite the splits rounding past the lap time", () => {

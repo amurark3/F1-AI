@@ -1,16 +1,18 @@
 import { rc } from "@/app/ui/tokens";
 
-import { markAt, type MapTrack, type SectorSplit, type TrackMark } from "./ghostModel";
+import { markAt, type MapTrack, type Margin, type SectorSplit, type TrackMark } from "./ghostModel";
 
 import type { Codes } from "./headToHeadInsights";
 import type { PairColours } from "./headToHeadModel";
 
 const HEAD = "px-1.5 py-1.5 text-left font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-rc-ink-3";
-const CELL = "px-1.5 py-1.5 font-mono text-xs tabular-nums text-rc-ink-2";
+const CELL = "whitespace-nowrap px-1.5 py-1.5 font-mono text-xs tabular-nums text-rc-ink-2";
 /** Half-lengths across the track and the label offset, in track-stroke widths. */
 const START_HALF = 2.4;
 const SECTOR_HALF = 1.6;
 const LABEL_OFFSET = 3.6;
+/** Further out for Start/Finish, clear of both car labels while the cars sit on the line. */
+const START_LABEL_OFFSET = 6.6;
 
 /** A point `offset` along the mark's normal, in SVG space (y down). */
 function across(mark: TrackMark, offset: number): { x: number; y: number } {
@@ -71,7 +73,7 @@ export function TrackMarks({ map, lapLength, ends, stroke, fontSize }: TrackMark
   return (
     <g>
       <Tick mark={start} half={stroke * START_HALF} colour={rc.ink} width={stroke * 0.6} testId="ghost-start" />
-      <Label mark={start} offset={-stroke * (LABEL_OFFSET + 1)} fontSize={fontSize} text="Start/Finish" />
+      <Label mark={start} offset={-stroke * START_LABEL_OFFSET} fontSize={fontSize} text="Start/Finish" />
       {ends.map((end) => (
         <Tick
           key={end}
@@ -97,10 +99,10 @@ export function TrackMarks({ map, lapLength, ends, stroke, fontSize }: TrackMark
 
 const split = (value: number | null): string => (value === null ? "—" : value.toFixed(3));
 
-function Faster({ row, codes }: { row: SectorSplit; codes: Codes }) {
-  if (row.faster === null || row.a === null || row.b === null) return <>—</>;
-  if (row.faster === "even") return <>Level</>;
-  return <>{`${codes[row.faster]} ${Math.abs(row.a - row.b).toFixed(3)}`}</>;
+function MarginCell({ margin, codes }: { margin: Margin | null; codes: Codes }) {
+  if (margin === null) return <td className={CELL}>—</td>;
+  const text = margin.leader === "even" ? "Level" : `${codes[margin.leader]} ${margin.seconds.toFixed(3)}`;
+  return <td className={CELL}>{text}</td>;
 }
 
 interface SectorTableProps {
@@ -112,36 +114,41 @@ interface SectorTableProps {
 /** Official sector times, each revealed as that car's clock passes it; the quicker split is bold. */
 export function SectorTable({ rows, codes, colours }: SectorTableProps) {
   if (rows.length === 0) return null;
-  const tone = (row: SectorSplit, car: "a" | "b") => (row.faster === car ? "font-semibold text-rc-ink" : "");
+  const tone = (row: SectorSplit, car: "a" | "b") => (row.gap?.leader === car ? "font-semibold text-rc-ink" : "");
   return (
-    <table className="mt-4 w-full border-collapse">
-      <caption className="sr-only">Sector times, shown as each car completes the sector</caption>
-      <thead>
-        <tr className="border-b border-rc-line">
-          <th className={HEAD}>Sector</th>
-          {(["a", "b"] as const).map((car) => (
-            <th key={car} className={HEAD}>
-              <i className="mr-1.5 inline-block h-2.5 w-[3px] align-middle" style={{ background: colours[car] }} />
-              {codes[car]}
-            </th>
-          ))}
-          <th className={HEAD}>Faster</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.sector} className="border-b border-rc-line-soft">
-            <th scope="row" className={`${CELL} text-left font-normal text-rc-ink-3`}>
-              S{row.sector}
-            </th>
-            <td className={`${CELL} ${tone(row, "a")}`}>{split(row.a)}</td>
-            <td className={`${CELL} ${tone(row, "b")}`}>{split(row.b)}</td>
-            <td className={CELL}>
-              <Faster row={row} codes={codes} />
-            </td>
+    <>
+      <table className="mt-4 w-full border-collapse">
+        <caption className="sr-only">Sector times, shown as each car completes the sector</caption>
+        <thead>
+          <tr className="border-b border-rc-line">
+            <th className={HEAD}>Sector</th>
+            {(["a", "b"] as const).map((car) => (
+              <th key={car} className={HEAD}>
+                <i className="mr-1.5 inline-block h-2.5 w-[3px] align-middle" style={{ background: colours[car] }} />
+                {codes[car]}
+              </th>
+            ))}
+            <th className={HEAD}>Gap</th>
+            <th className={HEAD}>Net</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.sector} className="border-b border-rc-line-soft">
+              <th scope="row" className={`${CELL} text-left font-normal text-rc-ink-3`}>
+                S{row.sector}
+              </th>
+              <td className={`${CELL} ${tone(row, "a")}`}>{split(row.a)}</td>
+              <td className={`${CELL} ${tone(row, "b")}`}>{split(row.b)}</td>
+              <MarginCell margin={row.gap} codes={codes} />
+              <MarginCell margin={row.net} codes={codes} />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-[11px] leading-snug text-rc-ink-3">
+        Gap: who was quicker within the sector. Net: who is ahead from the line to the end of the sector.
+      </p>
+    </>
   );
 }

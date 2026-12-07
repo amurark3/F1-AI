@@ -27,12 +27,40 @@ const SPEEDS = [
 const BUTTON =
   "rounded border border-rc-line bg-rc-raised px-3 py-1.5 font-mono text-[11px] font-semibold uppercase leading-none tracking-[0.14em] text-rc-ink";
 
-/** A car on the circuit; the map's y runs up, the SVG's down. */
-function Dot({ at, colour, code, radius }: { at: Point; colour: string; code: string; radius: number }) {
+/**
+ * A car on the circuit; the map's y runs up, the SVG's down. Driver B is a ring a
+ * size up, labelled on the other side, so two cars metres apart stay readable.
+ */
+function Dot({
+  at,
+  colour,
+  code,
+  radius,
+  ring,
+}: {
+  at: Point;
+  colour: string;
+  code: string;
+  radius: number;
+  ring: boolean;
+}) {
+  const size = ring ? radius * 1.35 : radius;
   return (
     <g data-testid={`ghost-${code}`} transform={`translate(${at.x} ${-at.y})`}>
-      <circle r={radius} fill={colour} stroke={rc.hero} strokeWidth={radius / 4} />
-      <text x={radius * 1.5} y={-radius * 1.2} fill={rc.ink} fontSize={radius * 1.6} className="font-mono">
+      <circle
+        r={size}
+        fill={ring ? "none" : colour}
+        stroke={ring ? colour : rc.hero}
+        strokeWidth={ring ? radius / 2 : radius / 4}
+      />
+      <text
+        x={ring ? -radius * 1.8 : radius * 1.5}
+        y={ring ? radius * 2.6 : -radius * 1.2}
+        textAnchor={ring ? "end" : "start"}
+        fill={rc.ink}
+        fontSize={radius * 1.6}
+        className="font-mono"
+      >
         {code}
       </text>
     </g>
@@ -85,8 +113,8 @@ function Player({ inputs, codes, colours }: { inputs: GhostInputs; codes: Codes;
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <Dot at={frame.posB} colour={colours.b} code={codes.b} radius={radius} />
-          <Dot at={frame.posA} colour={colours.a} code={codes.a} radius={radius} />
+          <Dot at={frame.posB} colour={colours.b} code={codes.b} radius={radius} ring />
+          <Dot at={frame.posA} colour={colours.a} code={codes.a} radius={radius} ring={false} />
         </svg>
         <div aria-live="polite" aria-atomic="true">
           <p className={EYEBROW}>{said.time.toFixed(1)} s</p>

@@ -12,7 +12,9 @@ Coordinator: session `f1-ai-7a`. Executors never edit this file.
 | OA Off-season status API | done | 6f8cc1f, 3efbd25, 4990279 | OpenF1 → f1db → Jolpica calendar; switch 1 Jan UTC once f1db has next season's calendar (user, 2026-12-06) |
 | OB Off-season Race Control UI | done | 0afdb47, 809ab21 | review tiles link to the season review; calendar scrolls inside its panel |
 | Panel fit (user request) | done | d8a12b7, 259b329, 7188cbb | FitAside kit part; fixed Title odds, Rewind order tower, off-season calendar; every Race Control screen audited |
-| 5 2027 model readiness | todo | | ask f1-ai-dc first |
+| 5 Findings | done | ee5de12 | model beats grid everywhere; no change for sprints/returning circuits; 2 fixes |
+| 5A Round-1 leak + retrain + recalibrate | in progress | feat/model-2027-leak | gated on evaluate.py and calibration coverage |
+| 5B Round 1 of a new season predictable | in progress | feat/model-2027-round1 | calendar + provisional roster fallbacks |
 | 6 Energy / clipping view | todo | | |
 | 8 Ghost-car replay | todo | | |
 | 7 MCP server | todo | | after trust-and-insight S9 |

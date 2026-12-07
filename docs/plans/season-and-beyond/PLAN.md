@@ -276,3 +276,40 @@ Prototype (2026-12-06), walk-forward over 240 rounds of 2014–2025, Brier summe
 
 Before merging, ping `f1-ai-dc`. Then merge 2A and 2B in a combined worktree, run all gates, render against real f1db (backend `ALLOWED_ORIGINS` set to the dev port), compare with the mockup, fast-forward dev, and update STATUS.
 >>>>>>> dev
+
+---
+
+## Feature 5: 2027 model readiness
+
+Findings: [`model-2027-findings.md`](model-2027-findings.md), commit ee5de12. Summary:
+- **Accuracy:** the model beats the grid in every part of the season. Sprint weekends and returning circuits need no change.
+- **Two real problems:**
+  1. A training leak at round 1.
+  2. Round 1 of a new season cannot be predicted at all.
+
+### Task 5A: fix the round-1 standings leak, retrain, recalibrate (worktree `feat/model-2027-leak`)
+
+- **The bug:** `train.py` `_get_driver_standings` / `_get_constructor_standings` use `max(1, round - 1)`. For round 1 that reads the standings after round 1 of the same season, which include the race being predicted. Serving uses the previous season's final table.
+  - **Fix:** for round 1, training reads the previous season's final table, exactly as serving does: one shared helper used by both, not two copies.
+- **TDD:** round 1 reads `(year - 1, last round)`; round N > 1 reads `(year, N - 1)`.
+- **Measure before and after** with `app/ml/evaluate.py`, paired per race:
+  - R2+ Spearman and MAE, against the grid baseline and the current artifact.
+  - Round 1, now honest.
+  - The findings expect +0.004 Spearman on R2+ and about −0.03 MAE.
+  - **Gate:** the retrained model must not be worse on R2+, and must still beat the grid overall. Otherwise stop and report.
+- If it passes the gate:
+  - Retrain with the project's own pipeline, and update `models/race_predictor.joblib` and `model.sha256`.
+  - Rebuild `models/calibration.json` with the M2 calibration fit, keeping its coverage gate (whole-number-aware coverage inside [0.75, 0.85]; if outside, stop and report).
+  - Record the before and after numbers in the findings file.
+- **Note:** `TRAIN_YEARS` stays 2018–2026 in this task.
+
+### Task 5B: round 1 of a new season can be predicted (worktree `feat/model-2027-round1`)
+
+- **Calendar:** when f1db has no calendar for the year, `compute.py` falls back to the next-season calendar that `app/data/season_status` / `app/data/openf1/calendar.py` already read (OpenF1 first, then Jolpica).
+  - It uses that calendar's circuit and date, so circuit history and OpenF1 meeting lookup work.
+  - No circuit key is invented: if neither source has the round, it returns the current "unavailable" reason.
+- **Roster:** when the season has no standings, seats or earlier round, the grid falls back to the previous season's last-weekend classified entry list (22 cars).
+  - Each driver is labelled with a provisional note: "line-up from {year-1} {last GP}; 2027 seats not confirmed".
+  - The weekend entry list (FIA/OpenF1) still overrides as soon as it exists, as today. `roster_violation` must pass.
+- **Dry run:** the findings' stubbed round-1 run for 2027 Bahrain must produce a full prediction with the provisional label. Unit-test each fallback.
+- **Don't** call production write endpoints. Predictions compute is owner-only.

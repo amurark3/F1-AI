@@ -37,6 +37,7 @@ describe("SeasonBoard", () => {
     expect(drivers).toHaveTextContent(/Verstappen P2 on 261 · after round 19 · confirmed/);
 
     expect(tile(/Constructors/)).toHaveTextContent(/630ptsMercedes lead.*126 pts clear of Ferrari/);
+    expect(tile(/Constructors/)).toHaveAttribute("href", "/race-control/standings?table=constructors");
     expect(tile(/Teams & drivers/)).toHaveAttribute("href", "/race-control/constructors");
     expect(await screen.findByText(/drivers in the standings/)).toBeInTheDocument();
     expect(tile(/Teams & drivers/)).toHaveTextContent(

@@ -55,7 +55,7 @@ function ConstructorsTile({ shell }: { shell: OverviewShell | undefined }) {
   const figure = constructorsFigure(shell?.stakes);
   return (
     <GlanceTile
-      href={STANDINGS.href}
+      href={`${STANDINGS.href}?table=constructors`}
       eyebrow="Season · Constructors"
       figure={figure ? <GlanceFigure value={formatPoints(figure.points)} unit="pts" /> : undefined}
       title={figure ? `${figure.leader}${figure.decided ? ", champions" : " lead"}` : "Constructors"}

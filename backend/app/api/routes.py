@@ -44,6 +44,7 @@ from app.api.routers.race_control import router as race_control_router
 from app.api.routers.readiness import router as readiness_router
 from app.api.routers.rewind import router as rewind_router
 from app.api.routers.season import router as season_router
+from app.api.routers.season_status import router as season_status_router
 from app.api.routers.weekend import router as weekend_router
 from app.utils.fastf1_cache import enable_fastf1_cache
 
@@ -55,6 +56,7 @@ router = APIRouter()
 router.include_router(chat_router, dependencies=[Depends(limit_api)])
 router.include_router(predictions_router, dependencies=[Depends(limit_api)])
 router.include_router(race_control_router, dependencies=[Depends(limit_api)])
+router.include_router(season_status_router, dependencies=[Depends(limit_api)])
 router.include_router(analysis_router, dependencies=[Depends(limit_api)])
 router.include_router(power_units_router, dependencies=[Depends(limit_api)])
 router.include_router(season_router, dependencies=[Depends(limit_api)])

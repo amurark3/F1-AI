@@ -5,6 +5,7 @@ import { useSection, type SectionResult } from "@/app/ui/section/useSection";
 
 import type { StandingsProgression } from "./standingsModel";
 import type { TeamsResponse } from "./teamsModel";
+import type { OddsKind, TitleOddsResponse } from "./titleOddsModel";
 import type { OverviewShell } from "../components/CommandCenterPanels";
 
 /** Standings move once a race weekend: no refetch on focus, a long dedupe. */
@@ -24,6 +25,13 @@ export function useShell(year: number, seed: OverviewShell | null): SectionResul
 export function useProgression(year: number, seed: StandingsProgression | null): SectionResult<StandingsProgression> {
   return useSection<StandingsProgression>(`${API_BASE}/api/race-control/standings/${year}/progression`, {
     seed,
+    config: CONFIG,
+  });
+}
+
+/** The season simulated round by round; no server seed, it fills in the browser. */
+export function useTitleOdds(year: number, kind: OddsKind): SectionResult<TitleOddsResponse> {
+  return useSection<TitleOddsResponse>(`${API_BASE}/api/standings/${year}/title-odds?kind=${kind}`, {
     config: CONFIG,
   });
 }

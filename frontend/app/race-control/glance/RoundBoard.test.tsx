@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -100,8 +100,8 @@ describe("LastRaceBoard", () => {
     serve({ ...MEXICO, race: { ...MEXICO.race!, classification: winnerOnly } });
     renderWithProviders(<LastRaceBoard year={2026} race={RACE} />);
     const debrief = link(/Race debrief/);
-    await within(debrief).findByText(/won/);
-    expect(debrief).toHaveTextContent(/→\S+ won$/);
+    // DriverName can show the full name until the canonical names arrive; wait for the settled surname.
+    await waitFor(() => expect(debrief).toHaveTextContent(/→\S+ won$/));
   });
 
   it("without a race run yet, opens the latest debrief and rewind and asks for nothing", () => {

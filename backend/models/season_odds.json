@@ -1,0 +1,15 @@
+{
+  "form_races": 12,
+  "tau": 12.0,
+  "simulations": 10000,
+  "seasons": [
+    2016,
+    2025
+  ],
+  "brier": {
+    "model": 0.3602,
+    "leader": 0.5294,
+    "points": 0.7392
+  },
+  "generated_at": "2026-12-06T23:56:13+00:00"
+}

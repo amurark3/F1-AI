@@ -112,6 +112,7 @@ Merges A then B into dev after pinging `f1-ai-dc`, runs the full gates and Playw
 
 ---
 
+<<<<<<< HEAD
 ## Off-season Race Control (user request 2026-12-06, ahead of the queue)
 
 Mockup: [`off-season-mockup.html`](off-season-mockup.html), real 2026 f1db data.
@@ -124,12 +125,12 @@ Once the season is over, `/race-control` should stop showing a dead weekend. It 
 
 - **Season of record** = the latest year with a Grand Prix classification in f1db, not the clock. On 1 January the clock says 2027, but f1db has no 2027 results.
 - **Complete** = every round of that year in f1db's `race` table has a classification.
-- **Mode:**
-  - `off_season` when the season is complete and either the next season's calendar is unpublished, or its first session is more than 7 days away.
-  - `season` otherwise, which keeps today's Command Center.
-  - `switches_at` is the moment it flips back: 7 days before the first session, or null if unknown.
-- **Next season's calendar:** f1db first (`season_schedule(year + 1)`), else Jolpica `/{year+1}/races.json` through `app/data/jolpica.py` and its pacer, cached for 24 h. Record Jolpica as the schedule fallback in `docs/DATA_SOURCES.md`.
-  - **Nothing is typed in by hand.** If neither source has it, the panel says so and lists the sources checked.
+- **Mode (user, 2026-12-06):**
+  - `off_season` while the season of record is complete, until 1 January of the next season (00:00 UTC).
+  - It flips to `season` from then, but only if f1db has that season's calendar. The weekend Command Center reads f1db alone: on 2026-12-06 every 2027 overview segment failed with "f1db has no calendar for 2027 yet". A scratch f1db with a 2027 calendar served all five segments.
+  - `switches_at` = 1 January when f1db has the calendar, otherwise null. `switch_waits_for: "f1db_calendar"` names the wait.
+  - The earlier "7 days before testing / round 1" rules were replaced by this one.
+- **Next season's calendar:** OpenF1 `meetings` + `sessions` first (OpenF1 already had all 24 rounds of 2027, plus testing in Sakhir, on 2026-12-06), then f1db, then Jolpica. Each remote source is cached for 24 h, and a failure for 5 min. `next.testing` gives the first pre-season test. **Nothing is typed in by hand.**
 - **Venue flags** (only when the calendar comes from f1db, where circuit ids are canonical):
   - `new` = the circuit has never held a Grand Prix (`circuit.total_races_held` = 0).
   - `returning` = held one before, but not in the season of record.
@@ -183,6 +184,95 @@ Published:
 
 Ping `f1-ai-dc` (CommandCenterView was its U6), merge OA and OB in a combined worktree, run all gates, render against real f1db, fast-forward dev, and update STATUS.
 
-### Follow-up to raise with the user
+### Decided: no change to other pages (user, 2026-12-06)
 
-Every other page uses `currentSeason()` = the clock year. On 1 January, Standings, Teams & Drivers and the rest will ask for 2027, which has no data. They should use the season of record until round 1 of 2027. Not in this task's scope.
+Every other page uses `currentSeason()` = the clock year. On 1 January, Standings, Teams & Drivers and the rest will ask for 2027, which has no data. The user chose to leave them on the clock year: by then the 2027 calendar should be out. Until round 1, those pages show 2027 without results.
+=======
+## Feature 2: Title odds
+
+Mockup: [`odds-mockup.html`](odds-mockup.html), real 2026 standings with odds from the prototype model.
+
+### What and why
+
+The Standings page shows the points race. A new **Title odds** section shows how often each driver (and constructor) wins the title when the rest of the season is simulated from current form, after every round so far: who was favourite when, and when the title was decided.
+
+### Why its own model
+
+The race model's probabilities (M3) stay `None` until a `calibration.json` ships, and they exist only for a weekend someone computed. Title odds need every remaining round, so they use a separate, season-level model that is fitted and gated against baselines.
+
+Prototype (2026-12-06), walk-forward over 240 rounds of 2014–2025, Brier summed over drivers, lower is better: "leader wins" 0.546; model with form over the last 10 Grands Prix and tau ≈ 12: 0.346.
+
+### Decisions
+
+- **Model** (`backend/app/ml/season_odds.py`). For each driver, a form score = mean finishing position over their last `K` Grands Prix (any season; unclassified counts as 20), shrunk towards 11 with weight n/(n+3). DNF chance = (unclassified + 1.5) / (n + 10). Each remaining Grand Prix and sprint is drawn with the M1 Plackett–Luce sampler (`app/ml/simulate.py`: make `_finishing_positions` public as `finishing_positions` and update `calibration.py`), and the points table maps positions to points. Constants are named in the module.
+- **Fit and gate** (`backend/scripts/fit_season_odds.py`, writes `backend/models/season_odds.json`). Grid: `K` ∈ {6, 8, 10, 12}, tau ∈ {4, 6, 8, 12, 16, 20}.
+  - Walk-forward: for each test season from 2016, pick the best (K, tau) on earlier seasons from 2014, and score that season. Report the mean held-out Brier against two baselines: leader wins, and odds in proportion to points.
+  - The final parameters are fitted on all complete seasons.
+  - The artifact records tau, K, simulations, seasons, the three Brier scores and `generated_at`.
+  - **Gate:** the endpoint serves odds only if the artifact exists and the model's held-out Brier beats both baselines. Otherwise it returns `available: false` with the reason.
+- **Starting points** = f1db `race_driver_standing` / `race_constructor_standing` after the round, which already includes sprints, fastest-lap points and penalties.
+- **Remaining events** = rounds of the year without a Grand Prix classification. A round has a sprint if f1db gives it a `sprint_race_date` or a sprint result.
+- **Points tables:**
+  - Grand Prix: 25-18-15-12-10-8-6-4-2-1.
+  - Sprint: 8…1 from 2022, 3-2-1 in 2021.
+  - Fastest-lap points (2019–2024) are not simulated; the code says so with `shortcut:`.
+- **Who races:** drivers in the latest round's classification. Anyone else keeps their points and scores nothing more. A team's simulated points are the sum of its racing drivers'.
+- **Ties** are broken by count-back on wins (real plus simulated), then at random.
+- **Decided:** when `app/data/title_rule.decided` says no rival can catch the leader, that round and every later one read 100 % for the leader, with no simulation. `decided` gives the first such round. The model's own 99.9…% never reads 100 %: show ">99.9 %", and "<0.1 %" for tiny non-zero odds.
+- **Starts after round 1:** with no round run, the response says "Odds start after round 1". Carrying last season's form across car and driver changes would mislead.
+- **Determinism and cost:** the seed is fixed per (year, round). The latest round uses 10,000 simulated seasons; each earlier round uses 4,000. The whole response is cached per year, kind and f1db version, using the champions `_cache` pattern, and computed in `asyncio.to_thread`.
+- **Chart:** the title is computed, e.g. "Antonelli favourite from round 4, decided in round 19" (favourite = most likely, unbroken to the latest round), or "Verstappen 62 % after round 14" while open. The lines are entrants who reached 10 % at any point. Teammates share the team colour, so the second driver's line is dashed. Gold marks the decided round and the champion only once decided.
+- **What-if** ("if Hamilton wins Monaco") is a later task, 2C, after 2A and 2B land.
+
+### Contract
+
+`GET /api/standings/{year}/title-odds?kind=drivers|constructors` (default `drivers`; any other kind → 422). New router `backend/app/api/routers/title_odds.py`, registered in `app/api/routes.py`; errors use `client_error`.
+
+```json
+{"year": 2026, "kind": "drivers", "available": true, "reason": null,
+ "model": {"form_races": 10, "tau": 12.0, "simulations": 10000,
+           "backtest": {"model": 0.346, "leader": 0.546, "points": 0.41, "seasons": [2016, 2025]}},
+ "decided": {"round": 19, "entrant": {"id": "kimi-antonelli", "name": "Kimi Antonelli", "last_name": "Antonelli", "code": "ANT", "team_id": "mercedes", "team_name": "Mercedes"}},
+ "rounds": [{"round": 1, "code": "AUS", "decided": false,
+             "odds": [{"entrant": {"id": "george-russell", "...": "..."}, "pct": 32.8, "points": 25}]}]}
+```
+
+- `odds` lists entrants with `pct > 0`, highest first; `pct` has one decimal and is 100.0 only when that round is `decided`.
+- For constructors, `entrant` is `{id: team_id, name: team_name}`, with no code or last name.
+- With nothing run yet, or no artifact, or a failed gate: `available: false`, `rounds: []`, and a plain `reason`.
+
+### Task 2A: backend (worktree `feat/title-odds-api`, one Sonnet agent)
+
+- `app/ml/season_odds.py` (form, the season simulation, count-back, decided handling: pure and small), `app/data/title_odds.py` (f1db queries, cache, assembling the response), the router, and `scripts/fit_season_odds.py`.
+- Run the fit behind the heavy lock and commit `models/season_odds.json`. Report the walk-forward table.
+- TDD covers:
+  - form shrinkage
+  - DNF chance
+  - points tables by year
+  - a tie broken by count-back
+  - a driver who stopped racing keeps their points
+  - a decided round reads 100 %
+  - before round 1
+  - a missing artifact, and an artifact that fails the gate
+  - constructors summing their drivers
+  - the 422 on a bad kind
+  - determinism (same seed, same odds)
+- Gates: full pytest at 100 %, Ruff.
+
+### Task 2B: frontend (worktree `feat/title-odds-ui`, one Sonnet agent, against the contract)
+
+- In `frontend/app/race-control/standings/`:
+  - `titleOddsModel.ts`: computed title, formatting <0.1 / >99.9, which lines to draw, which line is dashed.
+  - `TitleOdds.tsx`: a Recharts line chart using `chartTheme` and `useChartAnimation`, plus the side panel for the selected round.
+  - The loader in `useStandingsSections.ts`, as its own `useSection` with its own skeleton.
+- Add the section to `StandingsView.tsx` after the title-race chart, as its own `SectionHead` index.
+- Drivers/Constructors uses the kit `Segmented`.
+- Round selection: hovering or focusing the chart selects a round, plus a labelled native range input for the keyboard. Default is the latest round.
+- The footnote says it is a model estimate, does not know about upgrades, penalties or driver changes, and gives the backtest figures.
+- Unavailable state: the reason in plain text, never a blank chart.
+- TDD and all frontend gates, including Playwright: the section renders for a mocked season, the unavailable state, and the Segmented switch.
+
+### Coordinator
+
+Before merging, ping `f1-ai-dc`. Then merge 2A and 2B in a combined worktree, run all gates, render against real f1db (backend `ALLOWED_ORIGINS` set to the dev port), compare with the mockup, fast-forward dev, and update STATUS.
+>>>>>>> dev

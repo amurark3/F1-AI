@@ -80,31 +80,6 @@ def _score_event(table: np.ndarray, positions: np.ndarray) -> tuple[np.ndarray, 
 
 
 @dataclass(frozen=True)
-class FixedResult:
-    """Car ``car`` finishes place ``finish`` (``None``: retires) in the season's first event."""
-
-    car: int
-    finish: int | None
-
-
-def fix_result(positions: np.ndarray, car: int, finish: int | None) -> np.ndarray:
-    """``positions`` (draws x cars, NaN = retired) with ``car`` taken out and put at ``finish``.
-
-    Cars behind the car's drawn place move up one; then, unless it retires, the car takes
-    ``min(finish, classified others + 1)`` and the others at or behind that place move down one.
-    """
-    others = np.arange(positions.shape[1]) != car
-    drawn = positions[:, car]
-    rest = positions[:, others]
-    rest = np.where(~np.isnan(drawn)[:, None] & (rest > drawn[:, None]), rest - 1, rest)
-    placed = np.full(len(positions), np.nan)
-    if finish is not None:
-        placed = np.minimum(finish, np.sum(~np.isnan(rest), axis=1) + 1)
-        rest = np.where(rest >= placed[:, None], rest + 1, rest)
-    return np.insert(rest, car, placed, axis=1)
-
-
-@dataclass(frozen=True)
 class Scenario:
     """A season part-way: each entrant's points and wins, the cars still racing, and one points table per event left."""
 
@@ -112,8 +87,6 @@ class Scenario:
     start_wins: np.ndarray
     field: Field
     tables: Sequence[np.ndarray]
-    #: A result imposed on the first event; the draws are the same as without it.
-    fixed: FixedResult | None = None
 
 
 def title_odds(scenario: Scenario, tau: float, draws: tuple[int, int]) -> np.ndarray:
@@ -131,8 +104,6 @@ def title_odds(scenario: Scenario, tau: float, draws: tuple[int, int]) -> np.nda
     wins = np.tile(np.asarray(start_wins, float), (n, 1))
     for i, table in enumerate(tables):
         positions = finishing_positions(field.scores, field.dnf, tau, (n, seed * EVENT_SEED_STRIDE + i))
-        if i == 0 and scenario.fixed is not None:
-            positions = fix_result(positions, scenario.fixed.car, scenario.fixed.finish)
         got, won = _score_event(table, positions)
         points, wins = points + got @ owner, wins + won @ owner
     chance = np.random.default_rng(seed).random(points.shape)

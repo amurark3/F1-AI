@@ -51,23 +51,4 @@ describe("DeltaChip", () => {
     const { container } = render(<DeltaChip delta={delta} />);
     expect(container).toBeEmptyDOMElement();
   });
-
-  it("in the neutral tone keeps its sign but never the gain or loss colours, and speaks in points", () => {
-    const { container, rerender } = render(<DeltaChip delta={14.4} tone="neutral" unit="points" />);
-
-    const chip = container.firstElementChild;
-    expect(chip).toHaveAttribute("data-trend", "gain");
-    expect(chip).toHaveClass("text-rc-ink-2");
-    expect(chip?.className).not.toMatch(/rc-gain|rc-red-text/);
-    expect(screen.getByText("+14.4")).toBeInTheDocument();
-    expect(screen.getByText("up 14.4 points")).toHaveClass("sr-only");
-
-    rerender(<DeltaChip delta={-1} tone="neutral" unit="points" />);
-    expect(screen.getByText("−1")).toBeInTheDocument();
-    expect(screen.getByText("down 1 point")).toBeInTheDocument();
-    expect(container.firstElementChild?.className).not.toMatch(/rc-gain|rc-red-text/);
-
-    rerender(<DeltaChip delta={0} tone="neutral" unit="points" />);
-    expect(screen.getByText("no change")).toBeInTheDocument();
-  });
 });

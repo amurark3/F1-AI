@@ -5,6 +5,26 @@ find one of these described in the old `.planning/` folder (deleted 2026-11-13; 
 lives on in git history before that date), an old README or a commit message, it is
 **not** a current feature. Don't go looking for it in the code.
 
+## Title-odds what-if (removed 2026-12-06)
+
+**What it was.** A panel under the Title odds chart on the standings page (feature 2C of
+`docs/plans/season-and-beyond/`). You picked a driver and a finish (P1…PN or DNF) for
+the Grand Prix after the selected round, and it showed each contender's title odds
+before and with that result, simulated with the same draws as the served odds.
+
+**Why it went.** The user found it confusing. It was built and merged (`3dd595a`) on
+2026-12-06 and removed the same day.
+
+**What was removed.**
+
+| Area     | Removed |
+| -------- | ------- |
+| Backend  | `backend/app/data/title_odds_what_if.py`, the `GET /api/standings/{year}/title-odds/what-if` route in `routers/title_odds.py`, the fixed-result option on `Scenario` (`fix_result`) in `app/ml/season_odds.py`, and their tests |
+| Frontend | `standings/WhatIf.tsx`, `whatIfModel.ts`, `EntrantName.tsx` (folded back into `TitleOdds.tsx`), `useWhatIf`, the `what-if-2026` fixture, the e2e checks, and `DeltaChip`'s `neutral` tone and `unit` prop |
+
+**What still works.** Title odds themselves (the chart, the round slider and the side
+panel) are unchanged.
+
 ## Pit window calculator (removed 2026-12-06)
 
 **What it was.** A panel in the Grand Prix hub's Weekend tab (plan task U3 of

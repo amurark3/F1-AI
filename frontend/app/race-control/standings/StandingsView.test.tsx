@@ -10,6 +10,7 @@ import {
   STANDINGS_PROGRESSION_2026,
   TEAMS_2026,
   TITLE_ODDS_2026,
+  WHAT_IF_2026,
 } from "@/test/fixtures";
 import { apiUrl, server } from "@/test/msw/server";
 import { renderWithProviders } from "@/test/render";
@@ -51,6 +52,7 @@ describe("StandingsView", () => {
       http.get(SHELL_URL, () => HttpResponse.json(OVERVIEW_SEGMENTS_2026.shell)),
       http.get(PROGRESSION_URL, () => HttpResponse.json(STANDINGS_PROGRESSION_2026)),
       http.get(apiUrl("/api/standings/:year/title-odds"), () => HttpResponse.json(TITLE_ODDS_2026 as never)),
+      http.get(apiUrl("/api/standings/:year/title-odds/what-if"), () => HttpResponse.json(WHAT_IF_2026)),
       http.get(apiUrl("/api/race-control/standings/:year/clinch"), () =>
         HttpResponse.json(CLINCH_2026.afterRound19 as never),
       ),

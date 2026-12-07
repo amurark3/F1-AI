@@ -276,3 +276,75 @@ Prototype (2026-12-06), walk-forward over 240 rounds of 2014–2025, Brier summe
 
 Before merging, ping `f1-ai-dc`. Then merge 2A and 2B in a combined worktree, run all gates, render against real f1db (backend `ALLOWED_ORIGINS` set to the dev port), compare with the mockup, fast-forward dev, and update STATUS.
 >>>>>>> dev
+
+---
+
+## Feature 2C: Title-odds what-if
+
+Mockup: [`what-if-mockup.html`](what-if-mockup.html). The what-if figures are from the real model on 2026 data. The chart and side panel above it are the older prototype, so their round-9 numbers differ from the table's; in the build the two **must** match (see Decisions).
+
+### What and why
+
+Under the title-odds chart, pick a driver and a finish for the **Grand Prix of the round after the selected one**. The section shows each contender's odds before and with that result.
+
+Real example, after round 9 of 2026: if Hamilton won round 10, Antonelli goes 62.1 → 52.3 % and Hamilton 18.0 → 32.4 %. If Antonelli retired: 54.5 / 21.1 / 23.1 %. If Antonelli won (what happened): 79.6 %.
+
+### Decisions
+
+- **Scenario:** one fixed result, driver D finishes P(n) or DNF, in the next round's Grand Prix. The sprint of that weekend and every later event are simulated as usual.
+- **Fixing the result:** for that event only, after `finishing_positions` draws a run:
+  - take D out (cars behind D's drawn place move up one);
+  - if D retires, D is NaN;
+  - otherwise D goes to `min(n, classified others + 1)`, and the others at or behind that place move down one.
+  - Points tables, count-back and ties are as in the base model.
+- **Common random numbers:** the scenario uses exactly the seed and draws of the served odds for that round. "Before" is the served value for the round, identical to the side panel's numbers, and every difference comes from the scenario, not noise.
+- **Allowed rounds:** `after_round` must be a run round before the last round of the season, and before the decided round for this kind (after it, every result reads 100 %, and the request returns the reason). D must be in the field of `after_round + 1` (its classification if run, else the latest round's field). `n` is from 1 to the field size, or `dnf`.
+- **Actual:** if round `after_round + 1` has been run, also return the real odds after it and D's real result, so the UI can say what happened.
+- **Kinds:** drivers and constructors. The fixed result is always a driver's; constructor odds follow from their drivers' points.
+- **Colours:** changes in odds are neutral signed numbers. They are not `--rc-gain` (which means positions gained) and not red. Extend the `DeltaChip` kit part with a neutral tone rather than copying it. Team colours mark entrants, as elsewhere.
+
+### Contract
+
+`GET /api/standings/{year}/title-odds/what-if?kind=drivers&after_round=9&driver=lewis-hamilton&finish=1` (`finish` = 1…N or `dnf`). Under `limit_heavy`, with an LRU cache of 256 keyed by (year, kind, f1db version, after_round, driver, finish).
+
+```json
+{"year": 2026, "kind": "drivers", "available": true, "reason": null,
+ "after_round": 9, "at": {"round": 10, "code": "BEL", "name": "Belgian Grand Prix", "sprint": false},
+ "fixed": {"driver": {"id": "lewis-hamilton", "name": "Lewis Hamilton", "last_name": "Hamilton", "code": "HAM", "team_id": "ferrari", "team_name": "Ferrari"}, "finish": "P1"},
+ "field": [{"id": "kimi-antonelli", "code": "ANT", "...": "..."}],
+ "rows": [{"entrant": {"...": "..."}, "before": 62.1, "after": 52.3}],
+ "actual": {"result": "P1", "driver_result": "P4", "odds": [{"entrant": {"...": "..."}, "pct": 81.8}]},
+ "simulations": 10000}
+```
+
+- `rows` lists every entrant with `before` or `after` above 0, sorted by `after`, highest first.
+- `field` is the drivers selectable for that round (for the picker), in championship order.
+- `actual` is null when the round isn't run yet. In `actual`, `driver_result` is D's real result in that round ("P4", "DNF").
+- A bad round, driver or finish → 422 with a plain `detail`. A decided round → 200 with `available: false` and the reason.
+
+### Task WA: backend (worktree `feat/what-if-api`, one Sonnet agent)
+
+- In `app/ml/season_odds.py`, an optional fixed result on `Scenario`, applied to event 0, as a pure helper `fix_result(positions, car, finish)`.
+- In `app/data/title_odds.py`, `get_what_if(...)`, reusing `round_inputs` and the served seed (split the file if it passes ~400 lines). The route goes in `routers/title_odds.py`.
+- TDD covers:
+  - `fix_result`: P1, mid-field, last, DNF, a requested place beyond the classified field, and D retiring in the draw
+  - common random numbers: before == served
+  - each validation error, and a decided round
+  - actual present or absent
+  - constructors
+  - the cache
+- Gates: full pytest at 100 %, Ruff.
+
+### Task WB: frontend (worktree `feat/what-if-ui`, one Sonnet agent, against the contract)
+
+- `WhatIf.tsx` and `whatIfModel.ts` in `frontend/app/race-control/standings/`, under the title-odds panel, following the selected round.
+  - Native `<select>`s styled like the kit (the driver from `field`, the finish P1…PN and DNF).
+  - It defaults to the selected round's second-placed contender finishing P1.
+  - Its own `useSection` fetch per scenario, with a skeleton, keeping the previous table dimmed while the next loads if the kit allows, otherwise a skeleton.
+  - A computed title ("If Hamilton won round 10, Belgium" / "If Antonelli retired in round 10, Belgium").
+  - The table: before, with this result, and change, using the neutral `DeltaChip`.
+  - The "What actually happened" line.
+  - Unavailable after the decided round, with the reason.
+  - Hidden for the latest run round when it is the season's last.
+- Responsive: the table scrolls horizontally on phones. Accessible: labelled selects, a table caption equal to the title, and a polite `aria-live` on the result.
+- TDD, plus a Playwright spec: change the driver and finish, see the table update, and see the decided state.

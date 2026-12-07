@@ -3,6 +3,7 @@
 import { LocalTime } from "@/app/components/LocalTime";
 import type { NextSeason, NextTesting, NextVenue, SeasonStatus } from "@/app/lib/server/seasonStatus";
 import { Countdown } from "@/app/ui/Countdown";
+import { FitAside } from "@/app/ui/FitAside";
 import { EYEBROW } from "@/app/ui/typography";
 import { useClock } from "@/app/ui/useClock";
 
@@ -72,22 +73,19 @@ function SwitchCaption({ year, switchesAt, waitsFor }: SwitchProps & { year: num
 }
 
 /** The calendar: beside the countdown on a wide screen, scrolling inside its box so it never stretches the row. */
-// No tabIndex (the a11y lint rule forbids it on a region): browsers focus a scroller that has no focusable child.
 function Calendar({ next }: { next: NextSeason }) {
   return (
-    <div className="relative min-h-0 lg:min-h-[320px]">
-      <div
-        role="region"
-        aria-label={`${next.year} calendar, scrollable`}
-        className="max-h-[60vh] overflow-y-auto border border-rc-line lg:absolute lg:inset-0 lg:max-h-none"
-      >
-        <ol aria-label={`${next.year} calendar`} className="grid grid-cols-1 gap-px bg-rc-line sm:grid-cols-2">
-          {next.venues.map((venue) => (
-            <Venue key={venue.round} venue={venue} lastSeason={next.year - 1} />
-          ))}
-        </ol>
-      </div>
-    </div>
+    <FitAside
+      label={`${next.year} calendar, scrollable`}
+      className="border border-rc-line"
+      frameClassName="lg:min-h-[320px]"
+    >
+      <ol aria-label={`${next.year} calendar`} className="grid grid-cols-1 gap-px bg-rc-line sm:grid-cols-2">
+        {next.venues.map((venue) => (
+          <Venue key={venue.round} venue={venue} lastSeason={next.year - 1} />
+        ))}
+      </ol>
+    </FitAside>
   );
 }
 

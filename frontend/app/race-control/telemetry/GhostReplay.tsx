@@ -8,7 +8,17 @@ import { rc } from "@/app/ui/tokens";
 import { EYEBROW } from "@/app/ui/typography";
 
 import { ModeledBadge } from "./AnalysisNotice";
-import { ghostFrame, ghostInputs, ghostTitle, replayEnd, type GhostInputs, type Point } from "./ghostModel";
+import {
+  ghostFrame,
+  ghostInputs,
+  ghostTitle,
+  replayEnd,
+  sectorEnds,
+  sectorSplits,
+  type GhostInputs,
+  type Point,
+} from "./ghostModel";
+import { SectorTable, TrackMarks } from "./GhostSectors";
 import { HeadToHeadCard } from "./HeadToHeadCard";
 import { trackLayout } from "./trackMapGeometry";
 import { useReplayClock, useThrottled, type ReplaySpeed } from "./useReplayClock";
@@ -88,7 +98,10 @@ function Player({ inputs, codes, colours }: { inputs: GhostInputs; codes: Codes;
   const said = useThrottled(reading, ANNOUNCE_MS);
   const { map } = inputs;
   const layout = useMemo(() => trackLayout(map.x, map.y, []), [map]);
-  const { view, stroke } = layout;
+  const { view, stroke, fontSize } = layout;
+  const lapLength = inputs.a.distance[inputs.a.distance.length - 1];
+  const ends = useMemo(() => sectorEnds(inputs.a, inputs.b, inputs.splits.a, inputs.splits.b), [inputs]);
+  const sectors = sectorSplits(inputs.splits.a, inputs.splits.b, said.time);
   const radius = stroke * 1.6;
 
   return (
@@ -113,18 +126,22 @@ function Player({ inputs, codes, colours }: { inputs: GhostInputs; codes: Codes;
             strokeLinecap="round"
             strokeLinejoin="round"
           />
+          <TrackMarks map={map} lapLength={lapLength} ends={ends} stroke={stroke} fontSize={fontSize} />
           <Dot at={frame.posB} colour={colours.b} code={codes.b} radius={radius} ring />
           <Dot at={frame.posA} colour={colours.a} code={codes.a} radius={radius} ring={false} />
         </svg>
-        <div aria-live="polite" aria-atomic="true">
-          <p className={EYEBROW}>{said.time.toFixed(1)} s</p>
-          <p className="mt-3 font-display text-5xl font-bold leading-none text-rc-ink">
-            {said.frame.gapSeconds.toFixed(3)}
-            <small className="ml-1 text-lg text-rc-ink-3">s</small>
-          </p>
-          <p className={`${EYEBROW} mb-4 mt-2`}>{Math.round(said.frame.gapMetres)} m on track</p>
-          <Row colour={colours.a} code={codes.a} value={`${Math.round(said.frame.speedA)} km/h`} />
-          <Row colour={colours.b} code={codes.b} value={`${Math.round(said.frame.speedB)} km/h`} />
+        <div>
+          <div aria-live="polite" aria-atomic="true">
+            <p className={EYEBROW}>{said.time.toFixed(1)} s</p>
+            <p className="mt-3 font-display text-5xl font-bold leading-none text-rc-ink">
+              {said.frame.gapSeconds.toFixed(3)}
+              <small className="ml-1 text-lg text-rc-ink-3">s</small>
+            </p>
+            <p className={`${EYEBROW} mb-4 mt-2`}>{Math.round(said.frame.gapMetres)} m on track</p>
+            <Row colour={colours.a} code={codes.a} value={`${Math.round(said.frame.speedA)} km/h`} />
+            <Row colour={colours.b} code={codes.b} value={`${Math.round(said.frame.speedB)} km/h`} />
+          </div>
+          <SectorTable rows={sectors} codes={codes} colours={colours} />
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-rc-line pt-4">

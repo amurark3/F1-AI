@@ -18,6 +18,7 @@ import { StandingsView } from "./StandingsView";
 
 import type { StandingsSeeds } from "./useStandingsSections";
 
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/app/hooks/useServerStatus", () => ({ useServerStatus: vi.fn() }));
 
 const TEAMS_URL = apiUrl("/api/race-control/teams/2026");

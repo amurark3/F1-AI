@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { use, useState } from "react";
 
 import type { ChampionshipTable } from "@/app/lib/clinch";
@@ -78,7 +79,9 @@ export function StandingsHero({ year, seeds }: { year: number; seeds: StandingsS
   const shell = useShell(year, use(seeds.shell));
   const progression = useProgression(year, use(seeds.progression));
   const directory = useSeasonDirectory();
-  const [table, setTable] = useState<ChampionshipTable>("drivers");
+  // `?table=constructors` (the Race Control constructors tile) opens on that championship.
+  const opening = useSearchParams().get("table") === "constructors" ? "constructors" : "drivers";
+  const [table, setTable] = useState<ChampionshipTable>(opening);
 
   const model = teams.data
     ? heroModel(table, teams.data, { year, stakes: shell.data?.stakes, progression: progression.data, directory })

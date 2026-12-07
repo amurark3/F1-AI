@@ -18,6 +18,9 @@ import { StandingsHero } from "./StandingsHero";
 
 import type { StandingsSeeds } from "./useStandingsSections";
 
+const nav = vi.hoisted(() => ({ search: "" }));
+
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(nav.search) }));
 vi.mock("@/app/hooks/useServerStatus", () => ({ useServerStatus: vi.fn() }));
 
 function seeds(changes: Partial<StandingsSeeds> = {}): StandingsSeeds {
@@ -50,6 +53,7 @@ function tile(label: string): HTMLElement {
 
 describe("StandingsHero", () => {
   beforeEach(() => {
+    nav.search = "";
     vi.mocked(useServerStatus).mockReturnValue({ status: "ready" } as ServerState);
     server.use(
       http.get(apiUrl("/api/profiles/:year/directory"), () => HttpResponse.json(DIRECTORY_2026)),
@@ -87,6 +91,14 @@ describe("StandingsHero", () => {
     expect(await screen.findByText("Mercedes clinch in São Paulo if they outscore Ferrari by 3.")).toBeInTheDocument();
     expect(within(tile("Rivals in reach")).getByText("1")).toBeInTheDocument();
     expect(within(tile("Drivers")).getByText("Antonelli clinched · 100 left")).toBeInTheDocument();
+  });
+
+  it("opens on the constructors when the link asks for them", async () => {
+    nav.search = "table=constructors";
+    await renderHero();
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Mercedes" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Constructors" })).toBeChecked();
   });
 
   it("prints the plain lead line when the clinch calculator cannot be read", async () => {

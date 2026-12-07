@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import type { Award, ReviewDriver } from "@/app/lib/server/champions";
 import { getTeamColor } from "@/app/lib/teamColors";
 import { DriverName } from "@/app/ui/names/DriverName";
@@ -8,7 +10,7 @@ import { EYEBROW } from "@/app/ui/typography";
 
 import { useSeasonAwards } from "../useChampionsSections";
 
-import { awardFigure, awardsAside, nextLine, visibleWinners } from "./seasonReviewModel";
+import { awardFigure, awardsAside, nextLine, tileLinkName, visibleWinners } from "./seasonReviewModel";
 
 const TONE = { gold: "text-rc-gold", gain: "text-rc-gain", ink: "text-rc-ink" } as const;
 
@@ -25,12 +27,15 @@ function Winner({ driver, year }: { driver: ReviewDriver; year: number }) {
   );
 }
 
-function Tile({ award, year }: { award: Award; year: number }) {
+const TILE = "flex min-h-[168px] flex-col gap-2.5 p-4 lg:p-[18px]";
+
+/** `href` makes the whole tile a link, named in full; the grid is flush, so the focus ring draws inside. */
+function Tile({ award, year, href }: { award: Award; year: number; href?: string }) {
   const { shown, more } = visibleWinners(award.winners);
   const figure = awardFigure(award);
   const sub = [nextLine(award), award.note].filter(Boolean).join(" · ");
-  return (
-    <li className="flex min-h-[168px] flex-col gap-2.5 border-r border-b border-rc-line bg-(--surface) p-4 lg:p-[18px]">
+  const body = (
+    <>
       <p className={EYEBROW}>{award.label}</p>
       <ul className="flex flex-col gap-1.5">
         {shown.map((driver) => (
@@ -45,6 +50,21 @@ function Tile({ award, year }: { award: Award; year: number }) {
         <small className="ml-1.5 text-xs font-medium tracking-normal text-rc-ink-3">{award.unit}</small>
       </p>
       {sub && <p className="mt-auto font-mono text-xs leading-snug text-rc-ink-3">{sub}</p>}
+    </>
+  );
+  return (
+    <li className="border-r border-b border-rc-line bg-(--surface)">
+      {href ? (
+        <Link
+          href={href}
+          aria-label={tileLinkName(award, year)}
+          className={`${TILE} h-full transition-colors hover:bg-rc-hero focus-visible:-outline-offset-2`}
+        >
+          {body}
+        </Link>
+      ) : (
+        <div className={`${TILE} h-full`}>{body}</div>
+      )}
     </li>
   );
 }
@@ -55,18 +75,20 @@ export function AwardsAside({ year }: { year: number }) {
   return d ? <p className={EYEBROW}>{awardsAside(d)}</p> : null;
 }
 
-export function SeasonAwards({ year }: { year: number }) {
+/** `only` keeps the awards with these ids, in the payload's order; `tileHref` makes each tile a link (the off-season page shows four). */
+export function SeasonAwards({ year, only, tileHref }: { year: number; only?: readonly string[]; tileHref?: string }) {
   const state = useSeasonAwards(year);
   const d = state.data;
+  const awards = d && (only ? d.awards.filter((award) => only.includes(award.id)) : d.awards);
   return (
     <Section state={state} label="Season awards" skeletonClassName="h-[360px]">
-      {d && (
+      {awards && (
         <ul
           aria-label={`${year} season awards`}
           className="grid grid-cols-2 border-t border-l border-rc-line lg:grid-cols-4"
         >
-          {d.awards.map((award) => (
-            <Tile key={award.id} award={award} year={year} />
+          {awards.map((award) => (
+            <Tile key={award.id} award={award} year={year} href={tileHref} />
           ))}
         </ul>
       )}

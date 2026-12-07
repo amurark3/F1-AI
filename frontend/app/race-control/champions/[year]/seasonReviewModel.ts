@@ -87,3 +87,9 @@ export function matesFootnote(teams: ReadonlyArray<Pick<TeammateBattle, "team_na
   if (names.length === 0) return null;
   return `${names.join(", ")} used more than two drivers: each card compares the pair that raced together most. Stand-ins appear in the grid above.`;
 }
+
+/** A tile's name when the whole tile is a link: "Most wins: Kimi Antonelli, 10 wins. Open the 2026 season review". */
+export function tileLinkName(award: Award, year: number): string {
+  const who = award.winners.map((driver) => driver.name).join(", ");
+  return `${award.label}: ${who}, ${awardFigure(award).text} ${award.unit}. Open the ${year} season review`;
+}

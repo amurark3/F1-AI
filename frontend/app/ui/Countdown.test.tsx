@@ -36,6 +36,13 @@ describe("Countdown", () => {
     expect(within(timer).getByText("04")).toHaveClass("font-display", "text-[44px]");
   });
 
+  it("counts days alone for a moment known to the day", () => {
+    render(<Countdown target={FP1} label="Time to race day" daysOnly />);
+
+    expect(cells()).toEqual(["04"]);
+    expect(screen.queryByText("hrs")).not.toBeInTheDocument();
+  });
+
   it("ticks on the shared clock and adds seconds when asked", () => {
     render(<Countdown target={FP1} label="Time to Practice 1" seconds />);
     expect(cells()).toEqual(["04", "11", "45", "30"]);

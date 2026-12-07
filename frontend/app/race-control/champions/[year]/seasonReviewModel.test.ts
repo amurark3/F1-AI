@@ -17,6 +17,7 @@ import {
   matesFootnote,
   nextLine,
   splitFlex,
+  tileLinkName,
   visibleWinners,
 } from "./seasonReviewModel";
 
@@ -61,6 +62,15 @@ describe("awardFigure", () => {
   });
   it("prints any other count plainly", () => {
     expect(awardFigure(award({ id: "poles", value: 6 }))).toEqual({ text: "6", tone: "ink" });
+  });
+});
+
+describe("tileLinkName", () => {
+  it("names the award, every winner and the figure, then where the tile leads", () => {
+    expect(tileLinkName(award({}), 2026)).toBe("Most wins: Kimi Antonelli, 10 wins. Open the 2026 season review");
+    expect(tileLinkName(award({ id: "poles", value: 6, unit: "poles", winners: [ant, rus] }), 2026)).toBe(
+      "Most wins: Kimi Antonelli, George Russell, 6 poles. Open the 2026 season review",
+    );
   });
 });
 

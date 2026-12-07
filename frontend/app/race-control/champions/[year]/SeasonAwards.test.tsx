@@ -26,6 +26,30 @@ describe("SeasonAwards", () => {
     vi.mocked(useServerStatus).mockReturnValue({ status: "ready" } as ServerState);
   });
 
+  it("keeps only the awards asked for, in the payload's order", async () => {
+    await renderAwards(SEASON_AWARDS, <SeasonAwards year={2026} only={["points_finishes", "wins"]} />);
+
+    const list = await screen.findByRole("list", { name: "2026 season awards" });
+    const labels = within(list)
+      .getAllByText(/^(Most wins|Points in most races)$/)
+      .map((el) => el.textContent);
+    expect(labels).toEqual(["Most wins", "Points in most races"]);
+    expect(within(list).queryByText("Most pole positions")).not.toBeInTheDocument();
+  });
+
+  it("makes each tile a link when given an href, and a plain tile otherwise", async () => {
+    await renderAwards(
+      SEASON_AWARDS,
+      <SeasonAwards year={2026} tileHref="/race-control/champions/2026#season-awards" />,
+    );
+
+    const list = await screen.findByRole("list", { name: "2026 season awards" });
+    const links = within(list).getAllByRole("link");
+    expect(links).toHaveLength(5);
+    expect(links[0]).toHaveAccessibleName("Most wins: Kimi Antonelli, 2 wins. Open the 2026 season review");
+    expect(links[0]).toHaveAttribute("href", "/race-control/champions/2026#season-awards");
+  });
+
   it("shows a skeleton until the awards arrive", () => {
     server.use(http.get(apiUrl(URL), () => new Promise(() => undefined)));
     const { container } = renderWithProviders(<SeasonAwards year={2026} />);

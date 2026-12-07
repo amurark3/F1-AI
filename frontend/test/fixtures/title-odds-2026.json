@@ -1,0 +1,1474 @@
+{
+ "year": 2026,
+ "kind": "drivers",
+ "available": true,
+ "reason": null,
+ "model": {
+  "form_races": 10,
+  "tau": 12,
+  "simulations": 10000,
+  "backtest": {
+   "model": 0.346,
+   "leader": 0.546,
+   "points": 0.41,
+   "seasons": [
+    2016,
+    2025
+   ]
+  }
+ },
+ "decided": {
+  "round": 19,
+  "entrant": {
+   "id": "kimi-antonelli",
+   "name": "Kimi Antonelli",
+   "last_name": "Antonelli",
+   "code": "ANT",
+   "team_id": "mercedes",
+   "team_name": "Mercedes"
+  }
+ },
+ "rounds": [
+  {
+   "round": 1,
+   "code": "AUS",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "george-russell",
+      "name": "George Russell",
+      "last_name": "Russell",
+      "code": "RUS",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 32.8,
+     "points": 25
+    },
+    {
+     "entrant": {
+      "id": "max-verstappen",
+      "name": "Max Verstappen",
+      "last_name": "Verstappen",
+      "code": "VER",
+      "team_id": "red-bull",
+      "team_name": "Red Bull"
+     },
+     "pct": 30.5,
+     "points": 8
+    },
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 11.8,
+     "points": 18
+    },
+    {
+     "entrant": {
+      "id": "lando-norris",
+      "name": "Lando Norris",
+      "last_name": "Norris",
+      "code": "NOR",
+      "team_id": "mclaren",
+      "team_name": "McLaren"
+     },
+     "pct": 8.8,
+     "points": 10
+    },
+    {
+     "entrant": {
+      "id": "charles-leclerc",
+      "name": "Charles Leclerc",
+      "last_name": "Leclerc",
+      "code": "LEC",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 8,
+     "points": 15
+    },
+    {
+     "entrant": {
+      "id": "lewis-hamilton",
+      "name": "Lewis Hamilton",
+      "last_name": "Hamilton",
+      "code": "HAM",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 3.5,
+     "points": 12
+    },
+    {
+     "entrant": {
+      "id": "oliver-bearman",
+      "name": "Oliver Bearman",
+      "last_name": "Bearman",
+      "code": "BEA",
+      "team_id": "haas",
+      "team_name": "Haas"
+     },
+     "pct": 1.3,
+     "points": 6
+    },
+    {
+     "entrant": {
+      "id": "carlos-sainz-jr",
+      "name": "Carlos Sainz Jr.",
+      "last_name": "Sainz Jr.",
+      "code": "SAI",
+      "team_id": "williams",
+      "team_name": "Williams"
+     },
+     "pct": 0.8,
+     "points": 0
+    },
+    {
+     "entrant": {
+      "id": "arvid-lindblad",
+      "name": "Arvid Lindblad",
+      "last_name": "Lindblad",
+      "code": "LIN",
+      "team_id": "racing-bulls",
+      "team_name": "Racing Bulls"
+     },
+     "pct": 0.7,
+     "points": 4
+    },
+    {
+     "entrant": {
+      "id": "oscar-piastri",
+      "name": "Oscar Piastri",
+      "last_name": "Piastri",
+      "code": "PIA",
+      "team_id": "mclaren",
+      "team_name": "McLaren"
+     },
+     "pct": 0.4,
+     "points": 0
+    },
+    {
+     "entrant": {
+      "id": "alexander-albon",
+      "name": "Alexander Albon",
+      "last_name": "Albon",
+      "code": "ALB",
+      "team_id": "williams",
+      "team_name": "Williams"
+     },
+     "pct": 0.3,
+     "points": 0
+    },
+    {
+     "entrant": {
+      "id": "isack-hadjar",
+      "name": "Isack Hadjar",
+      "last_name": "Hadjar",
+      "code": "HAD",
+      "team_id": "red-bull",
+      "team_name": "Red Bull"
+     },
+     "pct": 0.3,
+     "points": 0
+    },
+    {
+     "entrant": {
+      "id": "esteban-ocon",
+      "name": "Esteban Ocon",
+      "last_name": "Ocon",
+      "code": "OCO",
+      "team_id": "haas",
+      "team_name": "Haas"
+     },
+     "pct": 0.2,
+     "points": 0
+    },
+    {
+     "entrant": {
+      "id": "gabriel-bortoleto",
+      "name": "Gabriel Bortoleto",
+      "last_name": "Bortoleto",
+      "code": "BOR",
+      "team_id": "audi",
+      "team_name": "Audi"
+     },
+     "pct": 0.2,
+     "points": 2
+    },
+    {
+     "entrant": {
+      "id": "liam-lawson",
+      "name": "Liam Lawson",
+      "last_name": "Lawson",
+      "code": "LAW",
+      "team_id": "racing-bulls",
+      "team_name": "Racing Bulls"
+     },
+     "pct": 0.2,
+     "points": 0
+    },
+    {
+     "entrant": {
+      "id": "nico-hulkenberg",
+      "name": "Nico Hülkenberg",
+      "last_name": "Hülkenberg",
+      "code": "HUL",
+      "team_id": "audi",
+      "team_name": "Audi"
+     },
+     "pct": 0.1,
+     "points": 0
+    },
+    {
+     "entrant": {
+      "id": "sergio-perez",
+      "name": "Sergio Pérez",
+      "last_name": "Pérez",
+      "code": "PER",
+      "team_id": "cadillac",
+      "team_name": "Cadillac"
+     },
+     "pct": 0.1,
+     "points": 0
+    }
+   ]
+  },
+  {
+   "round": 2,
+   "code": "CHN",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "george-russell",
+      "name": "George Russell",
+      "last_name": "Russell",
+      "code": "RUS",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 49.1,
+     "points": 51
+    },
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 25.7,
+     "points": 47
+    },
+    {
+     "entrant": {
+      "id": "charles-leclerc",
+      "name": "Charles Leclerc",
+      "last_name": "Leclerc",
+      "code": "LEC",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 9.1,
+     "points": 34
+    },
+    {
+     "entrant": {
+      "id": "max-verstappen",
+      "name": "Max Verstappen",
+      "last_name": "Verstappen",
+      "code": "VER",
+      "team_id": "red-bull",
+      "team_name": "Red Bull"
+     },
+     "pct": 6.4,
+     "points": 8
+    },
+    {
+     "entrant": {
+      "id": "lewis-hamilton",
+      "name": "Lewis Hamilton",
+      "last_name": "Hamilton",
+      "code": "HAM",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 5.1,
+     "points": 33
+    },
+    {
+     "entrant": {
+      "id": "lando-norris",
+      "name": "Lando Norris",
+      "last_name": "Norris",
+      "code": "NOR",
+      "team_id": "mclaren",
+      "team_name": "McLaren"
+     },
+     "pct": 2.2,
+     "points": 15
+    },
+    {
+     "entrant": {
+      "id": "oliver-bearman",
+      "name": "Oliver Bearman",
+      "last_name": "Bearman",
+      "code": "BEA",
+      "team_id": "haas",
+      "team_name": "Haas"
+     },
+     "pct": 0.8,
+     "points": 17
+    },
+    {
+     "entrant": {
+      "id": "arvid-lindblad",
+      "name": "Arvid Lindblad",
+      "last_name": "Lindblad",
+      "code": "LIN",
+      "team_id": "racing-bulls",
+      "team_name": "Racing Bulls"
+     },
+     "pct": 0.6,
+     "points": 4
+    },
+    {
+     "entrant": {
+      "id": "carlos-sainz-jr",
+      "name": "Carlos Sainz Jr.",
+      "last_name": "Sainz Jr.",
+      "code": "SAI",
+      "team_id": "williams",
+      "team_name": "Williams"
+     },
+     "pct": 0.4,
+     "points": 2
+    },
+    {
+     "entrant": {
+      "id": "esteban-ocon",
+      "name": "Esteban Ocon",
+      "last_name": "Ocon",
+      "code": "OCO",
+      "team_id": "haas",
+      "team_name": "Haas"
+     },
+     "pct": 0.2,
+     "points": 0
+    },
+    {
+     "entrant": {
+      "id": "liam-lawson",
+      "name": "Liam Lawson",
+      "last_name": "Lawson",
+      "code": "LAW",
+      "team_id": "racing-bulls",
+      "team_name": "Racing Bulls"
+     },
+     "pct": 0.2,
+     "points": 8
+    },
+    {
+     "entrant": {
+      "id": "franco-colapinto",
+      "name": "Franco Colapinto",
+      "last_name": "Colapinto",
+      "code": "COL",
+      "team_id": "alpine",
+      "team_name": "Alpine"
+     },
+     "pct": 0.1,
+     "points": 1
+    },
+    {
+     "entrant": {
+      "id": "isack-hadjar",
+      "name": "Isack Hadjar",
+      "last_name": "Hadjar",
+      "code": "HAD",
+      "team_id": "red-bull",
+      "team_name": "Red Bull"
+     },
+     "pct": 0.1,
+     "points": 4
+    },
+    {
+     "entrant": {
+      "id": "oscar-piastri",
+      "name": "Oscar Piastri",
+      "last_name": "Piastri",
+      "code": "PIA",
+      "team_id": "mclaren",
+      "team_name": "McLaren"
+     },
+     "pct": 0.1,
+     "points": 3
+    }
+   ]
+  },
+  {
+   "round": 3,
+   "code": "JPN",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "george-russell",
+      "name": "George Russell",
+      "last_name": "Russell",
+      "code": "RUS",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 41.6,
+     "points": 63
+    },
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 38.5,
+     "points": 72
+    },
+    {
+     "entrant": {
+      "id": "charles-leclerc",
+      "name": "Charles Leclerc",
+      "last_name": "Leclerc",
+      "code": "LEC",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 10.1,
+     "points": 49
+    },
+    {
+     "entrant": {
+      "id": "max-verstappen",
+      "name": "Max Verstappen",
+      "last_name": "Verstappen",
+      "code": "VER",
+      "team_id": "red-bull",
+      "team_name": "Red Bull"
+     },
+     "pct": 3.5,
+     "points": 12
+    },
+    {
+     "entrant": {
+      "id": "lewis-hamilton",
+      "name": "Lewis Hamilton",
+      "last_name": "Hamilton",
+      "code": "HAM",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 3.4,
+     "points": 41
+    },
+    {
+     "entrant": {
+      "id": "lando-norris",
+      "name": "Lando Norris",
+      "last_name": "Norris",
+      "code": "NOR",
+      "team_id": "mclaren",
+      "team_name": "McLaren"
+     },
+     "pct": 1.6,
+     "points": 25
+    },
+    {
+     "entrant": {
+      "id": "oscar-piastri",
+      "name": "Oscar Piastri",
+      "last_name": "Piastri",
+      "code": "PIA",
+      "team_id": "mclaren",
+      "team_name": "McLaren"
+     },
+     "pct": 0.5,
+     "points": 21
+    },
+    {
+     "entrant": {
+      "id": "oliver-bearman",
+      "name": "Oliver Bearman",
+      "last_name": "Bearman",
+      "code": "BEA",
+      "team_id": "haas",
+      "team_name": "Haas"
+     },
+     "pct": 0.2,
+     "points": 17
+    },
+    {
+     "entrant": {
+      "id": "pierre-gasly",
+      "name": "Pierre Gasly",
+      "last_name": "Gasly",
+      "code": "GAS",
+      "team_id": "alpine",
+      "team_name": "Alpine"
+     },
+     "pct": 0.2,
+     "points": 15
+    },
+    {
+     "entrant": {
+      "id": "arvid-lindblad",
+      "name": "Arvid Lindblad",
+      "last_name": "Lindblad",
+      "code": "LIN",
+      "team_id": "racing-bulls",
+      "team_name": "Racing Bulls"
+     },
+     "pct": 0.1,
+     "points": 4
+    },
+    {
+     "entrant": {
+      "id": "esteban-ocon",
+      "name": "Esteban Ocon",
+      "last_name": "Ocon",
+      "code": "OCO",
+      "team_id": "haas",
+      "team_name": "Haas"
+     },
+     "pct": 0.1,
+     "points": 1
+    },
+    {
+     "entrant": {
+      "id": "liam-lawson",
+      "name": "Liam Lawson",
+      "last_name": "Lawson",
+      "code": "LAW",
+      "team_id": "racing-bulls",
+      "team_name": "Racing Bulls"
+     },
+     "pct": 0.1,
+     "points": 10
+    }
+   ]
+  },
+  {
+   "round": 4,
+   "code": "MIA",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 53.4,
+     "points": 100
+    },
+    {
+     "entrant": {
+      "id": "george-russell",
+      "name": "George Russell",
+      "last_name": "Russell",
+      "code": "RUS",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 33,
+     "points": 80
+    },
+    {
+     "entrant": {
+      "id": "charles-leclerc",
+      "name": "Charles Leclerc",
+      "last_name": "Leclerc",
+      "code": "LEC",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 6.4,
+     "points": 59
+    },
+    {
+     "entrant": {
+      "id": "lando-norris",
+      "name": "Lando Norris",
+      "last_name": "Norris",
+      "code": "NOR",
+      "team_id": "mclaren",
+      "team_name": "McLaren"
+     },
+     "pct": 2.8,
+     "points": 51
+    },
+    {
+     "entrant": {
+      "id": "max-verstappen",
+      "name": "Max Verstappen",
+      "last_name": "Verstappen",
+      "code": "VER",
+      "team_id": "red-bull",
+      "team_name": "Red Bull"
+     },
+     "pct": 2,
+     "points": 26
+    },
+    {
+     "entrant": {
+      "id": "lewis-hamilton",
+      "name": "Lewis Hamilton",
+      "last_name": "Hamilton",
+      "code": "HAM",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 1.8,
+     "points": 51
+    },
+    {
+     "entrant": {
+      "id": "oscar-piastri",
+      "name": "Oscar Piastri",
+      "last_name": "Piastri",
+      "code": "PIA",
+      "team_id": "mclaren",
+      "team_name": "McLaren"
+     },
+     "pct": 0.4,
+     "points": 43
+    },
+    {
+     "entrant": {
+      "id": "franco-colapinto",
+      "name": "Franco Colapinto",
+      "last_name": "Colapinto",
+      "code": "COL",
+      "team_id": "alpine",
+      "team_name": "Alpine"
+     },
+     "pct": 0.1,
+     "points": 7
+    }
+   ]
+  },
+  {
+   "round": 5,
+   "code": "CAN",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 84.5,
+     "points": 131
+    },
+    {
+     "entrant": {
+      "id": "george-russell",
+      "name": "George Russell",
+      "last_name": "Russell",
+      "code": "RUS",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 8.7,
+     "points": 88
+    },
+    {
+     "entrant": {
+      "id": "charles-leclerc",
+      "name": "Charles Leclerc",
+      "last_name": "Leclerc",
+      "code": "LEC",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 3.8,
+     "points": 75
+    },
+    {
+     "entrant": {
+      "id": "lewis-hamilton",
+      "name": "Lewis Hamilton",
+      "last_name": "Hamilton",
+      "code": "HAM",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 1.6,
+     "points": 72
+    },
+    {
+     "entrant": {
+      "id": "max-verstappen",
+      "name": "Max Verstappen",
+      "last_name": "Verstappen",
+      "code": "VER",
+      "team_id": "red-bull",
+      "team_name": "Red Bull"
+     },
+     "pct": 0.9,
+     "points": 43
+    },
+    {
+     "entrant": {
+      "id": "lando-norris",
+      "name": "Lando Norris",
+      "last_name": "Norris",
+      "code": "NOR",
+      "team_id": "mclaren",
+      "team_name": "McLaren"
+     },
+     "pct": 0.4,
+     "points": 58
+    },
+    {
+     "entrant": {
+      "id": "pierre-gasly",
+      "name": "Pierre Gasly",
+      "last_name": "Gasly",
+      "code": "GAS",
+      "team_id": "alpine",
+      "team_name": "Alpine"
+     },
+     "pct": 0.1,
+     "points": 20
+    }
+   ]
+  },
+  {
+   "round": 6,
+   "code": "MCO",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 94.8,
+     "points": 156
+    },
+    {
+     "entrant": {
+      "id": "george-russell",
+      "name": "George Russell",
+      "last_name": "Russell",
+      "code": "RUS",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 2.6,
+     "points": 88
+    },
+    {
+     "entrant": {
+      "id": "lewis-hamilton",
+      "name": "Lewis Hamilton",
+      "last_name": "Hamilton",
+      "code": "HAM",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 2,
+     "points": 90
+    },
+    {
+     "entrant": {
+      "id": "charles-leclerc",
+      "name": "Charles Leclerc",
+      "last_name": "Leclerc",
+      "code": "LEC",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 0.4,
+     "points": 75
+    },
+    {
+     "entrant": {
+      "id": "liam-lawson",
+      "name": "Liam Lawson",
+      "last_name": "Lawson",
+      "code": "LAW",
+      "team_id": "racing-bulls",
+      "team_name": "Racing Bulls"
+     },
+     "pct": 0.1,
+     "points": 26
+    },
+    {
+     "entrant": {
+      "id": "max-verstappen",
+      "name": "Max Verstappen",
+      "last_name": "Verstappen",
+      "code": "VER",
+      "team_id": "red-bull",
+      "team_name": "Red Bull"
+     },
+     "pct": 0.1,
+     "points": 43
+    },
+    {
+     "entrant": {
+      "id": "oscar-piastri",
+      "name": "Oscar Piastri",
+      "last_name": "Piastri",
+      "code": "PIA",
+      "team_id": "mclaren",
+      "team_name": "McLaren"
+     },
+     "pct": 0.1,
+     "points": 60
+    }
+   ]
+  },
+  {
+   "round": 7,
+   "code": "BAR",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 78.7,
+     "points": 156
+    },
+    {
+     "entrant": {
+      "id": "lewis-hamilton",
+      "name": "Lewis Hamilton",
+      "last_name": "Hamilton",
+      "code": "HAM",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 14.6,
+     "points": 115
+    },
+    {
+     "entrant": {
+      "id": "george-russell",
+      "name": "George Russell",
+      "last_name": "Russell",
+      "code": "RUS",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 5.9,
+     "points": 106
+    },
+    {
+     "entrant": {
+      "id": "charles-leclerc",
+      "name": "Charles Leclerc",
+      "last_name": "Leclerc",
+      "code": "LEC",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 0.7,
+     "points": 75
+    },
+    {
+     "entrant": {
+      "id": "max-verstappen",
+      "name": "Max Verstappen",
+      "last_name": "Verstappen",
+      "code": "VER",
+      "team_id": "red-bull",
+      "team_name": "Red Bull"
+     },
+     "pct": 0.1,
+     "points": 55
+    },
+    {
+     "entrant": {
+      "id": "oscar-piastri",
+      "name": "Oscar Piastri",
+      "last_name": "Piastri",
+      "code": "PIA",
+      "team_id": "mclaren",
+      "team_name": "McLaren"
+     },
+     "pct": 0.1,
+     "points": 70
+    }
+   ]
+  },
+  {
+   "round": 8,
+   "code": "AUT",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 77.9,
+     "points": 171
+    },
+    {
+     "entrant": {
+      "id": "lewis-hamilton",
+      "name": "Lewis Hamilton",
+      "last_name": "Hamilton",
+      "code": "HAM",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 12.7,
+     "points": 125
+    },
+    {
+     "entrant": {
+      "id": "george-russell",
+      "name": "George Russell",
+      "last_name": "Russell",
+      "code": "RUS",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 8.9,
+     "points": 131
+    },
+    {
+     "entrant": {
+      "id": "oscar-piastri",
+      "name": "Oscar Piastri",
+      "last_name": "Piastri",
+      "code": "PIA",
+      "team_id": "mclaren",
+      "team_name": "McLaren"
+     },
+     "pct": 0.3,
+     "points": 82
+    },
+    {
+     "entrant": {
+      "id": "charles-leclerc",
+      "name": "Charles Leclerc",
+      "last_name": "Leclerc",
+      "code": "LEC",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 0.2,
+     "points": 79
+    },
+    {
+     "entrant": {
+      "id": "max-verstappen",
+      "name": "Max Verstappen",
+      "last_name": "Verstappen",
+      "code": "VER",
+      "team_id": "red-bull",
+      "team_name": "Red Bull"
+     },
+     "pct": 0.1,
+     "points": 73
+    }
+   ]
+  },
+  {
+   "round": 9,
+   "code": "GBR",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 59.2,
+     "points": 179
+    },
+    {
+     "entrant": {
+      "id": "lewis-hamilton",
+      "name": "Lewis Hamilton",
+      "last_name": "Hamilton",
+      "code": "HAM",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 22.1,
+     "points": 147
+    },
+    {
+     "entrant": {
+      "id": "george-russell",
+      "name": "George Russell",
+      "last_name": "Russell",
+      "code": "RUS",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 18,
+     "points": 154
+    },
+    {
+     "entrant": {
+      "id": "charles-leclerc",
+      "name": "Charles Leclerc",
+      "last_name": "Leclerc",
+      "code": "LEC",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 0.8,
+     "points": 108
+    }
+   ]
+  },
+  {
+   "round": 10,
+   "code": "BEL",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 81.8,
+     "points": 204
+    },
+    {
+     "entrant": {
+      "id": "lewis-hamilton",
+      "name": "Lewis Hamilton",
+      "last_name": "Hamilton",
+      "code": "HAM",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 14.5,
+     "points": 159
+    },
+    {
+     "entrant": {
+      "id": "george-russell",
+      "name": "George Russell",
+      "last_name": "Russell",
+      "code": "RUS",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 3.2,
+     "points": 154
+    },
+    {
+     "entrant": {
+      "id": "charles-leclerc",
+      "name": "Charles Leclerc",
+      "last_name": "Leclerc",
+      "code": "LEC",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 0.4,
+     "points": 126
+    }
+   ]
+  },
+  {
+   "round": 11,
+   "code": "HUN",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 86.4,
+     "points": 219
+    },
+    {
+     "entrant": {
+      "id": "lewis-hamilton",
+      "name": "Lewis Hamilton",
+      "last_name": "Hamilton",
+      "code": "HAM",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 11.5,
+     "points": 169
+    },
+    {
+     "entrant": {
+      "id": "george-russell",
+      "name": "George Russell",
+      "last_name": "Russell",
+      "code": "RUS",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 1.6,
+     "points": 160
+    },
+    {
+     "entrant": {
+      "id": "charles-leclerc",
+      "name": "Charles Leclerc",
+      "last_name": "Leclerc",
+      "code": "LEC",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 0.5,
+     "points": 138
+    },
+    {
+     "entrant": {
+      "id": "lando-norris",
+      "name": "Lando Norris",
+      "last_name": "Norris",
+      "code": "NOR",
+      "team_id": "mclaren",
+      "team_name": "McLaren"
+     },
+     "pct": 0.1,
+     "points": 128
+    }
+   ]
+  },
+  {
+   "round": 12,
+   "code": "NLD",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 91.5,
+     "points": 242
+    },
+    {
+     "entrant": {
+      "id": "lewis-hamilton",
+      "name": "Lewis Hamilton",
+      "last_name": "Hamilton",
+      "code": "HAM",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 6.3,
+     "points": 183
+    },
+    {
+     "entrant": {
+      "id": "george-russell",
+      "name": "George Russell",
+      "last_name": "Russell",
+      "code": "RUS",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 1.5,
+     "points": 183
+    },
+    {
+     "entrant": {
+      "id": "charles-leclerc",
+      "name": "Charles Leclerc",
+      "last_name": "Leclerc",
+      "code": "LEC",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 0.4,
+     "points": 155
+    },
+    {
+     "entrant": {
+      "id": "lando-norris",
+      "name": "Lando Norris",
+      "last_name": "Norris",
+      "code": "NOR",
+      "team_id": "mclaren",
+      "team_name": "McLaren"
+     },
+     "pct": 0.3,
+     "points": 159
+    }
+   ]
+  },
+  {
+   "round": 13,
+   "code": "ITA",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 97.4,
+     "points": 267
+    },
+    {
+     "entrant": {
+      "id": "lewis-hamilton",
+      "name": "Lewis Hamilton",
+      "last_name": "Hamilton",
+      "code": "HAM",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 2,
+     "points": 191
+    },
+    {
+     "entrant": {
+      "id": "george-russell",
+      "name": "George Russell",
+      "last_name": "Russell",
+      "code": "RUS",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 0.6,
+     "points": 201
+    },
+    {
+     "entrant": {
+      "id": "lando-norris",
+      "name": "Lando Norris",
+      "last_name": "Norris",
+      "code": "NOR",
+      "team_id": "mclaren",
+      "team_name": "McLaren"
+     },
+     "pct": 0.1,
+     "points": 171
+    }
+   ]
+  },
+  {
+   "round": 14,
+   "code": "ESP",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 99.8,
+     "points": 292
+    },
+    {
+     "entrant": {
+      "id": "george-russell",
+      "name": "George Russell",
+      "last_name": "Russell",
+      "code": "RUS",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 0.1,
+     "points": 211
+    },
+    {
+     "entrant": {
+      "id": "lewis-hamilton",
+      "name": "Lewis Hamilton",
+      "last_name": "Hamilton",
+      "code": "HAM",
+      "team_id": "ferrari",
+      "team_name": "Ferrari"
+     },
+     "pct": 0.1,
+     "points": 191
+    }
+   ]
+  },
+  {
+   "round": 15,
+   "code": "AZE",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 98.5,
+     "points": 302
+    },
+    {
+     "entrant": {
+      "id": "george-russell",
+      "name": "George Russell",
+      "last_name": "Russell",
+      "code": "RUS",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 1.5,
+     "points": 236
+    }
+   ]
+  },
+  {
+   "round": 16,
+   "code": "BHR",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 99.9,
+     "points": 320
+    },
+    {
+     "entrant": {
+      "id": "george-russell",
+      "name": "George Russell",
+      "last_name": "Russell",
+      "code": "RUS",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 0.1,
+     "points": 236
+    }
+   ]
+  },
+  {
+   "round": 17,
+   "code": "SGP",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 100,
+     "points": 340
+    }
+   ]
+  },
+  {
+   "round": 18,
+   "code": "USA",
+   "decided": false,
+   "odds": [
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 100,
+     "points": 365
+    }
+   ]
+  },
+  {
+   "round": 19,
+   "code": "MEX",
+   "decided": true,
+   "odds": [
+    {
+     "entrant": {
+      "id": "kimi-antonelli",
+      "name": "Kimi Antonelli",
+      "last_name": "Antonelli",
+      "code": "ANT",
+      "team_id": "mercedes",
+      "team_name": "Mercedes"
+     },
+     "pct": 100,
+     "points": 380
+    }
+   ]
+  }
+ ]
+}

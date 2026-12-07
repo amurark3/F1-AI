@@ -9,6 +9,7 @@ import {
   OVERVIEW_SEGMENTS_2026,
   STANDINGS_PROGRESSION_2026,
   TEAMS_2026,
+  TITLE_ODDS_2026,
 } from "@/test/fixtures";
 import { apiUrl, server } from "@/test/msw/server";
 import { renderWithProviders } from "@/test/render";
@@ -49,6 +50,7 @@ describe("StandingsView", () => {
       http.get(TEAMS_URL, () => HttpResponse.json(TEAMS_2026)),
       http.get(SHELL_URL, () => HttpResponse.json(OVERVIEW_SEGMENTS_2026.shell)),
       http.get(PROGRESSION_URL, () => HttpResponse.json(STANDINGS_PROGRESSION_2026)),
+      http.get(apiUrl("/api/standings/:year/title-odds"), () => HttpResponse.json(TITLE_ODDS_2026 as never)),
       http.get(apiUrl("/api/race-control/standings/:year/clinch"), () =>
         HttpResponse.json(CLINCH_2026.afterRound19 as never),
       ),
@@ -75,6 +77,10 @@ describe("StandingsView", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "Kimi Antonelli" })).toBeInTheDocument();
     expect(await screen.findByText("Mercedes can clinch in São Paulo")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Title odds" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("img", { name: /^Antonelli favourite from round \d+, decided in round 19$/ }),
+    ).toBeInTheDocument();
   });
 
   it("links the names to their pages once the directory is in", async () => {

@@ -10,6 +10,7 @@ import { ClinchAside } from "../clinch/ClinchText";
 import { ConstructorsColumns } from "./ConstructorsColumns";
 import { DriversSection } from "./DriversSection";
 import { StandingsHero } from "./StandingsHero";
+import { TitleOdds } from "./TitleOdds";
 import { TitleRaceChart } from "./TitleRaceChart";
 import { useProgression, type StandingsSeeds } from "./useStandingsSections";
 
@@ -58,6 +59,8 @@ export function StandingsView({ year, seeds }: { year: number; seeds: StandingsS
           <ConstructorsColumns year={year} seeds={seeds} />
         </Suspense>
       </section>
+
+      <TitleOdds year={year} />
     </div>
   );
 }

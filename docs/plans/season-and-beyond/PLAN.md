@@ -276,3 +276,48 @@ Prototype (2026-12-06), walk-forward over 240 rounds of 2014–2025, Brier summe
 
 Before merging, ping `f1-ai-dc`. Then merge 2A and 2B in a combined worktree, run all gates, render against real f1db (backend `ALLOWED_ORIGINS` set to the dev port), compare with the mockup, fast-forward dev, and update STATUS.
 >>>>>>> dev
+
+---
+
+## Feature 6: Full-throttle speed loss (energy view) in Telemetry Lab
+
+Mockup: [`energy-mockup.html`](energy-mockup.html), from real OpenF1 car_data: Monza 2026 race, Antonelli's L53 (1:23.504) vs Verstappen's L37 (1:24.242).
+
+### What and why
+
+2026 cars run out of battery on long straights: speed falls with the throttle flat. Telemetry Lab's head-to-head already has both laps' speed, throttle, brake and gear on one distance axis (`/api/analysis/{year}/{round}/compare`, the `TraceRow` channels), so this is a **frontend-only** calculation and panel.
+
+Real finding at Monza:
+- Antonelli faded over 1,212 m of the lap, Verstappen over 369 m.
+- Main straight: ANT −23 km/h over 399 m, VER −11 over 84 m.
+- The straight from ~1,000 m: ANT −13, VER none.
+- The straight from ~4,000 m: ANT −6, VER −22.
+
+### Decisions
+
+- **Run:** consecutive trace rows with throttle ≥ 99 and brake 0, at least 150 m long.
+  - A run that touches the lap's end joins one that starts at distance 0 (the main straight crosses the line), so the start/finish straight is one run.
+- **Fade:** from the run's top speed to its end. **Loss** = top speed − speed at the end, in whole km/h. **Length** = metres from the top speed to the end.
+  - It counts only if loss ≥ 5 km/h. Name the constants: `MIN_RUN_M = 150`, `MIN_LOSS_KMH = 5`, `FULL_THROTTLE = 99`.
+- **Pairing:** pair the two drivers' runs by overlapping distance.
+  - Name each straight by the corner it leads into ("into T1"), using the corner positions the track map already has (`trackMapGeometry` / the MultiViewer corners in the compare or track-map payload).
+  - Fall back to "from {m} m" when corners are missing.
+- **Chart:** the existing head-to-head speed trace gets two thin lanes under the plot area, one per driver in team colour (the second driver dashed or hatched, as head-to-head already marks driver B), showing each driver's fade zones. Don't recolour the traces.
+- **Title, computed:** "{A} faded at full throttle over {m} m, {B} over {m} m", or "Neither car faded at full throttle" when both are 0.
+- **Table:** straight · A top · A loss · B top · B loss. "—" when there's no fade.
+- **Honesty:** the meta and footnote say it is estimated from the speed trace, that F1 publishes no energy data, and that drag from active aero or a tow can look the same. Show it for every season, worded the same way.
+- **Colours:** team colours as data; neutral for the rest. No gain green, no red text.
+
+### Task E: frontend (worktree `feat/energy-ui`, one Sonnet agent)
+
+- `frontend/app/race-control/telemetry/energyModel.ts` (pure: runs, wrap join, fades, pairing, naming, title) and `EnergyPanel.tsx`, rendered in `HeadToHeadPanel.tsx` under `TelemetryTraces`, with the lanes added to the speed trace (extend `TelemetryTraces` with an optional `fades` prop rather than copying it).
+- TDD covers:
+  - a run under 150 m
+  - brake inside a run
+  - a loss under 5 km/h
+  - the lap-wrap join
+  - pairing with one driver having no fade
+  - naming with and without corners
+  - both zero
+- Plus a Playwright check on the telemetry spec's mocked comparison.
+- Gates: lint, typecheck, vitest 100 % for touched files, full Playwright.

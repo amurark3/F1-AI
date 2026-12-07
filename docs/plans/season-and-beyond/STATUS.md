@@ -14,6 +14,6 @@ Coordinator: session `f1-ai-7a`. Executors never edit this file.
 | Panel fit (user request) | done | d8a12b7, 259b329, 7188cbb | FitAside kit part; fixed Title odds, Rewind order tower, off-season calendar; every Race Control screen audited |
 | 5 2027 model readiness | todo | | ask f1-ai-dc first |
 | 6 Energy view (full-throttle speed loss) | in progress | feat/energy-ui | frontend only; feasibility proven on Monza 2026 car_data |
-| 8 Ghost-car replay | todo | | |
+| 8 Ghost-lap replay | planned, not started | feat/ghost (plan + mockup) | Task G; branch feat/ghost-ui from feat/energy-ui once energy lands |
 | 7 MCP server | todo | | after trust-and-insight S9 |
 | 4 Picks game | todo | | design a7bd6ab awaits approval |

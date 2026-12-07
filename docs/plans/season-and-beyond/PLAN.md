@@ -321,3 +321,33 @@ Real finding at Monza:
   - both zero
 - Plus a Playwright check on the telemetry spec's mocked comparison.
 - Gates: lint, typecheck, vitest 100 % for touched files, full Playwright.
+
+---
+
+## Feature 8: Ghost lap replay in Telemetry Lab
+
+Mockup: [`ghost-mockup.html`](ghost-mockup.html). It is a working player built from the real Monza 2026 laps (ANT L53 vs VER L37); open it and press Play.
+
+### What and why
+
+Two dots run the two selected laps on the circuit map, both starting at the line, with a live gap in seconds and metres and each car's speed. It is **frontend only**: the head-to-head `/compare` payload already has `trace.distance`, `speed_a`/`speed_b` and `delta`, plus `map {distance, x, y}`.
+
+### Decisions
+
+- **Time at distance, per car:** integrate distance over speed, then scale each lap to its official time. This is the same modelling the head-to-head already labels MODELLED, so reuse that `SourceBadge`.
+  - Position at time t = the inverse of that curve, then `map` interpolated by distance (each car by its own fraction of the lap).
+  - Gap in seconds = B's time at A's distance minus A's time there. Gap in metres = the distance difference.
+- **Controls:**
+  - Play/Pause, 1× / 4× / 8×, and a scrubber (a labelled native range input).
+  - It starts **paused**: never autoplay. Under `prefers-reduced-motion`, the dots jump with the scrubber with no tweening.
+  - Playback stops at the end of the lap.
+  - Use requestAnimationFrame and cancel it on unmount. Nothing loops (CLAUDE.md motion rule: this is user-started playback, not a decorative loop).
+- **Colours:** dots use `pairColours`, like the traces and the energy lanes. The track is `--rc-dim`. The leader title is computed: "{CODE} ahead".
+- **Placement:** a "Replay" panel in `HeadToHeadPanel` after the energy panel. Reuse the existing track map geometry (`trackMapGeometry.ts`, the TrackMap scaling) rather than a new projection.
+- **Accessibility:** the readout is in an `aria-live="polite"` region, updated at most every 500 ms, not every frame.
+
+### Task G: frontend (worktree `feat/ghost-ui`, from feat/energy-ui once its follow-up lands)
+
+- `ghostModel.ts` (pure: time curves, inverse, position, gaps), `GhostReplay.tsx` and `useReplayClock.ts` (rAF clock; testable with fake timers).
+- TDD covers: equal laps keep a gap of 0, scaling to official times, the inverse at both ends, different lap lengths, reduced motion, pause/resume, end of lap, and unmount cancelling rAF. Plus a Playwright check: press Play, the clock advances, Pause stops it, and the scrubber moves the dots.
+- Gates: lint, typecheck, touched files at 100 %, full Playwright.

@@ -381,3 +381,80 @@ Findings: [`model-2027-findings.md`](model-2027-findings.md), commit ee5de12. Su
   - The weekend entry list (FIA/OpenF1) still overrides as soon as it exists, as today. `roster_violation` must pass.
 - **Dry run:** the findings' stubbed round-1 run for 2027 Bahrain must produce a full prediction with the provisional label. Unit-test each fallback.
 - **Don't** call production write endpoints. Predictions compute is owner-only.
+
+
+---
+
+## Feature 6: Full-throttle speed loss (energy view) in Telemetry Lab
+
+Mockup: [`energy-mockup.html`](energy-mockup.html), from real OpenF1 car_data: Monza 2026 race, Antonelli's L53 (1:23.504) vs Verstappen's L37 (1:24.242).
+
+### What and why
+
+2026 cars run out of battery on long straights: speed falls with the throttle flat. Telemetry Lab's head-to-head already has both laps' speed, throttle, brake and gear on one distance axis (`/api/analysis/{year}/{round}/compare`, the `TraceRow` channels), so this is a **frontend-only** calculation and panel.
+
+Real finding at Monza:
+- Antonelli faded over 1,212 m of the lap, Verstappen over 369 m.
+- Main straight: ANT −23 km/h over 399 m, VER −11 over 84 m.
+- The straight from ~1,000 m: ANT −13, VER none.
+- The straight from ~4,000 m: ANT −6, VER −22.
+
+### Decisions
+
+- **Run:** consecutive trace rows with throttle ≥ 99 and brake 0, at least 150 m long.
+  - A run that touches the lap's end joins one that starts at distance 0 (the main straight crosses the line), so the start/finish straight is one run.
+- **Fade:** from the run's top speed to its end. **Loss** = top speed − speed at the end, in whole km/h. **Length** = metres from the top speed to the end.
+  - It counts only if loss ≥ 5 km/h. Name the constants: `MIN_RUN_M = 150`, `MIN_LOSS_KMH = 5`, `FULL_THROTTLE = 99`.
+- **Pairing:** pair the two drivers' runs by overlapping distance.
+  - Name each straight by the corner it leads into ("into T1"), using the corner positions the track map already has (`trackMapGeometry` / the MultiViewer corners in the compare or track-map payload).
+  - Fall back to "from {m} m" when corners are missing.
+- **Chart:** the existing head-to-head speed trace gets two thin lanes under the plot area, one per driver in team colour (the second driver dashed or hatched, as head-to-head already marks driver B), showing each driver's fade zones. Don't recolour the traces.
+- **Title, computed:** "{A} faded at full throttle over {m} m, {B} over {m} m", or "Neither car faded at full throttle" when both are 0.
+- **Table:** straight · A top · A loss · B top · B loss. "—" when there's no fade.
+- **Honesty:** the meta and footnote say it is estimated from the speed trace, that F1 publishes no energy data, and that drag from active aero or a tow can look the same. Show it for every season, worded the same way.
+- **Colours:** team colours as data; neutral for the rest. No gain green, no red text.
+
+### Task E: frontend (worktree `feat/energy-ui`, one Sonnet agent)
+
+- `frontend/app/race-control/telemetry/energyModel.ts` (pure: runs, wrap join, fades, pairing, naming, title) and `EnergyPanel.tsx`, rendered in `HeadToHeadPanel.tsx` under `TelemetryTraces`, with the lanes added to the speed trace (extend `TelemetryTraces` with an optional `fades` prop rather than copying it).
+- TDD covers:
+  - a run under 150 m
+  - brake inside a run
+  - a loss under 5 km/h
+  - the lap-wrap join
+  - pairing with one driver having no fade
+  - naming with and without corners
+  - both zero
+- Plus a Playwright check on the telemetry spec's mocked comparison.
+- Gates: lint, typecheck, vitest 100 % for touched files, full Playwright.
+
+---
+
+## Feature 8: Ghost lap replay in Telemetry Lab
+
+Mockup: [`ghost-mockup.html`](ghost-mockup.html). It is a working player built from the real Monza 2026 laps (ANT L53 vs VER L37); open it and press Play.
+
+### What and why
+
+Two dots run the two selected laps on the circuit map, both starting at the line, with a live gap in seconds and metres and each car's speed. It is **frontend only**: the head-to-head `/compare` payload already has `trace.distance`, `speed_a`/`speed_b` and `delta`, plus `map {distance, x, y}`.
+
+### Decisions
+
+- **Time at distance, per car:** integrate distance over speed, then scale each lap to its official time. This is the same modelling the head-to-head already labels MODELLED, so reuse that `SourceBadge`.
+  - Position at time t = the inverse of that curve, then `map` interpolated by distance (each car by its own fraction of the lap).
+  - Gap in seconds = B's time at A's distance minus A's time there. Gap in metres = the distance difference.
+- **Controls:**
+  - Play/Pause, 1× / 4× / 8×, and a scrubber (a labelled native range input).
+  - It starts **paused**: never autoplay. Under `prefers-reduced-motion`, the dots jump with the scrubber with no tweening.
+  - Playback stops at the end of the lap.
+  - Use requestAnimationFrame and cancel it on unmount. Nothing loops (CLAUDE.md motion rule: this is user-started playback, not a decorative loop).
+- **Colours:** dots use `pairColours`, like the traces and the energy lanes. The track is `--rc-dim`. The leader title is computed: "{CODE} ahead".
+- **Placement:** a "Replay" panel in `HeadToHeadPanel` after the energy panel. Reuse the existing track map geometry (`trackMapGeometry.ts`, the TrackMap scaling) rather than a new projection.
+- **Accessibility:** the readout is in an `aria-live="polite"` region, updated at most every 500 ms, not every frame.
+
+### Task G: frontend (worktree `feat/ghost-ui`, from feat/energy-ui once its follow-up lands)
+
+- `ghostModel.ts` (pure: time curves, inverse, position, gaps), `GhostReplay.tsx` and `useReplayClock.ts` (rAF clock; testable with fake timers).
+- TDD covers: equal laps keep a gap of 0, scaling to official times, the inverse at both ends, different lap lengths, reduced motion, pause/resume, end of lap, and unmount cancelling rAF. Plus a Playwright check: press Play, the clock advances, Pause stops it, and the scrubber moves the dots.
+- Gates: lint, typecheck, touched files at 100 %, full Playwright.
+>>>>>>> feat/ghost

@@ -15,8 +15,8 @@ Coordinator: session `f1-ai-7a`. Executors never edit this file.
 | Panel fit (user request) | done | d8a12b7, 259b329, 7188cbb | FitAside kit part; fixed Title odds, Rewind order tower, off-season calendar; every Race Control screen audited |
 | 5 Findings | done | ee5de12 | model beats grid everywhere; no change for sprints/returning circuits; 2 fixes |
 | 5A Round-1 leak + retrain + recalibrate | done | 8909003, 64b177e | R2+ +0.0026 Spearman / −0.026 MAE vs old model; R1 honest (grid parity); calibration coverage 0.840 |
-| 5B Round 1 of a new season predictable | in progress | feat/model-2027-round1 | calendar + provisional roster fallbacks |
-| 6 Energy / clipping view | todo | | |
-| 8 Ghost-car replay | todo | | |
+| 5B Round 1 of a new season predictable | done | 0655b24 | 2027 Bahrain dry run: 22 cars, provisional line-up label |
+| 6 Energy view (full-throttle speed loss) | in progress | feat/energy-ui (b347eb1 + follow-up) | frontend only; lands on dev when the follow-up passes |
+| 8 Ghost-lap replay | planned, not started | plan + mockup on dev | Task G after energy lands |
 | 7 MCP server | todo | | after trust-and-insight S9 |
 | 4 Picks game | todo | | design a7bd6ab awaits approval |

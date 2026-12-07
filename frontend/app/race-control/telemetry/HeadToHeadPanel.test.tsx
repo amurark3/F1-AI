@@ -88,6 +88,7 @@ describe("HeadToHeadPanel", () => {
       expect.stringMatching(/^RUS on the brakes/),
       expect.stringMatching(/^ANT in gear 8/),
       "Neither car faded at full throttle",
+      expect.stringMatching(/^(ANT|RUS) ahead$|^Level$/),
     ]);
     expect(screen.getByText("Sector 2")).toBeInTheDocument();
     expect(screen.getAllByText("level")).toHaveLength(2);
@@ -127,7 +128,7 @@ describe("HeadToHeadPanel", () => {
       ...COMPARISON,
       mini_sectors: [{ label: "Mini-sector 1", start: 0, end: 500, gain: 0.1, faster: "a" }],
     });
-    const map = await screen.findByRole("img");
+    const map = await screen.findByRole("img", { name: /mini-sectors/ });
     fireEvent.mouseMove(map, { clientX: 1000, clientY: 0 });
     expect(screen.getByText("500 m · Mini-sector 1 · ANT +0.100s")).toBeInTheDocument();
     fireEvent.mouseMove(map, { clientX: 0, clientY: 0 });
@@ -138,7 +139,7 @@ describe("HeadToHeadPanel", () => {
   it("reads a dash on the map when the answer has no mini-sectors", async () => {
     stubPointer();
     renderPanel({ ...COMPARISON, mini_sectors: undefined });
-    fireEvent.mouseMove(await screen.findByRole("img"), { clientX: 1000, clientY: 0 });
+    fireEvent.mouseMove(await screen.findByRole("img", { name: /mini-sectors/ }), { clientX: 1000, clientY: 0 });
     expect(screen.getByText("500 m · -")).toBeInTheDocument();
     unstubPointer();
   });

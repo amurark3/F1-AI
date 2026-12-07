@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { AnalysisGate, AnalysisWarnings, ModeledNote } from "./AnalysisNotice";
 import { cornerDistances, fadeZones, straights } from "./energyModel";
 import { EnergyPanel } from "./EnergyPanel";
+import { GhostReplay } from "./GhostReplay";
 import { LapCard, MiniSectorCard } from "./HeadToHeadCards";
 import { pairColours, rankedDrivers, resolvePair, traceRows } from "./headToHeadModel";
 import { resolveSegment } from "./qualifyingSegments";
@@ -39,6 +40,7 @@ function Comparison({ data, part }: { data: ComparisonResponse; part?: string })
         <MiniSectorCard data={data} colours={colours} codes={codes} />
         <TelemetryTraces rows={rows} colours={colours} codes={codes} fades={zones} />
         <EnergyPanel found={found} codes={codes} colours={colours} />
+        <GhostReplay data={data} codes={codes} colours={colours} />
       </div>
       <AnalysisWarnings warnings={data.warnings} />
       <ModeledNote

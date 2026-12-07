@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { OVERVIEW_SEGMENTS_2026, STANDINGS_PROGRESSION_2026, TITLE_ODDS_2026, WHAT_IF_2026 } from "../test/fixtures";
+import { OVERVIEW_SEGMENTS_2026, STANDINGS_PROGRESSION_2026, TITLE_ODDS_2026 } from "../test/fixtures";
 
 import { E2E_API_ORIGIN, mockBackend } from "./support/mockBackend";
 
@@ -29,24 +29,6 @@ test.beforeEach(async ({ page }) => {
       headers: CORS_HEADERS,
     }),
   );
-  await page.route(`${E2E_API_ORIGIN}/api/standings/*/title-odds/what-if*`, (route) => {
-    const params = new URL(route.request().url()).searchParams;
-    const decided = params.get("after_round") === "19";
-    const finish = params.get("finish") === "dnf" ? "DNF" : `P${params.get("finish")}`;
-    const driver = WHAT_IF_2026.field.find((d) => d.id === params.get("driver")) ?? WHAT_IF_2026.field[0];
-    return route.fulfill({
-      json: decided
-        ? {
-            ...WHAT_IF_2026,
-            available: false,
-            reason: "Antonelli clinched the title in round 19.",
-            fixed: null,
-            at: null,
-          }
-        : { ...WHAT_IF_2026, fixed: { driver, finish } },
-      headers: CORS_HEADERS,
-    });
-  });
   await page.route(`${E2E_API_ORIGIN}/api/race-control/standings/*/progression`, (route) =>
     route.fulfill({ json: STANDINGS_PROGRESSION_2026, headers: CORS_HEADERS }),
   );
@@ -85,15 +67,15 @@ test("title odds: the chart, the round slider and the constructors switch", asyn
 
   const chart = page.getByRole("img", { name: /^Antonelli favourite from round \d+, decided in round 19$/ });
   await expect(chart).toBeVisible();
-  await expect(page.getByText("After round 19 · MEX", { exact: true })).toBeVisible();
+  await expect(page.getByText("After round 19 · MEX")).toBeVisible();
   await expect(page.getByText("100 %", { exact: true })).toBeVisible();
 
   await page.getByRole("slider", { name: "Show the odds after round" }).fill("8");
-  await expect(page.getByText("After round 9 · GBR", { exact: true })).toBeVisible();
+  await expect(page.getByText("After round 9 · GBR")).toBeVisible();
   await expect(page.getByText("59.2 %")).toBeVisible();
 
   await chart.hover({ position: { x: 120, y: 120 } });
-  await expect(page.getByText(/^After round \d+ · /).first()).not.toHaveText("After round 9 · GBR");
+  await expect(page.getByText(/^After round \d+ · /)).not.toHaveText("After round 9 · GBR");
 
   const section = page.locator("section[aria-labelledby=title-odds]");
   await section
@@ -176,26 +158,4 @@ test("an old team URL lands on that team page", async ({ page }) => {
   await page.goto("/race-control/teams/mercedes");
 
   await expect(page).toHaveURL(/\/race-control\/constructors\/mercedes$/);
-});
-
-test("title odds what-if: pick a driver and a finish, and see the decided state", async ({ page }) => {
-  await page.goto("/race-control/standings");
-  const slider = page.getByRole("slider", { name: "Show the odds after round" });
-
-  await expect(page.getByText("Antonelli clinched the title in round 19.")).toBeVisible();
-
-  await slider.fill("8");
-  await expect(page.getByRole("heading", { name: "If Hamilton won round 10, the Belgian Grand Prix" })).toBeVisible();
-  const table = page.getByRole("table", { name: /^If Hamilton won round 10/ });
-  await expect(table.getByRole("row", { name: /Antonelli.*63\.5 %.*53\.4 %/ })).toBeVisible();
-
-  await page.getByLabel("Driver", { exact: true }).selectOption("kimi-antonelli");
-  await page.getByLabel("Finish", { exact: true }).selectOption("dnf");
-  await expect(
-    page.getByRole("heading", { name: "If Antonelli retired in round 10, the Belgian Grand Prix" }),
-  ).toBeVisible();
-  await expect(page.getByText(/What actually happened: Antonelli finished P4 in round 10/)).toBeVisible();
-
-  await slider.fill("18");
-  await expect(page.getByText("Antonelli clinched the title in round 19.")).toBeVisible();
 });

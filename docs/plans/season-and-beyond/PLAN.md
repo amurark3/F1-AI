@@ -279,7 +279,9 @@ Before merging, ping `f1-ai-dc`. Then merge 2A and 2B in a combined worktree, ru
 
 ## Feature 2C: Title-odds what-if
 
-Mockup: [`what-if-mockup.html`](what-if-mockup.html). The what-if figures are from the real model on 2026 data. The chart and side panel above it are the older prototype, so their round-9 numbers differ from the table's; in the build the two **must** match (see Decisions).
+**Removed 2026-12-06:** the user found it confusing. See `docs/REMOVED_FEATURES.md`; the section below is kept as history.
+
+Mockup: `what-if-mockup.html` (deleted; in git history). The what-if figures are from the real model on 2026 data. The chart and side panel above it are the older prototype, so their round-9 numbers differ from the table's; in the build the two **must** match (see Decisions).
 
 ### What and why
 

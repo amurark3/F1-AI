@@ -48,8 +48,8 @@ from app.data.f1db_results import (
     sprint_positions,
 )
 from app.data.f1db_standings import (
-    constructor_standings_after_round,
-    driver_standings_after_round,
+    constructor_standings_before_round,
+    driver_standings_before_round,
 )
 from app.ml.calibration import save_calibration
 from app.ml.digest import write_digest
@@ -96,21 +96,15 @@ def _get_sprint_positions(year: int, round_num: int) -> dict[str, int]:
 def _get_driver_standings(year: int, round_num: int) -> dict[str, int]:
     """Return {driver_code: championship_position} going into ``round_num``.
 
-    Standings *before* a race are those recorded after the previous round.
-    Sourced from the local f1db dataset — no live API, no rate limits.
+    The same helper serving uses: round 1 reads last season's final table, so
+    the table never contains the race being predicted.
     """
-    lookup_round = max(1, round_num - 1)
-    return driver_standings_after_round(year, lookup_round)
+    return driver_standings_before_round(year, round_num)
 
 
 def _get_constructor_standings(year: int, round_num: int) -> dict[str, int]:
-    """Return {constructor_name: championship_position} going into ``round_num``.
-
-    Standings *before* a race are those recorded after the previous round.
-    Sourced from the local f1db dataset — no live API, no rate limits.
-    """
-    lookup_round = max(1, round_num - 1)
-    return {row["constructor_name"]: row["position"] for row in constructor_standings_after_round(year, lookup_round)}
+    """Return {constructor_name: championship_position} going into ``round_num``."""
+    return {row["constructor_name"]: row["position"] for row in constructor_standings_before_round(year, round_num)}
 
 
 def _get_team_for_driver(year: int, round_num: int) -> dict[str, str]:

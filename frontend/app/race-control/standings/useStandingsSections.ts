@@ -3,8 +3,6 @@
 import { API_BASE } from "@/app/constants/api";
 import { useSection, type SectionResult } from "@/app/ui/section/useSection";
 
-import { whatIfPath, type WhatIfQuery, type WhatIfResponse } from "./whatIfModel";
-
 import type { StandingsProgression } from "./standingsModel";
 import type { TeamsResponse } from "./teamsModel";
 import type { OddsKind, TitleOddsResponse } from "./titleOddsModel";
@@ -35,16 +33,6 @@ export function useProgression(year: number, seed: StandingsProgression | null):
 export function useTitleOdds(year: number, kind: OddsKind): SectionResult<TitleOddsResponse> {
   return useSection<TitleOddsResponse>(`${API_BASE}/api/standings/${year}/title-odds?kind=${kind}`, {
     config: CONFIG,
-  });
-}
-
-/**
- * One title-odds scenario: `driver` finishes `finish` in the round after `afterRound`. The previous
- * scenario's table stays (`refreshing` says the next is out) while a new one loads.
- */
-export function useWhatIf(query: WhatIfQuery): SectionResult<WhatIfResponse> {
-  return useSection<WhatIfResponse>(`${API_BASE}${whatIfPath(query)}`, {
-    config: { ...CONFIG, keepPreviousData: true },
   });
 }
 

@@ -46,39 +46,3 @@ def test_a_failure_is_a_client_safe_unavailable_payload(client, monkeypatch):
     assert body["rounds"] == []
     assert body["error_id"]
     assert "secret" not in response.text
-
-
-WHAT_IF = "/standings/2026/title-odds/what-if?after_round=9&driver=ham&finish=1"
-
-
-def test_what_if_passes_the_request_through(client, monkeypatch):
-    seen = []
-    monkeypatch.setattr(
-        router_module, "get_what_if", lambda year, kind, request: seen.append((year, kind, request)) or {"ok": 1}
-    )
-    assert client.get(WHAT_IF + "&kind=constructors").json() == {"ok": 1}
-    assert seen == [(2026, "constructors", (9, "ham", "1"))]
-
-
-def test_what_if_unusable_request_is_a_plain_422(client, monkeypatch):
-    def refuse(year, kind, request):
-        raise router_module.WhatIfError("finish must be 1 to 22 or dnf.")
-
-    monkeypatch.setattr(router_module, "get_what_if", refuse)
-    response = client.get(WHAT_IF)
-    assert (response.status_code, response.json()["detail"]) == (422, "finish must be 1 to 22 or dnf.")
-
-
-def test_what_if_missing_parameters_are_422(client):
-    assert client.get("/standings/2026/title-odds/what-if?after_round=9").status_code == 422
-
-
-def test_what_if_failure_is_a_client_safe_unavailable_payload(client, monkeypatch):
-    def boom(year, kind, request):
-        raise RuntimeError("secret path /srv/db")
-
-    monkeypatch.setattr(router_module, "get_what_if", boom)
-    response = client.get(WHAT_IF)
-    assert response.status_code == 200
-    assert response.json()["available"] is False
-    assert "secret" not in response.text

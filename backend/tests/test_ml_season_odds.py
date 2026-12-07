@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import dataclasses
-
 import numpy as np
 import pytest
 
@@ -96,43 +94,3 @@ def test_team_points_are_the_sum_of_their_racing_drivers():
     table[:3] = [10, 6, 0]
     odds = _odds(np.zeros(2), np.zeros(2), _field([1, 2, 30], entrant=[0, 0, 1]), (table,) * 3, 0.5)
     assert odds[0] == 1.0
-
-
-NAN = np.nan
-
-
-def _fix(rows, car, finish):
-    return so.fix_result(np.array(rows, float), car, finish)
-
-
-def test_fix_result_puts_a_car_first_and_pushes_the_rest_down():
-    assert _fix([[1, 2, 3, 4]], 3, 1).tolist() == [[2, 3, 4, 1]]
-
-
-def test_fix_result_midfield_closes_the_gap_then_opens_one():
-    assert _fix([[1, 2, 3, 4]], 0, 3).tolist() == [[3, 1, 2, 4]]
-
-
-def test_fix_result_last_place_of_the_field():
-    assert _fix([[2, 1, 3, 4]], 1, 4).tolist() == [[1, 4, 2, 3]]
-
-
-def test_fix_result_dnf_takes_the_car_out_and_closes_up():
-    np.testing.assert_array_equal(_fix([[1, 2, 3, 4]], 1, None), [[1, NAN, 2, 3]])
-
-
-def test_fix_result_clamps_a_place_beyond_the_classified_field():
-    np.testing.assert_array_equal(_fix([[1, 2, NAN, NAN]], 0, 4), [[2, 1, NAN, NAN]])
-
-
-def test_fix_result_when_the_car_retired_in_the_draw_nobody_moves_up():
-    assert _fix([[NAN, 1, 2, 3]], 0, 2).tolist() == [[2, 1, 3, 4]]
-
-
-def test_a_fixed_first_event_helps_that_car_and_an_unfixed_scenario_is_unchanged():
-    table = so.points_table(False, 2026)
-    base = so.Scenario(np.zeros(3), np.zeros(3), _field([5, 6, 7]), (table,) * 3)
-    free = so.title_odds(base, 8.0, (2000, 3))
-    assert np.array_equal(free, so.title_odds(base, 8.0, (2000, 3)))
-    fixed = so.title_odds(dataclasses.replace(base, fixed=so.FixedResult(2, 1)), 8.0, (2000, 3))
-    assert fixed[2] > free[2]

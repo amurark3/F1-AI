@@ -474,4 +474,3 @@ export const CLINCH_2026 = {
   afterRound19: clinch2026.after_round_19 as unknown as ClinchResponse,
   afterRound20: clinch2026.after_round_20 as unknown as ClinchResponse,
 };
-export { WHAT_IF_2026 } from "./what-if-2026";

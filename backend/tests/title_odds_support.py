@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 _SCHEMA = """
-CREATE TABLE grand_prix (id TEXT PRIMARY KEY, abbreviation TEXT, full_name TEXT);
+CREATE TABLE grand_prix (id TEXT PRIMARY KEY, abbreviation TEXT);
 CREATE TABLE race (id INTEGER PRIMARY KEY, year INTEGER, round INTEGER, grand_prix_id TEXT, sprint_race_date TEXT);
 CREATE TABLE race_data (race_id INTEGER, type TEXT, driver_id TEXT, constructor_id TEXT, position_number INTEGER);
 CREATE TABLE race_driver_standing (race_id INTEGER, driver_id TEXT, points REAL);
@@ -51,9 +51,7 @@ def build_years(path: Path, seasons: dict[int, tuple[list[dict], str | None]]) -
 
 def _add_round(conn: sqlite3.Connection, year: int, number: int, rnd: dict) -> None:
     race_id = year * 100 + number
-    conn.execute(
-        "INSERT OR IGNORE INTO grand_prix VALUES (?, ?, ?)", (f"gp{number}", f"G{number:02d}", f"Grand Prix {number}")
-    )
+    conn.execute("INSERT OR IGNORE INTO grand_prix VALUES (?, ?)", (f"gp{number}", f"G{number:02d}"))
     sprint_date = "2026-01-01" if rnd.get("sprint") == "date" else None
     conn.execute("INSERT INTO race VALUES (?, ?, ?, ?, ?)", (race_id, year, number, f"gp{number}", sprint_date))
     if rnd.get("sprint") == "result":

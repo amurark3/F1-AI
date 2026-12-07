@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 HISTORY_SEASONS = 2
 
 _CALENDAR = """
-    SELECT r.id AS id, r.round AS round, g.abbreviation AS code, g.full_name AS name,
+    SELECT r.id AS id, r.round AS round, g.abbreviation AS code,
            (r.sprint_race_date IS NOT NULL
             OR EXISTS (SELECT 1 FROM race_data s WHERE s.race_id = r.id AND s.type = 'SPRINT_RACE_RESULT')) AS sprint
     FROM race r JOIN grand_prix g ON g.id = r.grand_prix_id
@@ -60,7 +60,6 @@ class Result:
 class Round:
     number: int
     code: str
-    name: str
     sprint: bool
     #: Empty until the Grand Prix has been classified.
     results: tuple[Result, ...]
@@ -119,7 +118,6 @@ def load_season(conn: sqlite3.Connection, year: int) -> Season:
         Round(
             row["round"],
             row["code"],
-            row["name"],
             bool(row["sprint"]),
             tuple(results[row["round"]]),
             driver_points[row["round"]],

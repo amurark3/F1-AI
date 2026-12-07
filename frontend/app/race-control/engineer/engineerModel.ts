@@ -118,7 +118,7 @@ function parseData(body: string): AnswerData | null {
 function cutUnfinishedMarker(text: string): string {
   for (const opener of TAIL_OPENERS) {
     const open = text.lastIndexOf(opener);
-    if (open !== -1 && !text.includes(opener.replace("[", "[/"), open)) return text.slice(0, open);
+    if (open !== -1 && !text.includes(`[/${opener.slice(1)}`, open)) return text.slice(0, open);
   }
   const tail = /\[[A-Z_]*$/.exec(text)?.[0];
   return tail && OPENERS.some((opener) => opener.startsWith(tail)) ? text.slice(0, -tail.length) : text;

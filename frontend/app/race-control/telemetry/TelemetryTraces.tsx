@@ -10,6 +10,8 @@ import { DriverLegend, HeadToHeadCard } from "./HeadToHeadCard";
 import { brakeTitle, deltaTitle, gearTitle, speedTitle, throttleTitle, type Codes } from "./headToHeadInsights";
 import { DASH_B, type PairColours, type TraceRow } from "./headToHeadModel";
 
+import type { FadeZones } from "./energyModel";
+
 interface TraceSpec {
   eyebrow: string;
   unit: string;
@@ -83,16 +85,72 @@ const axisX = {
   tickFormatter: (value: number) => `${Math.round(value / 100) / 10} km`,
 };
 
+const HATCH = "repeating-linear-gradient(135deg, transparent 0 3px, var(--surface) 3px 5px)";
+
+/** The width of the speed axis, which the lanes' driver codes fill so the lanes start where the plot does. */
+const AXIS_WIDTH = 44;
+
+/**
+ * Two thin lanes under the speed plot, one per driver in their colour (B hatched, as B is dashed above): where
+ * each car slowed with the throttle flat. They share the plot's left and right edges.
+ */
+function FadeLanes({
+  rows,
+  fades,
+  colours,
+  codes,
+}: {
+  rows: TraceRow[];
+  fades: FadeZones;
+  colours: PairColours;
+  codes: Codes;
+}) {
+  const first = rows[0].distance;
+  const span = rows[rows.length - 1].distance - first;
+  const lanes = [
+    { code: codes.a, zones: fades.a, colour: colours.a, hatch: undefined },
+    { code: codes.b, zones: fades.b, colour: colours.b, hatch: HATCH },
+  ];
+  return (
+    <div role="group" aria-label="Full-throttle speed loss" className="mt-1 space-y-1">
+      {lanes.map((lane) => (
+        <div key={lane.code} className="flex items-center">
+          <span className="shrink-0 font-mono text-[10px] text-rc-ink-3" style={{ width: AXIS_WIDTH }}>
+            {lane.code}
+          </span>
+          <div className="relative h-1.5 flex-1 bg-rc-line-soft" style={{ marginRight: MARGIN.right }}>
+            {lane.zones.map(([from, to]) => (
+              <span
+                key={from}
+                data-zone={`${Math.round(from)}-${Math.round(to)}`}
+                className="absolute inset-y-0"
+                style={{
+                  left: `${((from - first) / span) * 100}%`,
+                  width: `${((to - from) / span) * 100}%`,
+                  backgroundColor: lane.colour,
+                  backgroundImage: lane.hatch,
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ChannelCard({
   rows,
   spec,
   colours,
   codes,
+  fades,
 }: {
   rows: TraceRow[];
   spec: TraceSpec;
   colours: PairColours;
   codes: Codes;
+  fades?: FadeZones;
 }) {
   const animation = useChartAnimation();
   const type = spec.step ? "stepAfter" : "monotone";
@@ -102,7 +160,12 @@ function ChannelCard({
         <LineChart data={rows} margin={MARGIN}>
           <CartesianGrid {...chartTheme.grid} vertical={false} />
           <XAxis {...axisX} />
-          <YAxis {...chartTheme.axis} width={44} domain={spec.domain ?? ["auto", "auto"]} tickFormatter={spec.format} />
+          <YAxis
+            {...chartTheme.axis}
+            width={AXIS_WIDTH}
+            domain={spec.domain ?? ["auto", "auto"]}
+            tickFormatter={spec.format}
+          />
           <Tooltip {...chartTheme.tooltip} content={<TraceTooltip spec={spec} codes={codes} />} />
           <Line
             type={type}
@@ -123,6 +186,7 @@ function ChannelCard({
           />
         </LineChart>
       </ResponsiveContainer>
+      {fades && rows.length > 1 && <FadeLanes rows={rows} fades={fades} colours={colours} codes={codes} />}
       <DriverLegend colours={colours} codes={codes} />
     </HeadToHeadCard>
   );
@@ -152,12 +216,23 @@ function DeltaCard({ rows, codes }: { rows: TraceRow[]; codes: Codes }) {
 }
 
 /** The gap, speed, throttle, brake and gear against distance, each its own card with its own title. */
-export function TelemetryTraces({ rows, colours, codes }: { rows: TraceRow[]; colours: PairColours; codes: Codes }) {
+export function TelemetryTraces({
+  rows,
+  colours,
+  codes,
+  fades,
+}: {
+  rows: TraceRow[];
+  colours: PairColours;
+  codes: Codes;
+  /** Where each car slowed at full throttle; drawn as two lanes under the speed plot. */
+  fades?: FadeZones;
+}) {
   const [speed, ...rest] = SPECS;
   return (
     <>
       <DeltaCard rows={rows} codes={codes} />
-      <ChannelCard rows={rows} spec={speed} colours={colours} codes={codes} />
+      <ChannelCard rows={rows} spec={speed} colours={colours} codes={codes} fades={fades} />
       {rest.map((spec) => (
         <ChannelCard key={spec.eyebrow} rows={rows} spec={spec} colours={colours} codes={codes} />
       ))}

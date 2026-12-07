@@ -87,15 +87,30 @@ describe("HeadToHeadPanel", () => {
       "Both flat out for 77% of the lap",
       expect.stringMatching(/^RUS on the brakes/),
       expect.stringMatching(/^ANT in gear 8/),
+      "Neither car faded at full throttle",
     ]);
     expect(screen.getByText("Sector 2")).toBeInTheDocument();
     expect(screen.getAllByText("level")).toHaveLength(2);
     expect(screen.getByText("RUS +0.100")).toBeInTheDocument();
     expect(screen.getByText("ANT +0.100")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Mini-sector winner" })).toBeInTheDocument();
-    expect(screen.getAllByRole("list", { name: "Drivers" })).toHaveLength(4);
+    expect(screen.getAllByRole("list", { name: "Drivers" })).toHaveLength(5);
     expect(screen.getByText("One sample was missing.")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /faster in each of 2 mini-sectors/ })).toBeInTheDocument();
+  });
+
+  it("names the straight where a car faded and marks it in the speed card's lanes", async () => {
+    renderPanel({
+      ...COMPARISON,
+      trace: { ...COMPARISON.trace!, speed_a: [100, 330, 300, 200, 250], throttle_b: [20, 20, 20, 20, 20] },
+    });
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "ANT faded at full throttle over 500 m, RUS over 0 m" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("rowheader", { name: "into T1" })).toBeInTheDocument();
+    expect(screen.getByText("−30 km/h")).toBeInTheDocument();
+    const lanes = screen.getByRole("group", { name: "Full-throttle speed loss" });
+    expect(lanes.querySelector('[data-zone="500-1000"]')).not.toBeNull();
   });
 
   it("falls back to neutral titles and skips the map when the answer is bare", async () => {

@@ -36,3 +36,16 @@ test("opens on the last part the driver reached", async ({ page }) => {
   await expect(page.getByRole("radio", { name: "Q2", checked: true })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Driver" })).toHaveValue("HUL");
 });
+
+test("the head-to-head names where each car slowed at full throttle, with lanes under the speed trace", async ({
+  page,
+}) => {
+  await page.goto("/race-control/telemetry?tab=head-to-head&year=2026&round=19&session=Q&segment=3");
+
+  const title = page.getByRole("heading", { level: 2, name: /faded at full throttle over/ });
+  await expect(title).toContainText("HAM faded at full throttle over");
+  await expect(page.getByRole("rowheader", { name: "into T1" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "HAM loss" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Full-throttle speed loss" })).toBeVisible();
+  await expect(page.getByText(/F1 publishes no energy data/)).toBeVisible();
+});

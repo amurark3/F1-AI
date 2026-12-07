@@ -107,6 +107,35 @@ def test_the_121st_request_in_a_minute_is_429(api):
     assert codes[120] == 429
 
 
+def _loopback_client(monkeypatch, environment):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.api import rate_limit, routes
+
+    monkeypatch.setenv("ENVIRONMENT", environment)
+    monkeypatch.setattr(rate_limit, "api_limiter", RateLimiter(((2, 60.0),)))
+    app = FastAPI()
+    app.include_router(routes.router, prefix="/api")
+    return TestClient(app, client=("127.0.0.1", 50000))
+
+
+def test_local_dev_on_loopback_is_not_limited(monkeypatch):
+    client = _loopback_client(monkeypatch, "development")
+
+    codes = [client.get("/api/race-control/health").status_code for _ in range(3)]
+
+    assert codes == [200, 200, 200]
+
+
+def test_loopback_is_still_limited_in_production(monkeypatch):
+    client = _loopback_client(monkeypatch, "production")
+
+    codes = [client.get("/api/race-control/health").status_code for _ in range(3)]
+
+    assert codes == [200, 200, 429]
+
+
 def test_health_routes_are_never_limited(api):
     codes = {api.get(path).status_code for path in ["/api/health"] * 130 + ["/api/ready"] * 130}
 

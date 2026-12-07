@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import deque
 import ipaddress
+import os
 import threading
 import time
 from typing import TYPE_CHECKING
@@ -93,10 +94,22 @@ api_limiter = RateLimiter(((120, 60.0),))
 heavy_limiter = RateLimiter(((20, 60.0), (300, 24 * 3600.0)))
 
 
+def _local_dev(ip: str) -> bool:
+    """Loopback outside production: the dev server and its own SSR fetches all share 127.0.0.1."""
+    if os.getenv("ENVIRONMENT", "").lower() == "production":
+        return False
+    try:
+        return ipaddress.ip_address(ip).is_loopback
+    except ValueError:
+        return False
+
+
 def _enforce(limiter_name: str, limiter: RateLimiter, request: Request, detail: str) -> None:
     from app.api.request_log import ip_hash, route_template
 
     ip = client_ip(request)
+    if limiter_name != "chat" and _local_dev(ip):
+        return  # the chat limit still applies locally: it guards the shared LLM quota
     if not limiter.allow(ip):
         logger.warning(
             "security.rate_limited", limiter=limiter_name, route=route_template(request), ip_hash=ip_hash(ip)

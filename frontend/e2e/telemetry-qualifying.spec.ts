@@ -66,3 +66,26 @@ test("on a phone the energy table drops the top columns and fits without scrolli
   });
   expect(fits).toBe(true);
 });
+
+test("the ghost replay starts paused, plays, pauses, and the scrubber moves the dots", async ({ page }) => {
+  await page.goto("/race-control/telemetry?tab=head-to-head&year=2026&round=19&session=Q&segment=3");
+
+  const scrubber = page.getByRole("slider", { name: "Replay position" });
+  const dot = page.getByTestId("ghost-HAM");
+  await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+  await expect(scrubber).toHaveValue("0");
+  const start = await dot.getAttribute("transform");
+
+  await page.getByRole("button", { name: "Play" }).click();
+  await expect.poll(async () => Number(await scrubber.inputValue())).toBeGreaterThan(0.3);
+  await page.getByRole("button", { name: "Pause" }).click();
+  const held = await scrubber.inputValue();
+  await page.waitForTimeout(400);
+  await expect(scrubber).toHaveValue(held);
+  await expect(dot).not.toHaveAttribute("transform", start ?? "");
+
+  await scrubber.fill("40");
+  const jumped = await dot.getAttribute("transform");
+  await scrubber.fill("20");
+  await expect(dot).not.toHaveAttribute("transform", jumped ?? "");
+});

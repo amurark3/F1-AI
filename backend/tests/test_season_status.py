@@ -343,3 +343,18 @@ def test_openf1_is_cached(db, monkeypatch):
     ss.season_status(NOW)
     ss.season_status(NOW)
     assert calls.count(2027) == 1
+
+
+def test_a_remote_round_is_openf1s_then_jolpicas_and_none_when_neither_lists_it(db, monkeypatch):
+    rows = [{"round": 1, "name": "Bahrain Grand Prix", "date": "2027-03-07", "start": None, "sprint": False}]
+    no_jolpica(monkeypatch, rows)
+    assert ss.remote_round(2027, 1) == ("jolpica", rows[0])
+    assert ss.remote_round(2027, 2) is None
+
+    monkeypatch.setattr(ss, "_cache", {})
+    monkeypatch.setattr(
+        openf1_calendar,
+        "season_calendar",
+        lambda year: {"testing": None, "rounds": [{"round": 1, "name": "Bahrain GP", "date": "2027-03-07"}]},
+    )
+    assert ss.remote_round(2027, 1) == ("openf1", {"round": 1, "name": "Bahrain GP", "date": "2027-03-07"})

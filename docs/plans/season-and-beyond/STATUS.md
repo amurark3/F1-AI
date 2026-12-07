@@ -1,6 +1,6 @@
 # Status: season and beyond
 
-Coordinator: session `f1-ai-7a`. Executors never edit this file.
+Coordinator: session `f1-ai-d3` (took over from `f1-ai-7a` 2026-12-06). Executors never edit this file.
 
 | Feature / task | State | Branch / commit | Notes |
 |---|---|---|---|
@@ -16,7 +16,7 @@ Coordinator: session `f1-ai-7a`. Executors never edit this file.
 | 5 Findings | done | ee5de12 | model beats grid everywhere; no change for sprints/returning circuits; 2 fixes |
 | 5A Round-1 leak + retrain + recalibrate | done | 8909003, 64b177e | R2+ +0.0026 Spearman / −0.026 MAE vs old model; R1 honest (grid parity); calibration coverage 0.840 |
 | 5B Round 1 of a new season predictable | done | 0655b24 | 2027 Bahrain dry run: 22 cars, provisional line-up label |
-| 6 Energy view (full-throttle speed loss) | in progress | feat/energy-ui (b347eb1 + follow-up) | frontend only; lands on dev when the follow-up passes |
-| 8 Ghost-lap replay | planned, not started | plan + mockup on dev | Task G after energy lands |
+| 6 Energy view (full-throttle speed loss) | done | b347eb1, d08c9da | on dev; lanes from pairColours; phone table drops top columns; lint/typecheck/816 vitest/113 e2e on merged dev |
+| 8 Ghost-lap replay | todo | plan + mockup on dev | Task G, branch from dev |
 | 7 MCP server | todo | | after trust-and-insight S9 |
 | 4 Picks game | todo | | design a7bd6ab awaits approval |

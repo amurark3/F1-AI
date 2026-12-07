@@ -274,17 +274,13 @@ ROUNDS_2027 = [
 ]
 
 
-def serve_openf1(monkeypatch, testing=TESTING, rounds=ROUNDS_2027, last=None, error=None):
+def serve_openf1(monkeypatch, testing=TESTING, rounds=ROUNDS_2027, error=None):
     calls = []
 
     def season_calendar(year):
         calls.append(year)
         if error:
             raise error
-        if year == 2026:
-            if last is None:
-                raise OpenF1UnavailableError("no last season")
-            return {"testing": None, "rounds": last}
         return {"testing": testing, "rounds": rounds}
 
     monkeypatch.setattr(openf1_calendar, "season_calendar", season_calendar)
@@ -292,7 +288,7 @@ def serve_openf1(monkeypatch, testing=TESTING, rounds=ROUNDS_2027, last=None, er
 
 
 def test_openf1_first_with_testing_flags_codes_and_sprints(db, monkeypatch):
-    calls = serve_openf1(monkeypatch, last=[_round(1, "Australian Grand Prix", "Melbourne", "2026-03-08", None)])
+    calls = serve_openf1(monkeypatch)
     jolpica_calls = no_jolpica(monkeypatch)
     status = ss.season_status(NOW)
     nxt = status["next"]
@@ -307,15 +303,10 @@ def test_openf1_first_with_testing_flags_codes_and_sprints(db, monkeypatch):
     }
     assert [(v["code"], v["sprint"], v["flag"]) for v in nxt["venues"]] == [
         ("AUS", False, None),
-        (None, True, "not_last_season"),
+        (None, True, None),
     ]
     assert jolpica_calls == []
-    assert sorted(calls) == [2026, 2027]
-
-
-def test_openf1_without_last_season_sets_no_flags(db, monkeypatch):
-    serve_openf1(monkeypatch)
-    assert {v["flag"] for v in ss.season_status(NOW)["next"]["venues"]} == {None}
+    assert calls == [2027]
 
 
 def test_remote_only_calendar_never_sets_the_switch_fields_when_unpublished(db, monkeypatch):

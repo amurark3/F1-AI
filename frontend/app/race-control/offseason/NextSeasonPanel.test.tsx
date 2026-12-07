@@ -44,7 +44,7 @@ describe("NextSeasonPanel", () => {
     expect(within(rounds[0]).getByText("Bahrain Grand Prix · 12 Mar")).toBeInTheDocument();
     expect(within(rounds[0]).queryByText("Sprint")).not.toBeInTheDocument();
     expect(within(rounds[4]).getByText("Sprint")).toBeInTheDocument();
-    expect(within(rounds[1]).getByText("Not in 2026")).toBeInTheDocument();
+    expect(within(scroller).queryByText(/^Not in /)).not.toBeInTheDocument();
     expect(screen.getByText("Calendar: OpenF1")).toBeInTheDocument();
     expect(screen.getByText(/^Race Control moves to the 2027 season view from 1 January \(UTC\)/)).toHaveTextContent(
       "once f1db publishes its 2027 calendar.",

@@ -19,8 +19,8 @@ import {
   venueLabel,
 } from "./offSeasonModel";
 
-function Venue({ venue, lastSeason }: { venue: NextVenue; lastSeason: number }) {
-  const flag = venueFlagLabel(venue.flag, lastSeason);
+function Venue({ venue }: { venue: NextVenue }) {
+  const flag = venueFlagLabel(venue.flag);
   return (
     <li className="space-y-1.5 bg-(--surface) px-3 py-2.5 font-mono text-xs text-rc-ink-2">
       <p className="flex flex-wrap items-center gap-1.5">
@@ -82,7 +82,7 @@ function Calendar({ next }: { next: NextSeason }) {
     >
       <ol aria-label={`${next.year} calendar`} className="grid grid-cols-1 gap-px bg-rc-line sm:grid-cols-2">
         {next.venues.map((venue) => (
-          <Venue key={venue.round} venue={venue} lastSeason={next.year - 1} />
+          <Venue key={venue.round} venue={venue} />
         ))}
       </ol>
     </FitAside>

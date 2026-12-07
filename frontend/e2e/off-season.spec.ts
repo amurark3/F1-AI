@@ -54,7 +54,7 @@ test("off-season, next calendar published: a countdown to round 1 and the calend
   await expect(page.getByRole("timer", { name: "Time to 2027 pre-season testing" })).toBeVisible();
   const calendar = page.getByRole("list", { name: "2027 calendar" });
   await expect(calendar.getByRole("listitem")).toHaveCount(24);
-  await expect(calendar.getByText("Not in 2026")).toHaveCount(2);
+  await expect(calendar.getByText(/^Not in /)).toHaveCount(0);
   await expect(page.getByText("Pre-Season Testing · Sakhir")).toBeVisible();
   await expect(page.getByText("Calendar: OpenF1")).toBeVisible();
 });

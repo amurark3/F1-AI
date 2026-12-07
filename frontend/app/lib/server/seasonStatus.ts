@@ -9,8 +9,8 @@ export interface NextVenue {
   name: string;
   date: string;
   sprint: boolean;
-  /** `new`/`returning` come from f1db; `not_last_season` from an OpenF1 calendar. */
-  flag: "new" | "returning" | "not_last_season" | null;
+  /** `new`/`returning` come from f1db; OpenF1 and Jolpica calendars set none. */
+  flag: "new" | "returning" | null;
 }
 
 export interface NextFirst {

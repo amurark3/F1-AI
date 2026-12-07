@@ -34,7 +34,6 @@ const ROUNDS: ReadonlyArray<[string, string]> = [
 ];
 
 const SPRINTS = new Set(["CHN", "MIA", "CAN", "GBR", "NLD", "SGP"]);
-const NOT_LAST_SEASON = new Set(["SAU", "MAD"]);
 const FIRST_DAY = Date.UTC(2027, 2, 12);
 const LAST_DAY = Date.UTC(2027, 11, 10);
 
@@ -48,7 +47,7 @@ const VENUES: NextVenue[] = ROUNDS.map(([code, name], index) => ({
   name,
   date: dayOf(index),
   sprint: SPRINTS.has(code),
-  flag: NOT_LAST_SEASON.has(code) ? "not_last_season" : null,
+  flag: null,
 }));
 
 const PUBLISHED: NextSeason = {

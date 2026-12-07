@@ -117,15 +117,13 @@ def _codes(conn: sqlite3.Connection) -> dict[str, str]:
     return {row["full_name"]: row["abbreviation"] for row in conn.execute(_CODES)}
 
 
-def _openf1_venues(conn: sqlite3.Connection, calendar: dict, record: int) -> list[dict]:
-    last = _cached("openf1", record, openf1_calendar.season_calendar, OpenF1UnavailableError)
-    seen = {row["location"] for row in last["rounds"]} if last else None
+def _openf1_venues(conn: sqlite3.Connection, calendar: dict) -> list[dict]:
     codes = _codes(conn)
     return [
         {
             **{key: row[key] for key in ("round", "name", "date", "start", "sprint")},
             "code": codes.get(row["name"]),
-            "flag": None if not seen or row["location"] in seen else "not_last_season",
+            "flag": None,
         }
         for row in calendar["rounds"]
     ]
@@ -154,7 +152,7 @@ def _next_calendar(conn: sqlite3.Connection, record: int) -> tuple[str | None, l
     calendar = _cached("openf1", year, openf1_calendar.season_calendar, OpenF1UnavailableError)
     testing = calendar["testing"] if calendar else None
     if calendar and calendar["rounds"]:
-        return "openf1", checked, _openf1_venues(conn, calendar, record), testing
+        return "openf1", checked, _openf1_venues(conn, calendar), testing
     checked.append("f1db")
     try:
         return "f1db", checked, _f1db_venues(conn, record, year), testing

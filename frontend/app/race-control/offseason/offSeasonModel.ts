@@ -59,10 +59,10 @@ export function countdownPlan(next: NextSeason, now: number | null): CountdownPl
   };
 }
 
-/** "Not in 2026", for a venue an OpenF1 calendar has that last season did not. */
-export function venueFlagLabel(flag: NextVenue["flag"], lastSeason: number): string | null {
+/** "New venue" / "Returning venue", from f1db's circuit history. */
+export function venueFlagLabel(flag: NextVenue["flag"]): string | null {
   if (flag === null) return null;
-  return { new: "New venue", returning: "Returning venue", not_last_season: `Not in ${lastSeason}` }[flag];
+  return { new: "New venue", returning: "Returning venue" }[flag];
 }
 
 const PLACE_TONES: Record<number, string> = { 1: "text-rc-gold", 2: "text-rc-silver", 3: "text-rc-bronze" };

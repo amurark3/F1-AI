@@ -82,10 +82,9 @@ describe("countdownPlan", () => {
 
 describe("venues and places", () => {
   it("words the flags, and says nothing for none", () => {
-    expect(venueFlagLabel("new", 2026)).toBe("New venue");
-    expect(venueFlagLabel("returning", 2026)).toBe("Returning venue");
-    expect(venueFlagLabel("not_last_season", 2026)).toBe("Not in 2026");
-    expect(venueFlagLabel(null, 2026)).toBeNull();
+    expect(venueFlagLabel("new")).toBe("New venue");
+    expect(venueFlagLabel("returning")).toBe("Returning venue");
+    expect(venueFlagLabel(null)).toBeNull();
   });
 
   it("labels a venue by its code, or its name when the source gave none", () => {

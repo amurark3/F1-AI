@@ -171,13 +171,27 @@ export function sectorEnds(a: TimeCurve, b: TimeCurve, splitsA: Splits, splitsB:
   return [0, 1].map((index) => (distanceAt(a, clockA[index]) + distanceAt(b, clockB[index])) / 2);
 }
 
+/** Who is ahead and by how much, in seconds rounded to the millisecond (official timing precision). */
+export interface Margin {
+  leader: Leader;
+  seconds: number;
+}
+
+/** The margin between two times where lower is better: "a" leads when its time is lower. */
+function marginOf(timeA: number, timeB: number): Margin {
+  const seconds = Math.round(Math.abs(timeA - timeB) * 1000) / 1000;
+  return { leader: seconds === 0 ? "even" : leaderOf(timeB, timeA), seconds };
+}
+
 export interface SectorSplit {
   sector: number;
   /** The split once that car's clock has passed the sector, else null. */
   a: number | null;
   b: number | null;
-  /** Who was quicker in the sector, once both are through. */
-  faster: Leader | null;
+  /** The gap within this sector, once both cars are through it. */
+  gap: Margin | null;
+  /** The gap from the start of the lap to the end of this sector, once both cars are through it. */
+  net: Margin | null;
 }
 
 /** The sector table `time` seconds into the replay; empty without three splits per car. */
@@ -190,8 +204,14 @@ export function sectorSplits(splitsA: Splits, splitsB: Splits, time: number): Se
   return fullA.map((splitA, index) => {
     const a = time + SPLIT_SLACK_S >= clockA[index] ? splitA : null;
     const b = time + SPLIT_SLACK_S >= clockB[index] ? fullB[index] : null;
-    const faster = a === null || b === null ? null : leaderOf(b, a);
-    return { sector: index + 1, a, b, faster };
+    const through = a !== null && b !== null;
+    return {
+      sector: index + 1,
+      a,
+      b,
+      gap: through ? marginOf(a, b) : null,
+      net: through ? marginOf(clockA[index], clockB[index]) : null,
+    };
   });
 }
 

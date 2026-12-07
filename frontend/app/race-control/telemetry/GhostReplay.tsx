@@ -111,7 +111,7 @@ function Player({ inputs, codes, colours }: { inputs: GhostInputs; codes: Codes;
       sub="Both laps start together at the line and run on one track."
       wide
     >
-      <div className="grid gap-5 lg:grid-cols-[1fr_18rem]">
+      <div className="grid gap-5 lg:grid-cols-[1fr_21rem]">
         <svg
           viewBox={`${view.minX} ${view.minY} ${view.width} ${view.height}`}
           className="h-auto max-h-[420px] w-full"

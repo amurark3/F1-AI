@@ -2,7 +2,8 @@
 
 The season of record is the latest year f1db holds a Grand Prix classification
 for, not the clock: on 1 January the clock says a year f1db has no results for.
-The next calendar comes from f1db, else Jolpica (cached 24 h, failures 5 min).
+The next calendar comes from OpenF1, else f1db, else Jolpica (OpenF1 and Jolpica cached 24 h, failures 5 min).
+The page switches back 7 days before pre-season testing (OpenF1), or before round 1 when no testing is known.
 Nothing is typed in: with neither source, the answer says "unpublished".
 """
 
@@ -18,8 +19,11 @@ import structlog
 from app.data import jolpica
 from app.data.f1db_calendar import CalendarUnavailableError, season_schedule
 from app.data.f1db_source import connect
+from app.data.openf1 import calendar as openf1_calendar
+from app.data.openf1.client import OpenF1UnavailableError
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     import sqlite3
 
 logger = structlog.get_logger()
@@ -29,8 +33,8 @@ CACHE_SECONDS = 24 * 3600
 FAILURE_CACHE_SECONDS = 300
 ISO = "%Y-%m-%dT%H:%M:%SZ"
 
-# year -> (expires at monotonic, rows or None when Jolpica failed)
-_jolpica_cache: dict[int, tuple[float, list[dict] | None]] = {}
+# (source, year) -> (expires at monotonic, answer or None when the source failed)
+_cache: dict[tuple[str, int], tuple[float, object]] = {}
 _cache_lock = threading.Lock()
 
 _COMPLETE = """
@@ -96,24 +100,42 @@ def _f1db_venues(conn: sqlite3.Connection, record: int, year: int) -> list[dict]
     return venues
 
 
-def _jolpica_rows(year: int) -> list[dict] | None:
-    """Jolpica's calendar through the 24 h cache; ``None`` while it is unreachable."""
+def _cached(source: str, year: int, fetch: Callable[[int], object], error: type[Exception]) -> object | None:
+    """``fetch(year)`` through the 24 h cache; ``None`` while the source is unreachable (cached 5 min)."""
     with _cache_lock:
-        cached = _jolpica_cache.get(year)
+        cached = _cache.get((source, year))
         if cached and cached[0] > time.monotonic():
             return cached[1]
         try:
-            rows: list[dict] | None = jolpica.schedule(year)
+            answer: object | None = fetch(year)
             ttl = CACHE_SECONDS
-        except jolpica.JolpicaUnavailableError as exc:
-            logger.warning("season_status.jolpica_unavailable", year=year, error=str(exc))
-            rows, ttl = None, FAILURE_CACHE_SECONDS
-        _jolpica_cache[year] = (time.monotonic() + ttl, rows)
-        return rows
+        except error as exc:
+            logger.warning("season_status.source_unavailable", source=source, year=year, error=str(exc))
+            answer, ttl = None, FAILURE_CACHE_SECONDS
+        _cache[(source, year)] = (time.monotonic() + ttl, answer)
+        return answer
+
+
+def _codes(conn: sqlite3.Connection) -> dict[str, str]:
+    return {row["full_name"]: row["abbreviation"] for row in conn.execute(_CODES)}
+
+
+def _openf1_venues(conn: sqlite3.Connection, calendar: dict, record: int) -> list[dict]:
+    last = _cached("openf1", record, openf1_calendar.season_calendar, OpenF1UnavailableError)
+    seen = {row["location"] for row in last["rounds"]} if last else None
+    codes = _codes(conn)
+    return [
+        {
+            **{key: row[key] for key in ("round", "name", "date", "start", "sprint")},
+            "code": codes.get(row["name"]),
+            "flag": None if not seen or row["location"] in seen else "not_last_season",
+        }
+        for row in calendar["rounds"]
+    ]
 
 
 def _jolpica_venues(conn: sqlite3.Connection, year: int) -> list[dict]:
-    codes = {row["full_name"]: row["abbreviation"] for row in conn.execute(_CODES)}
+    codes = _codes(conn)
     return [
         {
             "round": race["round"],
@@ -124,25 +146,33 @@ def _jolpica_venues(conn: sqlite3.Connection, year: int) -> list[dict]:
             "sprint": race["sprint"],
             "flag": None,
         }
-        for race in _jolpica_rows(year) or []
+        for race in _cached("jolpica", year, jolpica.schedule, jolpica.JolpicaUnavailableError) or []
     ]
 
 
-def _next_calendar(conn: sqlite3.Connection, record: int) -> tuple[str | None, list[str], list[dict]]:
-    """``(source, sources checked, venues)`` for the season after ``record``."""
+def _next_calendar(conn: sqlite3.Connection, record: int) -> tuple[str | None, list[str], list[dict], dict | None]:
+    """``(source, sources tried in order, venues, testing)`` for the season after ``record``."""
     year = record + 1
+    checked = ["openf1"]
+    calendar = _cached("openf1", year, openf1_calendar.season_calendar, OpenF1UnavailableError)
+    testing = calendar["testing"] if calendar else None
+    if calendar and calendar["rounds"]:
+        return "openf1", checked, _openf1_venues(conn, calendar, record), testing
+    checked.append("f1db")
     try:
-        return "f1db", ["f1db"], _f1db_venues(conn, record, year)
+        return "f1db", checked, _f1db_venues(conn, record, year), testing
     except CalendarUnavailableError:
+        checked.append("jolpica")
         venues = _jolpica_venues(conn, year)
-        return ("jolpica" if venues else None), ["f1db", "jolpica"], venues
+        return ("jolpica" if venues else None), checked, venues, testing
 
 
 def _public(venue: dict) -> dict:
     return {key: venue[key] for key in ("round", "code", "name", "date", "sprint", "flag")}
 
 
-def _next_block(year: int, source: str | None, checked: list[str], venues: list[dict]) -> dict:
+def _next_block(year: int, found: tuple[str | None, list[str], list[dict], dict | None]) -> dict:
+    source, checked, venues, testing = found
     first = venues[0] if venues else None
     return {
         "year": year,
@@ -154,8 +184,18 @@ def _next_block(year: int, source: str | None, checked: list[str], venues: list[
         "first": None
         if first is None
         else {**{k: first[k] for k in ("round", "code", "name", "date")}, "start": first["start"]},
+        "testing": testing,
         "venues": [_public(v) for v in venues],
     }
+
+
+def _switch_moment(venues: list[dict], testing: dict | None) -> datetime | None:
+    """7 days before pre-season testing, else before round 1's first session; ``None`` when neither is known."""
+    if testing:
+        return _parse(testing["start"]) - timedelta(days=SWITCH_BACK_DAYS)
+    if venues:
+        return _parse(venues[0]["start"] or venues[0]["date"]) - timedelta(days=SWITCH_BACK_DAYS)
+    return None
 
 
 def season_status(now: datetime | None = None) -> dict:
@@ -165,16 +205,13 @@ def season_status(now: datetime | None = None) -> dict:
         record, complete = season_of_record(conn)
         if record is None:
             raise LookupError("f1db holds no Grand Prix classification")
-        source, checked, venues = _next_calendar(conn, record)
-    switches_at = None
-    if venues:
-        first = venues[0]
-        switches_at = _parse(first["start"] or first["date"]) - timedelta(days=SWITCH_BACK_DAYS)
+        found = _next_calendar(conn, record)
+    switches_at = _switch_moment(found[2], found[3])
     off_season = complete and (switches_at is None or now < switches_at)
     return {
         "mode": "off_season" if off_season else "season",
         "season": record,
         "complete": complete,
         "switches_at": _iso(switches_at) if switches_at and complete else None,
-        "next": _next_block(record + 1, source, checked, venues),
+        "next": _next_block(record + 1, found),
     }

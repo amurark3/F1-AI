@@ -16,6 +16,8 @@ import pytest
 
 from app.api.routers import season_status as router_module
 from app.data import f1db_source, jolpica, season_status as ss
+from app.data.openf1 import calendar as openf1_calendar
+from app.data.openf1.client import OpenF1UnavailableError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -86,7 +88,8 @@ def db(tmp_path: Path, monkeypatch):
         add_race(conn, 2026, 2, circuit="shanghai", gp="china", date="2026-03-15")
         conn.commit()
     monkeypatch.setattr(f1db_source, "DB_PATH", path)
-    monkeypatch.setattr(ss, "_jolpica_cache", {})
+    monkeypatch.setattr(ss, "_cache", {})
+    monkeypatch.setattr(openf1_calendar, "season_calendar", lambda year: {"testing": None, "rounds": []})
     return path
 
 
@@ -126,10 +129,11 @@ def test_season_of_record_ignores_the_clock_and_unpublished_next(db, monkeypatch
         "year": 2027,
         "published": False,
         "source": None,
-        "checked": ["f1db", "jolpica"],
+        "checked": ["openf1", "f1db", "jolpica"],
         "rounds": 0,
         "sprints": 0,
         "first": None,
+        "testing": None,
         "venues": [],
     }
 
@@ -156,7 +160,7 @@ def test_published_by_f1db_with_flags_and_sprints(db, monkeypatch):
     assert (nxt["published"], nxt["source"], nxt["checked"], nxt["rounds"], nxt["sprints"]) == (
         True,
         "f1db",
-        ["f1db"],
+        ["openf1", "f1db"],
         3,
         1,
     )
@@ -200,7 +204,7 @@ def test_published_by_jolpica_has_no_flags(db, monkeypatch):
     ]
     no_jolpica(monkeypatch, rows)
     nxt = ss.season_status(NOW)["next"]
-    assert (nxt["source"], nxt["checked"], nxt["sprints"]) == ("jolpica", ["f1db", "jolpica"], 1)
+    assert (nxt["source"], nxt["checked"], nxt["sprints"]) == ("jolpica", ["openf1", "f1db", "jolpica"], 1)
     assert [(v["code"], v["flag"]) for v in nxt["venues"]] == [("AUS", None), (None, None)]
     assert nxt["first"]["start"] == "2027-03-05T01:30:00Z"
 
@@ -208,7 +212,7 @@ def test_published_by_jolpica_has_no_flags(db, monkeypatch):
 def test_jolpica_failure_is_unpublished_and_still_lists_sources(db, monkeypatch):
     no_jolpica(monkeypatch, error=jolpica.JolpicaUnavailableError("down"))
     nxt = ss.season_status(NOW)["next"]
-    assert (nxt["published"], nxt["checked"]) == (False, ["f1db", "jolpica"])
+    assert (nxt["published"], nxt["checked"]) == (False, ["openf1", "f1db", "jolpica"])
 
 
 def test_jolpica_is_cached_for_a_day_and_failures_for_minutes(db, monkeypatch):
@@ -218,7 +222,7 @@ def test_jolpica_is_cached_for_a_day_and_failures_for_minutes(db, monkeypatch):
     assert calls == [2027]
     clock = {"t": 1000.0}
     monkeypatch.setattr(ss.time, "monotonic", lambda: clock["t"])
-    ss._jolpica_cache.clear()
+    ss._cache.clear()
     ss.season_status(NOW)
     clock["t"] += ss.CACHE_SECONDS - 1
     ss.season_status(NOW)
@@ -227,7 +231,7 @@ def test_jolpica_is_cached_for_a_day_and_failures_for_minutes(db, monkeypatch):
     ss.season_status(NOW)
     assert calls == [2027, 2027, 2027]
     failing = no_jolpica(monkeypatch, error=jolpica.JolpicaUnavailableError("down"))
-    ss._jolpica_cache.clear()
+    ss._cache.clear()
     ss.season_status(NOW)
     ss.season_status(NOW)
     clock["t"] += ss.FAILURE_CACHE_SECONDS + 1
@@ -248,3 +252,106 @@ def test_route_returns_status_and_a_safe_error(db, monkeypatch):
     assert failed.status_code == 200
     assert "secret" not in failed.text
     assert "error_id" in failed.json()
+
+
+def _round(number, name, location, date, start, sprint=False):
+    return {"round": number, "name": name, "location": location, "date": date, "start": start, "sprint": sprint}
+
+
+TESTING = {
+    "name": "Pre-Season Testing",
+    "location": "Sakhir",
+    "start": "2027-02-24T04:00:00Z",
+    "end": "2027-02-27T04:00:00Z",
+    "days": 4,
+}
+ROUNDS_2027 = [
+    _round(1, "Australian Grand Prix", "Melbourne", "2027-03-07", "2027-03-05T01:30:00Z"),
+    _round(2, "Brand New Grand Prix", "Nowhere", "2027-03-14", "2027-03-12T03:00:00Z", sprint=True),
+]
+
+
+def serve_openf1(monkeypatch, testing=TESTING, rounds=ROUNDS_2027, last=None, error=None):
+    calls = []
+
+    def season_calendar(year):
+        calls.append(year)
+        if error:
+            raise error
+        if year == 2026:
+            if last is None:
+                raise OpenF1UnavailableError("no last season")
+            return {"testing": None, "rounds": last}
+        return {"testing": testing, "rounds": rounds}
+
+    monkeypatch.setattr(openf1_calendar, "season_calendar", season_calendar)
+    return calls
+
+
+def test_openf1_first_with_testing_flags_codes_and_sprints(db, monkeypatch):
+    calls = serve_openf1(monkeypatch, last=[_round(1, "Australian Grand Prix", "Melbourne", "2026-03-08", None)])
+    jolpica_calls = no_jolpica(monkeypatch)
+    status = ss.season_status(NOW)
+    nxt = status["next"]
+    assert (nxt["source"], nxt["checked"], nxt["rounds"], nxt["sprints"]) == ("openf1", ["openf1"], 2, 1)
+    assert nxt["testing"] == TESTING
+    assert nxt["first"] == {
+        "round": 1,
+        "code": "AUS",
+        "name": "Australian Grand Prix",
+        "date": "2027-03-07",
+        "start": "2027-03-05T01:30:00Z",
+    }
+    assert [(v["code"], v["sprint"], v["flag"]) for v in nxt["venues"]] == [
+        ("AUS", False, None),
+        (None, True, "not_last_season"),
+    ]
+    assert jolpica_calls == []
+    assert sorted(calls) == [2026, 2027]
+
+
+def test_openf1_without_last_season_sets_no_flags(db, monkeypatch):
+    serve_openf1(monkeypatch)
+    assert {v["flag"] for v in ss.season_status(NOW)["next"]["venues"]} == {None}
+
+
+def test_switch_is_seven_days_before_testing_to_the_second(db, monkeypatch):
+    serve_openf1(monkeypatch)
+    assert ss.season_status(datetime(2027, 2, 17, 3, 59, 59, tzinfo=UTC))["mode"] == "off_season"
+    status = ss.season_status(datetime(2027, 2, 17, 4, 0, 0, tzinfo=UTC))
+    assert (status["mode"], status["switches_at"]) == ("season", "2027-02-17T04:00:00Z")
+
+
+def test_no_testing_known_falls_back_to_round_one(db, monkeypatch):
+    serve_openf1(monkeypatch, testing=None)
+    assert ss.season_status(NOW)["switches_at"] == "2027-02-26T01:30:00Z"
+
+
+def test_testing_alone_still_sets_the_switch(db, monkeypatch):
+    serve_openf1(monkeypatch, rounds=[])
+    no_jolpica(monkeypatch)
+    status = ss.season_status(NOW)
+    assert status["next"]["checked"] == ["openf1", "f1db", "jolpica"]
+    assert (status["next"]["published"], status["next"]["testing"], status["switches_at"]) == (
+        False,
+        TESTING,
+        "2027-02-17T04:00:00Z",
+    )
+
+
+def test_openf1_failure_falls_through_to_f1db_then_jolpica(db, monkeypatch):
+    serve_openf1(monkeypatch, error=OpenF1UnavailableError("down"))
+    edit(db, publish_2027)
+    assert ss.season_status(NOW)["next"]["source"] == "f1db"
+    edit(db, lambda c: c.execute("DELETE FROM race WHERE year = 2027"))
+    ss._cache.clear()
+    no_jolpica(monkeypatch, [{"round": 1, "name": "X", "date": "2027-03-07", "start": None, "sprint": False}])
+    nxt = ss.season_status(NOW)["next"]
+    assert (nxt["source"], nxt["checked"], nxt["testing"]) == ("jolpica", ["openf1", "f1db", "jolpica"], None)
+
+
+def test_openf1_is_cached(db, monkeypatch):
+    calls = serve_openf1(monkeypatch)
+    ss.season_status(NOW)
+    ss.season_status(NOW)
+    assert calls.count(2027) == 1

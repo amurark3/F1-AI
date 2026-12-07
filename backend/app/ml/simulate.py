@@ -21,7 +21,7 @@ class FinishDistribution:
     n: int
 
 
-def _finishing_positions(scores: np.ndarray, dnf_prob: np.ndarray, tau: float, draws: tuple[int, int]) -> np.ndarray:
+def finishing_positions(scores: np.ndarray, dnf_prob: np.ndarray, tau: float, draws: tuple[int, int]) -> np.ndarray:
     """(n, k) 1-based positions among classified cars; NaN where the car retired."""
     n, seed = draws
     rng = np.random.default_rng(seed)
@@ -50,7 +50,7 @@ def simulate_finishes(
     scores: np.ndarray, dnf_prob: np.ndarray, tau: float, draws: tuple[int, int] = (10_000, 0)
 ) -> FinishDistribution:
     """Draw n races; draws is (n, seed). Scores are lower-is-better; ranges and mode count finished runs only."""
-    positions = _finishing_positions(np.asarray(scores, float), np.asarray(dnf_prob, float), tau, draws)
+    positions = finishing_positions(np.asarray(scores, float), np.asarray(dnf_prob, float), tau, draws)
     stats = np.array([_column_stats(positions[:, j]) for j in range(positions.shape[1])]).reshape(-1, 4)
     return FinishDistribution(
         win=_top(positions, 1),

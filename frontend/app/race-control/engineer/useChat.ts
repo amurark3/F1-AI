@@ -52,7 +52,8 @@ async function readAnswer(body: ReadableStream<Uint8Array>, { setMessages, setTo
     setMessages((prev) => [...prev.slice(0, -1), assistantMessage(parsed)]);
   }
   const last = parseChatStream(raw, true);
-  if (last.userToken) storeUserToken(last.userToken);
+  // The server only issues a token to a visitor without one; never let a stream replace it.
+  if (last.userToken && !getUserToken()) storeUserToken(last.userToken);
   const finished = assistantMessage(last);
   setMessages((prev) => [...prev.slice(0, -1), finished]);
   return finished;

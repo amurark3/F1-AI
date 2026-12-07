@@ -296,25 +296,6 @@ def test_glance_failure_keeps_the_card_shape_and_adds_an_error_id(client, monkey
 
 
 @pytest.mark.unit
-def test_pit_window_returns_the_service_payload(client, monkeypatch):
-    monkeypatch.setattr(rc_router, "build_pit_window", lambda year, rnd: {"race_laps": rnd})
-
-    assert client.get("/race-control/pit-window/2026/19").json() == {"race_laps": 19}
-
-
-@pytest.mark.unit
-def test_pit_window_failure_says_what_is_unread_and_adds_an_error_id(client, monkeypatch):
-    monkeypatch.setattr(rc_router, "build_pit_window", _boom)
-
-    body = client.get("/race-control/pit-window/2026/19").json()
-
-    assert body["pit_loss"] is None
-    assert body["compounds"] == []
-    assert body["unread"]
-    assert "error_id" in body
-
-
-@pytest.mark.unit
 def test_race_pace_returns_the_service_payload(client, monkeypatch):
     monkeypatch.setattr(rc_router, "build_race_pace", lambda year, rnd: {"drivers": [rnd]})
 

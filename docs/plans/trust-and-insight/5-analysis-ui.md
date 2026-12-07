@@ -65,63 +65,15 @@ Depends on M2.
 
 ---
 
-### Task U3: Pit window, manual mode
+### Task U3: removed 2026-12-06
 
-**Files:**
-- Create: `backend/app/services/pit_window.py`; route `GET /api/race-control/pit-window/{year}/{round_num}` in `race_control.py` (under `limit_heavy`)
-- Create: `frontend/app/race-control/grand-prix/pitWindowModel.ts`, `PitWindow.tsx`, `PitInputs.tsx`
-- Modify: the Weekend tab, beside the tyre allocation
-- Test: `backend/tests/test_services_pit_window.py`, `pitWindowModel.test.ts`, `PitWindow.test.tsx`
-
-**Interfaces:**
-- Backend `build_pit_window(year, round_num) -> dict` returns:
-
-  ```jsonc
-  {
-    "race_laps": 58,
-    "pit_loss": {"seconds": 21.4, "spread": 0.8, "stops": 31, "source": {"year": 2025, "round": 24}} | null,
-    "compounds": [{"compound": "HARD", "rate": 0.041, "spread": 0.012, "laps": 64, "source": "practice" | "last_year"}],
-    "unread": "No race here last year" | null
-  }
-  ```
-
-  Pit loss follows the PLAN decision (in-lap + out-lap − 2 × median green-flag lap, over last year's real stops via `pit_sheet.without_suspension`). Tyre rates follow the PLAN decision, using `compound_summary`.
-- `pitWindowModel.ts`:
-  ```ts
-  type PitInput = { lapNow: number; gapToRival: number; carAge: number; carCompound: string;
-    rivalAge: number; rivalCompound: string; newCompound: string; rivalStopLap: number;
-    pitLoss: number; rates: Record<string, { rate: number; spread: number }>; mode: "undercut" | "overcut" };
-  type PitPoint = { lap: number; gap: number; low: number; high: number };
-  export function pitCurve(input: PitInput): PitPoint[];
-  export function verdict(points: PitPoint[]): { bestLap: number; bestGap: number; worksFrom: number | null; worksTo: number | null; spread: number } | null;
-  ```
-  - The gap is positive when the car is ahead of the rival once both have stopped. Evaluate at lap `max(p, rivalStopLap) + 1`:
-    `gap(p) = (rivalTime − carTime) − gapToRival`.
-  - Each car's time is the sum over laps `lapNow+1 … evalLap` of `rate[compound] × tyreAge`, plus `pitLoss` on its stop lap. Tyre age resets to 1 on the new compound. Base lap time cancels out.
-  - `low`/`high` = gap ∓ √(Σcar² + Σrival²), where each Σ sums `spread × tyreAge` over that car's laps.
-  - Undercut candidates: `lapNow+1 … rivalStopLap`. Overcut candidates: `rivalStopLap+1 … rivalStopLap+12`. Both are clipped to `race_laps − 1`.
-- UI follows mockup panel 3:
-  - inputs: car and rival pickers from the roster, a gap stepper (0.1 s), tyre-age steppers, compound `Segmented`;
-  - Recharts line with a band, the zero line labelled "ahead of {rival}" and "behind";
-  - points above zero in `rc-gain` (positions gained), the others `rc-ink-3`;
-  - a verdict row;
-  - title "Stopping on lap {best} puts {car} {gap} s ahead of {rival}", or "No stop lap gets {car} ahead of {rival}" when every gap is ≤ 0.
-- Review focus 3: when `pit_loss` is `null` or a compound has no rate, the panel names the missing input and shows a manual number field for it. It never draws from defaults.
-
-- [ ] **Step 1: Write the failing tests:**
-  - model: `"equal tyres and zero gap give zero"`; `"an older rival tyre favours the undercut"` (hand-computed 3-lap case); `"the band widens with laps on old tyres"`; `"verdict finds the best lap and the working range"`; `"overcut candidates start after the rival stops"`
-  - backend: `test_pit_loss_uses_in_and_out_laps_of_real_stops`, `test_red_flag_tyre_changes_are_not_stops`, `test_thin_practice_falls_back_to_last_year`, `test_a_new_circuit_reports_unread`
-  - UI: `"asks for pit loss when the backend has none"`, `"title says no stop works when every gap is negative"`
-- [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the gates.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat: pit window calculator`
+Built and merged (436b210), then removed at the user's request: they did not want the pit window feature. See `docs/REMOVED_FEATURES.md`.
 
 ---
 
 ### Task U4: removed 2026-12-05
 
-Live mode needed paid OpenF1 access, which was declined. The pit window (U3) works from typed-in values.
+Live mode needed paid OpenF1 access, which was declined. (The manual pit window, U3, was later removed too.)
 
 ---
 

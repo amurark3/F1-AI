@@ -291,7 +291,10 @@ async def _next_response(messages: list[BaseMessage], provider: LLMProvider, tur
 
 
 def _without_markers(text: str) -> str:
-    return STREAM_MARKER.sub("", text).strip()
+    # Strip to a fixed point: one pass leaves a marker nested inside another one behind.
+    while (stripped := STREAM_MARKER.sub("", text)) != text:
+        text = stripped
+    return text.strip()
 
 
 async def _finalise(

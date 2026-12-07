@@ -28,7 +28,7 @@ Draft 2026-12-04; open questions answered 2026-12-05. Mockup: `mockup.html` in t
 3. **Evals.** The agent's golden set has 5 questions and a second, separate script (`scripts/eval_answers.py`) has 12; neither runs in CI. There is no injection suite and no rulebook retrieval metric. The ML backtest scores ranking only, with no probability calibration and no breakdown by race type.
 4. **Precision.** `confidence_low/high` comes from `_compute_confidence` (`app/data/predictions/scoring.py:83`), a heuristic over how much the inputs disagree, mapped to "85–95%". It is not a measured probability, yet the UI shows it as "Agreement".
 5. **Analysis.** You asked for:
-   - a pit window (live use needs paid OpenF1 access, which was declined, so it works from typed-in values);
+   - ~~a pit window~~ (built, then removed 2026-12-06 at the user's request);
    - race pace with tyre and fuel taken out;
    - qualifying pace vs race pace;
    - a page showing how often the model is right.
@@ -102,6 +102,6 @@ Draft 2026-12-04; open questions answered 2026-12-05. Mockup: `mockup.html` in t
 | 2 Observability | `2-observability.md` | O1–O4 | S6 (log redaction) |
 | 3 Evals | `3-evals.md` | E1–E4 | S2, S4 (the injection suite tests them) |
 | 4 Precision | `4-precision.md` | M1–M3 | — (can run beside 1–3: backend `app/ml`, `app/data/predictions` only) |
-| 5 Analysis UI | `5-analysis-ui.md` | U1–U3, U5, U6 (U4 removed) | M3 (U1, U2) |
+| 5 Analysis UI | `5-analysis-ui.md` | U1, U2, U5, U6 (U3 removed 2026-12-06, U4 removed) | M3 (U1, U2) |
 
 Parallel lanes with disjoint files: Phase 4 next to Phases 1–3, and U3/U5 next to Phase 4. Everything else runs in order.

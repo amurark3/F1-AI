@@ -108,6 +108,16 @@ describe("useChat", () => {
     expect(bodies.map((body) => (body as { user_token: string | null }).user_token)).toEqual([null, "ab12.cd34"]);
   });
 
+  it("keeps the token it already holds when a stream carries another", async () => {
+    window.localStorage.setItem("f1ai_user_token", "aaaa.0001");
+    serveChat("Hi.[USER_TOKEN]bbbb.0002[/USER_TOKEN]");
+    const { result } = renderHook(() => useChat());
+
+    await act(() => result.current.sendMessage("One"));
+
+    expect(window.localStorage.getItem("f1ai_user_token")).toBe("aaaa.0001");
+  });
+
   it("still answers when the browser refuses to store the token", async () => {
     serveChat("Hi.[USER_TOKEN]ab12.cd34[/USER_TOKEN]");
     const setItem = window.localStorage.setItem.bind(window.localStorage);

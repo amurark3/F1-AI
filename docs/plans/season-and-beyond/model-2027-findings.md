@@ -122,3 +122,34 @@ Do the sprint features help? Zeroing `sprint_position`, `had_sprint`, `recent_sp
 4. **No change** for circuit features, returning circuits, `recent_sprint_avg` fallback and sprint handling: the ablations are all within 1 SE of zero. Optional housekeeping with no expected accuracy effect: align the `train.py` header ("last 3 editions") with the code, or put training on the same 3-year window as serving (measured ±0.001). Madrid/Portimão/Istanbul Park need nothing special.
 
 Caveats: extended-window models for 2014 and 2017 train on 4 and 7 earlier seasons (2010+), unlike the project's 2018+ window; rule-change cells have 3 races per season and 12 in total; the production model and `evaluate.py` are untouched.
+
+## 6. Task 5A result: round-1 leak fixed, retrained, recalibrated (2026-12-06)
+
+Training now calls the same `driver_standings_before_round` / `constructor_standings_before_round` that serving uses (round 1 reads the previous season's final table, round N reads round N-1). Project window, 137 races (2021-2026), ensemble = 0.80 model + 0.20 heuristic, paired per race, mean ± SE. Three columns:
+- **Before (as measured by the old harness)**: leaky training and leaky test rows.
+- **Before, honest**: the current (leaky-trained) model scored on leak-free test rows, which is what serving sees.
+- **After**: leak-free training and test rows.
+
+| Slice | n | Before (old harness) Spearman / MAE | Before, honest Spearman / MAE | After Spearman / MAE | Grid Spearman / MAE | After edge vs grid, Spearman | After edge vs grid, MAE gain |
+|---|---|---|---|---|---|---|---|
+| Overall | 137 | 0.6857 / 3.232 | 0.6797 / 3.266 | 0.6821 / 3.239 | 0.6590 / 3.358 | +0.0230 ± 0.0058 | +0.119 ± 0.038 |
+| R2+ | 131 | 0.6847 / 3.237 | 0.6847 / 3.237 | 0.6873 / 3.210 | 0.6627 / 3.339 | +0.0246 ± 0.0060 | +0.129 ± 0.039 |
+| R1 | 6 | 0.7077 / 3.138 | 0.5713 / 3.911 | 0.5679 / 3.876 | 0.5786 / 3.776 | -0.0107 ± 0.0249 | -0.100 ± 0.121 |
+
+Paired, after minus current model: R2+ Spearman +0.0026 ± 0.0014, MAE -0.026 ± 0.010 positions (better); overall (honest) +0.0024 ± 0.0014. The old harness's R1 edge (+0.129 ± 0.033) was the leak; honestly R1 is parity with the grid (-0.011 ± 0.025, 6 races). The headline overall drops 0.6857 to 0.6821 because the inflated R1 rows are gone; R2+ improves, as predicted (+0.0026 vs the +0.004 estimated).
+
+Gates: R2+ not worse (pass); beats the grid overall (pass, +0.0230 ± 0.0058).
+
+Calibration (`models/calibration.json`, `ridge@2026R23`, 137 races, 2485 calls), before to after:
+
+| | Before | After |
+|---|---|---|
+| tau | 2.519 | 2.511 |
+| Interval coverage (whole-number aware, band 0.75-0.85) | 0.8437 | 0.8401 (pass) |
+| Interval coverage, inclusive | 0.9109 | 0.9053 |
+| Win Brier / ECE (grid 0.0311) | 0.0292 / 0.0127 | 0.0299 / 0.0053 |
+| Podium Brier / ECE (grid 0.0710) | 0.0672 / 0.0074 | 0.0679 / 0.0096 |
+| Points Brier / ECE (grid 0.1559) | 0.1445 / 0.0206 | 0.1456 / 0.0208 |
+| DNF Brier / ECE | 0.1264 / 0.0126 | 0.1264 / 0.0126 |
+
+The probability Briers rise by about 0.001 because the folds no longer contain the leaked round-1 rows; every target still beats the grid baseline. `promote.failed_gates` passes (podium Brier within 0.002 of the old).

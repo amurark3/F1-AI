@@ -322,3 +322,22 @@ body {
   background-image: repeating-linear-gradient(110deg, transparent 0 14px, rgba(76, 141, 255, 0.16) 14px 15px);
   background-size: 40px 120px;
 }
+
+/* Thin scrollbar for panels that scroll inside a card (FitAside) */
+@utility rc-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rc-dim) transparent;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--rc-dim);
+    border-radius: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}

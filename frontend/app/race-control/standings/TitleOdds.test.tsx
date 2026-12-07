@@ -92,6 +92,7 @@ describe("TitleOdds", () => {
     expect(within(panel).getByText("59.2 %")).toBeInTheDocument();
     expect(within(panel).getByText(/Points after round 9: Antonelli 179\./)).toBeInTheDocument();
     expect(slider).toHaveAttribute("aria-valuetext", "After round 9, GBR");
+    expect(panel.closest('[role="region"]')).toHaveAccessibleName("Chance of the title");
   });
 
   it("selects the round under the pointer on the chart", async () => {

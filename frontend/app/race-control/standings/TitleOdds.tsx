@@ -5,6 +5,7 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, XAx
 
 import { useSeasonDirectory } from "@/app/race-control/profiles/EntityLinks";
 import { chartTheme } from "@/app/ui/chartTheme";
+import { FitAside } from "@/app/ui/FitAside";
 import { Legend } from "@/app/ui/Legend";
 import { DriverName } from "@/app/ui/names/DriverName";
 import { TeamName } from "@/app/ui/names/TeamName";
@@ -118,54 +119,59 @@ function SidePanel({ round, data }: { round: OddsRound; data: TitleOddsResponse 
   const champion = data.decided && round.round >= data.decided.round ? data.decided.entrant : null;
   const { rows, rest, leader } = roundSummary(round, champion !== null);
   return (
-    <div aria-live="polite" aria-atomic="true" className="p-5 sm:p-6">
-      <PanelHeading
-        eyebrow={`After round ${round.round} · ${round.code}`}
-        title={
-          champion ? (
-            <span className="inline-block border border-rc-gold px-2 py-1 font-mono text-[11px] font-semibold tracking-[0.16em] text-rc-gold">
-              Decided · {entrantLabel(champion, data.kind, directory)}
-            </span>
-          ) : (
-            "Chance of the title"
-          )
-        }
-        className="mb-3"
-      />
-      <ul>
-        {rows.map(({ entrant, pct }) => (
-          <li key={entrant.id} className="border-b border-rc-line-soft py-2">
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="h-3.5 w-[3px] shrink-0"
-                style={{ backgroundColor: entrantColor(entrant, data.kind) }}
-              />
-              <EntrantName entrant={entrant} kind={data.kind} />
-              <span
-                className={`ml-auto font-mono text-sm font-semibold tabular-nums ${champion ? "text-rc-gold" : "text-rc-ink"}`}
-              >
-                {formatPct(pct, champion !== null)}
+    <FitAside label="Chance of the title" className="p-5 sm:p-6">
+      <div aria-live="polite" aria-atomic="true">
+        <PanelHeading
+          eyebrow={`After round ${round.round} · ${round.code}`}
+          title={
+            champion ? (
+              <span className="inline-block border border-rc-gold px-2 py-1 font-mono text-[11px] font-semibold tracking-[0.16em] text-rc-gold">
+                Decided · {entrantLabel(champion, data.kind, directory)}
               </span>
-            </div>
-            <div className="mt-1.5 h-1 bg-rc-line-soft">
-              <div className="h-full" style={{ width: `${pct}%`, backgroundColor: entrantColor(entrant, data.kind) }} />
-            </div>
-          </li>
-        ))}
-      </ul>
-      <p className="pt-3 font-mono text-xs text-rc-ink-3">
-        {champion
-          ? `No rival could catch ${entrantLabel(champion, data.kind, directory)} after round ${data.decided?.round}.`
-          : [
-              rest > 0 && `${rest} more under 0.5 %.`,
-              leader &&
-                `Points after round ${round.round}: ${entrantLabel(leader.entrant, data.kind, directory)} ${leader.points}.`,
-            ]
-              .filter(Boolean)
-              .join(" ")}
-      </p>
-    </div>
+            ) : (
+              "Chance of the title"
+            )
+          }
+          className="mb-3"
+        />
+        <ul>
+          {rows.map(({ entrant, pct }) => (
+            <li key={entrant.id} className="border-b border-rc-line-soft py-2">
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="h-3.5 w-[3px] shrink-0"
+                  style={{ backgroundColor: entrantColor(entrant, data.kind) }}
+                />
+                <EntrantName entrant={entrant} kind={data.kind} />
+                <span
+                  className={`ml-auto font-mono text-sm font-semibold tabular-nums ${champion ? "text-rc-gold" : "text-rc-ink"}`}
+                >
+                  {formatPct(pct, champion !== null)}
+                </span>
+              </div>
+              <div className="mt-1.5 h-1 bg-rc-line-soft">
+                <div
+                  className="h-full"
+                  style={{ width: `${pct}%`, backgroundColor: entrantColor(entrant, data.kind) }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p className="pt-3 font-mono text-xs text-rc-ink-3">
+          {champion
+            ? `No rival could catch ${entrantLabel(champion, data.kind, directory)} after round ${data.decided?.round}.`
+            : [
+                rest > 0 && `${rest} more under 0.5 %.`,
+                leader &&
+                  `Points after round ${round.round}: ${entrantLabel(leader.entrant, data.kind, directory)} ${leader.points}.`,
+              ]
+                .filter(Boolean)
+                .join(" ")}
+        </p>
+      </div>
+    </FitAside>
   );
 }
 

@@ -85,6 +85,38 @@ test("title odds: the chart, the round slider and the constructors switch", asyn
   await expect(page.getByRole("img", { name: /^Mercedes favourite from round 1, decided in round 2$/ })).toBeVisible();
 });
 
+test("title odds: a long side panel scrolls beside the chart instead of stretching the row", async ({ page }) => {
+  const crowd = Array.from({ length: 14 }, (_, i) => ({
+    entrant: { id: `d${i}`, name: `Driver ${i}`, last_name: `Driver${i}`, code: `D${String(i).padStart(2, "0")}` },
+    pct: 4 - i * 0.2,
+    points: 10,
+  }));
+  await page.route(`${E2E_API_ORIGIN}/api/standings/*/title-odds*`, (route) =>
+    route.fulfill({
+      json: {
+        ...TITLE_ODDS_2026,
+        decided: null,
+        rounds: TITLE_ODDS_2026.rounds.map((r) => ({ ...r, decided: false, odds: [...r.odds.slice(0, 3), ...crowd] })),
+      },
+      headers: CORS_HEADERS,
+    }),
+  );
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/race-control/standings");
+
+  const aside = page.getByRole("region", { name: "Chance of the title" });
+  const chartColumn = page.locator("section[aria-labelledby=title-odds] figure").first();
+  await expect(aside).toBeVisible();
+  const [asideBox, chartBox, sliderBox] = await Promise.all([
+    aside.boundingBox(),
+    chartColumn.boundingBox(),
+    page.getByRole("slider", { name: "Show the odds after round" }).boundingBox(),
+  ]);
+  expect(Math.abs(asideBox!.height - chartBox!.height)).toBeLessThan(2);
+  expect(sliderBox!.y - (chartBox!.y + chartBox!.height)).toBeLessThan(40);
+  expect(await aside.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+});
+
 test("title odds: the backend's reason shows when there are none", async ({ page }) => {
   await page.route(`${E2E_API_ORIGIN}/api/standings/*/title-odds*`, (route) =>
     route.fulfill({

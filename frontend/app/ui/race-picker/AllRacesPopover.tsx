@@ -70,6 +70,11 @@ function RaceList({ id, ticks, year, selected, onChoose }: RaceListProps) {
             <span className="block truncate text-sm text-rc-ink">{shortRaceName(tick.race.name)}</span>
             <span className="block truncate font-mono text-[10px] text-rc-ink-3">{tick.detail}</span>
           </span>
+          {tick.winnerCode && (
+            <span aria-hidden="true" className="shrink-0 font-mono text-xs font-semibold text-rc-ink-2">
+              {tick.winnerCode}
+            </span>
+          )}
         </div>
       ))}
     </div>

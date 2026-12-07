@@ -115,8 +115,10 @@ function Player({ data, race, round, url }: PlayerProps) {
       </div>
       <section aria-labelledby="what-changed" className="mt-14">
         <SectionHead index={1} id="what-changed" title={sectionTitle(data, step)} />
-        <div className="grid items-start gap-5 lg:grid-cols-[7fr_5fr]">
-          <LapChanges data={data} step={step} />
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div className="self-start">
+            <LapChanges data={data} step={step} />
+          </div>
           <FlagToFinal data={data} />
         </div>
         <SourceNote data={data} />

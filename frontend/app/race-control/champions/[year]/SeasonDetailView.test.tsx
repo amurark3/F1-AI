@@ -87,14 +87,20 @@ describe("SeasonDetailView", () => {
   });
 
   it("draws the round-by-round card with the decider's flag", async () => {
-    await renderView(clinched);
+    await renderView({
+      ...clinched,
+      race_winners: clinched.race_winners!.map((winner) =>
+        winner.round === 1 ? { ...winner, winner_code: "RUS" } : winner,
+      ),
+    });
 
     const ribbon = await screen.findByRole("list", {
       name: "2026, round by round: 9 wins for Antonelli, decided with 4 rounds to spare",
     });
+    expect(within(ribbon).getByText("RUS")).toBeInTheDocument();
     expect(within(ribbon).getAllByRole("listitem")).toHaveLength(23);
     expect(within(ribbon).getByText("Title decided · Mexico City")).toBeInTheDocument();
-    expect(within(ribbon).getByText("R21 · still to run")).toBeInTheDocument();
+    expect(within(ribbon).getByRole("button", { name: "Round 21" })).toHaveAccessibleDescription("R21 · still to run");
     expect(screen.getByRole("list", { name: "Legend" })).toHaveTextContent(
       "Antonelli's winTitle decidedStill to runBar = the winning car's team",
     );

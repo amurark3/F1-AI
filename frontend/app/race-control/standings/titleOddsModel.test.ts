@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { rc } from "@/app/ui/tokens";
+
 import {
   chartRows,
   contenders,
@@ -101,6 +103,19 @@ describe("contenders", () => {
       ["antonelli", false],
       ["russell", true],
     ]);
+  });
+
+  it("keeps lower-ranked contenders in the chart in the context colour", () => {
+    const odds: Array<[OddsEntrant, number]> = [
+      ANT,
+      RUS,
+      LEC,
+      entrant("hamilton", "ferrari"),
+      entrant("norris", "mclaren"),
+    ].map((driver, index) => [driver, 30 - index * 5]);
+    const lines = contenders([round(1, odds)], "drivers");
+    expect(lines).toHaveLength(5);
+    expect(lines.at(-1)?.color).toBe(rc.dim);
   });
 
   it("never dashes a constructor", () => {

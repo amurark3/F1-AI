@@ -47,6 +47,7 @@ Run this before delivering. Every "no" is a fix. Tier 1 must pass. Tier 2 is the
 - [ ] Is space inside groups smaller than space between groups?
 - [ ] Are outer margins generous and consistent?
 - [ ] Is there rhythm and variety, or N identical blocks in a row?
+- [ ] For every side-by-side pair: do both panels hold similar amounts of data, in the typical and the worst case? If one is a long table and the other a few rows, fix it from the data (scroll the long panel at its partner's height, stack, strip or aside — whichever reads best for that section) — never leave a half-empty column.
 
 ### Data and charts
 
@@ -69,6 +70,7 @@ Any of these present without a specific reason → replace it.
 - Purple-to-blue gradients, gradient text, glows, glassmorphism, blurred color blobs
 - Emoji or icons decorating every heading or bullet; ✨ to signal "AI"
 - Everything centered; every section the same width
+- Two-column grids chosen before the data: a short list beside a long table, leaving a tall empty well (e.g. 5 position changes next to a 19-row classification; a 5-row schedule in a stretched card beside circuit history)
 - Three or four identical cards, or KPI tiles of equal weight
 - A rounded card with a drop shadow on every container
 - Default chart-library styling: legend box, heavy grid, rainbow series, 3D, pies with 6+ slices

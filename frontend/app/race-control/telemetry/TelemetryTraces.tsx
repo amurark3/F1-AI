@@ -1,6 +1,16 @@
 "use client";
 
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceArea,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 import { chartTheme } from "@/app/ui/chartTheme";
 import { rc } from "@/app/ui/tokens";
@@ -11,6 +21,7 @@ import { brakeTitle, deltaTitle, gearTitle, speedTitle, throttleTitle, type Code
 import { DASH_B, type PairColours, type TraceRow } from "./headToHeadModel";
 
 import type { FadeZones } from "./energyModel";
+import type { ReactNode } from "react";
 
 interface TraceSpec {
   eyebrow: string;
@@ -194,19 +205,32 @@ function ChannelCard({
 }
 
 /** The smoothed gap along the lap; it ends on the official lap-time gap. */
-function DeltaCard({ rows, codes }: { rows: TraceRow[]; codes: Codes }) {
+function DeltaCard({ rows, codes, colours }: { rows: TraceRow[]; codes: Codes; colours: PairColours }) {
   const animation = useChartAnimation();
+  // A symmetric scale keeps the zero line meaningful even when one driver leads throughout.
+  const limit = Math.max(0.01, ...rows.map((row) => Math.abs(row.delta))) * 1.12;
+  const bandLabel = { fill: rc.ink2, fontSize: 11 };
   return (
-    <HeadToHeadCard
-      eyebrow="Delta"
-      title={deltaTitle(rows, codes)}
-      sub={`Seconds, smoothed. Above 0 = ${codes.b} behind ${codes.a}; ends at the official gap.`}
-    >
-      <ResponsiveContainer width="100%" height={190}>
+    <HeadToHeadCard eyebrow="Delta" title={deltaTitle(rows, codes)} sub="Seconds, smoothed · ends at the official gap">
+      <ResponsiveContainer width="100%" height={258}>
         <LineChart data={rows} margin={MARGIN}>
           <CartesianGrid {...chartTheme.grid} vertical={false} />
           <XAxis {...axisX} />
-          <YAxis {...chartTheme.axis} width={44} />
+          <YAxis {...chartTheme.axis} width={AXIS_WIDTH} domain={[-limit, limit]} allowDataOverflow />
+          <ReferenceArea
+            y1={0}
+            y2={limit}
+            fill={colours.a}
+            fillOpacity={0.14}
+            label={{ ...bandLabel, value: `${codes.a} ahead`, position: "insideTopLeft" }}
+          />
+          <ReferenceArea
+            y1={-limit}
+            y2={0}
+            fill={colours.b}
+            fillOpacity={0.08}
+            label={{ ...bandLabel, value: `${codes.b} ahead`, position: "insideBottomLeft" }}
+          />
           <ReferenceLine y={0} stroke={rc.ink3} />
           <Tooltip {...chartTheme.tooltip} content={<TraceTooltip spec={null} codes={codes} />} />
           <Line type="monotone" dataKey="delta" stroke={rc.ink} strokeWidth={2} dot={false} {...animation.series} />
@@ -222,17 +246,24 @@ export function TelemetryTraces({
   colours,
   codes,
   fades,
+  miniSectorMap,
 }: {
   rows: TraceRow[];
   colours: PairColours;
   codes: Codes;
+  miniSectorMap?: ReactNode;
   /** Where each car slowed at full throttle; drawn as two lanes under the speed plot. */
   fades?: FadeZones;
 }) {
   const [speed, ...rest] = SPECS;
   return (
     <>
-      <DeltaCard rows={rows} codes={codes} />
+      <div
+        className={`grid items-start gap-5 lg:col-span-2 ${miniSectorMap ? "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" : ""}`}
+      >
+        {miniSectorMap}
+        <DeltaCard rows={rows} codes={codes} colours={colours} />
+      </div>
       <ChannelCard rows={rows} spec={speed} colours={colours} codes={codes} fades={fades} />
       {rest.map((spec) => (
         <ChannelCard key={spec.eyebrow} rows={rows} spec={spec} colours={colours} codes={codes} />

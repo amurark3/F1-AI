@@ -4,7 +4,9 @@
  */
 
 import { getTeamColor, NEUTRAL_TEAM_COLOR } from "@/app/lib/teamColors";
+import { driverLineStyles, MAX_DRIVER_COLOURS } from "@/app/ui/driverLineStyle";
 import { driverLabel, type NameDirectory } from "@/app/ui/names/names";
+import { rc } from "@/app/ui/tokens";
 
 export type OddsKind = "drivers" | "constructors";
 
@@ -98,16 +100,17 @@ export function contenders(rounds: readonly OddsRound[], kind: OddsKind): OddsLi
       peaks.set(entrant.id, { entrant, peak: Math.max(seen?.peak ?? 0, pct) });
     }
   }
-  const teams = new Set<string>();
-  return [...peaks.values()]
+  const entrants = [...peaks.values()]
     .filter(({ peak }) => peak >= CONTENDER_PCT)
     .sort((a, b) => b.peak - a.peak)
-    .map(({ entrant }) => {
-      const team = entrant.team_id ?? entrant.id;
-      const dashed = teams.has(team);
-      teams.add(team);
-      return { entrant, color: entrantColor(entrant, kind), dashed };
-    });
+    .map(({ entrant }) => entrant);
+  return driverLineStyles(entrants, (entrant) => (kind === "drivers" ? entrant.team_id : null)).map(
+    ({ entry: entrant, dashed }, index) => ({
+      entrant,
+      color: kind === "drivers" && index >= MAX_DRIVER_COLOURS ? rc.dim : entrantColor(entrant, kind),
+      dashed,
+    }),
+  );
 }
 
 /** One chart row per round: the round, its code, and each line's chance (0 when not listed). */

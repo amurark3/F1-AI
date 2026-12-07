@@ -43,7 +43,7 @@ function CarCard({ story, year }: { story: SharedSeatStory; year: number }) {
   const { car, regular, others, except } = story;
   const count = car.drivers.length;
   return (
-    <figure className={PANEL}>
+    <aside className={`${PANEL} lg:sticky lg:top-21`}>
       <PanelHeading eyebrow={`Car ${car.car_number}`} title={`One car, ${COUNT_WORDS[count] ?? count} drivers`} />
       <p className="text-[13px] leading-relaxed text-rc-ink-2">
         <DriverName variant="last" name={regular.name} code={regular.code} id={regular.id} year={year} /> raced it as #
@@ -56,7 +56,7 @@ function CarCard({ story, year }: { story: SharedSeatStory; year: number }) {
         ))}{" "}
         stood in. Elements belong to the car, so the penalties follow the car, never the driver.
       </p>
-    </figure>
+    </aside>
   );
 }
 
@@ -101,7 +101,7 @@ function Body({ data, year }: { data: PowerUnitsResponse; year: number }) {
   const story = sharedSeatStory(data.cars);
   return (
     <>
-      <div className="grid items-start gap-5 lg:grid-cols-[7fr_5fr]">
+      <div className={`grid items-start gap-5 ${story ? "lg:grid-cols-[minmax(0,1fr)_19rem]" : ""}`}>
         <Ranking data={data} year={year} />
         {story && <CarCard story={story} year={year} />}
       </div>

@@ -79,7 +79,7 @@ describe("the Debriefs page", () => {
     expect(await screen.findByRole("heading", { name: "How the race unfolded" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Who moved, who paid" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Verstappen led from lap 44 to the flag" })).toBeInTheDocument();
-    expect(container.querySelectorAll(".contents > .flex-1")).toHaveLength(71);
+    expect(container.querySelectorAll("[data-lead-run]")).toHaveLength(4);
     expect(await screen.findByRole("heading", { name: "7 drivers penalised" })).toBeInTheDocument();
     expect(
       await screen.findByRole("heading", { name: "14 of 27 clips came within a lap of a race moment" }),

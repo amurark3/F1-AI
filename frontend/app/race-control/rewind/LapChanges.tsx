@@ -30,7 +30,7 @@ export function LapChanges({ data, step }: { data: RaceRewind; step: number }) {
         <p className="text-sm text-rc-ink-3">
           {at.kind === "grid"
             ? "The race hasn't started at this step: this is the starting grid."
-            : `The flag fell on lap ${data.total_laps}; the card beside this one shows what changed after it.`}
+            : `The flag fell on lap ${data.total_laps}; the classification shows what changed after it.`}
         </p>
       </div>
     );

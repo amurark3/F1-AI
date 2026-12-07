@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { useSeasonDirectory } from "@/app/race-control/profiles/EntityLinks";
+import { lineEntrance, TEAMMATE_DASH } from "@/app/ui/driverLineStyle";
 import { Legend, type LegendItem } from "@/app/ui/Legend";
 import { driverLabel } from "@/app/ui/names/names";
 import { PanelHeading } from "@/app/ui/PanelHeading";
@@ -54,9 +55,7 @@ function Plot({ geometry }: { geometry: TraceGeometry }) {
         <path
           key={line.code}
           d={line.d}
-          pathLength={1}
-          strokeDasharray="1 1"
-          className="motion-safe:animate-track-draw"
+          {...lineEntrance(line.dashed ? TEAMMATE_DASH : undefined)}
           fill="none"
           stroke={line.color}
           strokeWidth={line.width}
@@ -65,7 +64,7 @@ function Plot({ geometry }: { geometry: TraceGeometry }) {
         />
       ))}
       {geometry.lines.map((line) => (
-        <text key={line.code} x={labelX} y={line.labelY} style={{ ...LABEL, fill: line.quiet ? rc.ink2 : line.color }}>
+        <text key={line.code} x={labelX} y={line.labelY} style={{ ...LABEL, fill: line.quiet ? rc.ink2 : rc.ink }}>
           {line.code}
         </text>
       ))}
@@ -123,7 +122,7 @@ export function RaceTrace({ laps, year, round }: { laps: DebriefLaps; year: numb
   const podium = geometry.lines.filter((line) => !line.quiet);
   const rest = geometry.lines.filter((line) => line.quiet);
   const items: LegendItem[] = [
-    ...podium.map((line) => ({ label: last(line.code), color: line.color })),
+    ...podium.map((line) => ({ label: `${last(line.code)}${line.dashed ? " (dashed)" : ""}`, color: line.color })),
     ...(rest.length > 0 ? [{ label: rest.map((line) => last(line.code)).join(", "), color: rc.dim }] : []),
     ...(geometry.bands.length > 0 ? [{ label: "VSC / Safety Car", color: rc.ink3 }] : []),
     ...(geometry.red ? [{ label: "Red flag", color: f1.red, mark: "rule" as const }] : []),

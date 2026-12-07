@@ -87,6 +87,7 @@ export interface RaceWinner {
   race_name: string;
   date: string | null;
   winner: string;
+  winner_code?: string | null;
   /** f1db ids, so the current season's winners can link to their pages. */
   driver_id?: string | null;
   team: string | null;

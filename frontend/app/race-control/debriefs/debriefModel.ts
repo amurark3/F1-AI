@@ -1,6 +1,7 @@
 /** Selection and wording for the race debrief, computed from the summary payload and nothing else. */
 
 import { getTeamColor } from "@/app/lib/teamColors";
+import { driverLineStyles, MAX_DRIVER_COLOURS } from "@/app/ui/driverLineStyle";
 import { driverLabel, type NameDirectory } from "@/app/ui/names/names";
 import type { SlopeItem } from "@/app/ui/SlopeChart";
 
@@ -143,24 +144,39 @@ function endText(row: DebriefRow): string | null {
 /** One line per car with a start: grid to finish, a car without a place drawn dashed in its classified slot. */
 export function slopeItems(summary: DebriefSummary): SlopeItem[] {
   const { classification } = summary;
-  return classification.flatMap((row, index) => {
+  const items = classification.flatMap<{ item: SlopeItem; team: string }>((row, index) => {
     const start = startSlot(row, classification);
     const text = endText(row);
     if (start === null || text === null) return [];
     const finished = row.position !== null;
     return [
       {
-        id: row.driver_code,
-        label: row.driver_code,
-        name: row.driver_name,
-        start,
-        end: row.position ?? index + 1,
-        color: getTeamColor(row.team),
-        ...(row.pit_lane ? { startText: "PL" } : {}),
-        ...(finished ? {} : { endText: text, incomplete: true }),
+        team: row.team,
+        item: {
+          id: row.driver_code,
+          label: row.driver_code,
+          name: row.driver_name,
+          start,
+          end: row.position ?? index + 1,
+          color: getTeamColor(row.team),
+          ...(row.pit_lane ? { startText: "PL" } : {}),
+          ...(finished ? {} : { endText: text, incomplete: true }),
+        },
       },
     ];
   });
+  const magnitude = ({ item }: (typeof items)[number]) => Math.abs(item.start - item.end);
+  const featured = items
+    .filter(({ item }) => !item.incomplete && Math.abs(item.start - item.end) >= 3)
+    .sort((a, b) => magnitude(b) - magnitude(a))
+    .slice(0, MAX_DRIVER_COLOURS);
+  const styles = driverLineStyles(featured, ({ team }) => team);
+  const highlight = new Map(styles.map(({ entry, dashed }) => [entry.item.id, dashed]));
+  return items.map(({ item }) => ({
+    ...item,
+    highlight: highlight.has(item.id),
+    dashed: highlight.get(item.id),
+  }));
 }
 
 export function gridTitle(summary: DebriefSummary, directory?: NameDirectory): string {

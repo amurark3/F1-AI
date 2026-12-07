@@ -1,3 +1,4 @@
+import { lineEntrance, TEAMMATE_DASH } from "./driverLineStyle";
 import {
   deltaText,
   SLOPE,
@@ -33,6 +34,8 @@ export interface SlopeItem {
    * `highlight` says otherwise. The caller still labels the state in `endText`.
    */
   incomplete?: boolean;
+  /** Alternate stroke for a highlighted teammate, independent of finish status. */
+  dashed?: boolean;
   /** Colour this line (`true`) or keep it grey (`false`) whatever the change. */
   highlight?: boolean;
 }
@@ -67,8 +70,6 @@ interface Line {
 const EMPHASISED_WIDTH = 3;
 const QUIET_WIDTH = 1.5;
 const POINT_RADIUS = 3;
-/** Dashed lines fade in over the time solid lines take to draw (`--animate-track-draw`). */
-const DASHED_ENTRANCE = { animationDuration: "2.4s" };
 
 /**
  * The change figure's colour. Places gained and lost keep their meanings
@@ -97,9 +98,8 @@ function toLines(items: readonly SlopeItem[], rows: readonly SlopeRow[], scale: 
 function Mark({ line }: { line: Line }) {
   const { item, row, emphasised } = line;
   const stroke = emphasised ? item.color : rc.dim;
-  const entrance = item.incomplete
-    ? { strokeDasharray: "4 4", className: "motion-safe:animate-overlay-in", style: DASHED_ENTRANCE }
-    : { pathLength: 1, strokeDasharray: "1 1", className: "motion-safe:animate-track-draw" };
+  let dash = item.dashed ? TEAMMATE_DASH : undefined;
+  if (item.incomplete) dash = "4 4";
   return (
     <g data-line={item.id}>
       <path
@@ -107,7 +107,7 @@ function Mark({ line }: { line: Line }) {
         fill="none"
         stroke={stroke}
         strokeWidth={emphasised ? EMPHASISED_WIDTH : QUIET_WIDTH}
-        {...entrance}
+        {...lineEntrance(dash)}
       />
       <circle cx={SLOPE.xStart} cy={row.y1} r={POINT_RADIUS} fill={stroke} />
       <circle cx={SLOPE.xEnd} cy={row.y2} r={POINT_RADIUS} fill={stroke} />

@@ -50,6 +50,7 @@ These are floors, not style choices:
 - **Never color alone.** Meaning also carried by labels, signs, position or pattern.
 - **Numbers formatted.** Tabular figures, consistent decimals, units, thousands separators.
 - **One system.** One type family (two at most), one accent color, one spacing scale.
+- **Layout follows the data, not an arrangement.** Before placing panels, count what each holds in its realistic and worst case (5 changes vs 20 classified rows; 5 sessions vs 6 history rows plus chips). Panels pair side by side only when their content has comparable height and both always have data; otherwise pick whichever suits that section's data: cap the long panel at its partner's height with its own vertical scroll (when its rows are scan-and-look-up, like a classification, and a sticky header keeps context), stack them full width, or give the long one the main column and turn the short one into a strip, a hero line or an aside. Stacking is one option, not the default. A short panel stretched or left floating next to a long table is a layout failure, whatever the grid says.
 
 ## Delivering
 

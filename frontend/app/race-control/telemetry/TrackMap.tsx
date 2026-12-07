@@ -23,13 +23,12 @@ export interface TrackMapProps {
   y: number[];
   /** Stroke colour of the segment that starts at each point. */
   colourAt: (index: number) => string;
-  /** Whether the segment starting at a point is dashed (a second encoding beside colour). */
-  dashedAt?: (index: number) => boolean;
   corners?: CornerMarker[];
   markers?: MapMarker[];
   /** Text for the point under the pointer. */
   readout: (index: number) => string;
   ariaLabel: string;
+  svgClassName?: string;
 }
 
 const MARKER_FILL = { brake: f1.red, top: rc.ink } as const;
@@ -39,7 +38,16 @@ const SURFACE = rc.hero;
  * A lap drawn round the circuit, one short segment per sample so each can carry
  * its own colour. Hovering reads out the nearest sample.
  */
-export function TrackMap({ x, y, colourAt, dashedAt, corners = [], markers = [], readout, ariaLabel }: TrackMapProps) {
+export function TrackMap({
+  x,
+  y,
+  colourAt,
+  corners = [],
+  markers = [],
+  readout,
+  ariaLabel,
+  svgClassName = "h-auto max-h-[560px] w-full",
+}: TrackMapProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const maskId = `track-reveal-${useId().replaceAll(":", "")}`;
   const [hover, setHover] = useState<number | null>(null);
@@ -64,7 +72,7 @@ export function TrackMap({ x, y, colourAt, dashedAt, corners = [], markers = [],
       <svg
         ref={svgRef}
         viewBox={viewBoxString(view)}
-        className="h-auto max-h-[560px] w-full"
+        className={svgClassName}
         role="img"
         aria-label={ariaLabel}
         onMouseMove={onMove}
@@ -104,7 +112,6 @@ export function TrackMap({ x, y, colourAt, dashedAt, corners = [], markers = [],
               stroke={colourAt(index)}
               strokeWidth={stroke}
               strokeLinecap="round"
-              strokeDasharray={dashedAt?.(index) ? `${stroke * 1.2} ${stroke * 1.2}` : undefined}
             />
           ))}
         </g>

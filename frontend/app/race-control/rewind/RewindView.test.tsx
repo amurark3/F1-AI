@@ -73,6 +73,13 @@ describe("Race Rewind", () => {
     serve(r19);
   });
 
+  it("draws and keys a dashed line when two teammates led", async () => {
+    serve({ ...r19, drivers: r19.drivers.map((driver) => ({ ...driver, team: "McLaren" })) });
+    const { container } = await renderPage();
+    expect(await screen.findByRole("list", { name: "Lap chart" })).toHaveTextContent("(dashed)");
+    expect(container.querySelectorAll('path[stroke-dasharray="6 4"]')).toHaveLength(2);
+  });
+
   it("opens on lap 44 of Mexico City: hero, scrubber, chart, tower, changes and the final card", async () => {
     const { container } = await renderPage();
 
@@ -405,7 +412,7 @@ describe("Race Rewind on hand-built races", () => {
     await renderPage("round=19&lap=final");
 
     expect(await screen.findAllByText("Provisional")).not.toHaveLength(0);
-    expect(screen.getByText(/against the provisional classification/)).toBeInTheDocument();
+    expect(screen.getByText(/· Provisional classification/)).toBeInTheDocument();
     expect(screen.getByText(/final order: OpenF1 session result, provisional/)).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /doc/ })).not.toBeInTheDocument();
     expect(screen.getByText(/OpenF1's provisional classification\./)).toBeInTheDocument();

@@ -91,10 +91,13 @@ describe("HeadToHeadPanel", () => {
       expect.stringMatching(/^(ANT|RUS) ahead$|^Level$/),
     ]);
     expect(screen.getByText("Sector 2")).toBeInTheDocument();
-    expect(screen.getAllByText("level")).toHaveLength(2);
-    expect(screen.getByText("RUS +0.100")).toBeInTheDocument();
-    expect(screen.getByText("ANT +0.100")).toBeInTheDocument();
+    expect(screen.getByText("level")).toBeInTheDocument();
+    expect(screen.getByText("No comparison")).toBeInTheDocument();
+    expect(screen.getByText("RUS 0.100 s faster")).toBeInTheDocument();
+    expect(screen.getByText("ANT 0.100 s faster", { selector: "p" })).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Mini-sector winner" })).toBeInTheDocument();
+    expect(screen.getByText("ANT ahead", { selector: "tspan" })).toBeInTheDocument();
+    expect(screen.getByText("RUS ahead", { selector: "tspan" })).toBeInTheDocument();
     expect(screen.getAllByRole("list", { name: "Drivers" })).toHaveLength(5);
     expect(screen.getByText("One sample was missing.")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /faster in each of 2 mini-sectors/ })).toBeInTheDocument();
@@ -130,9 +133,9 @@ describe("HeadToHeadPanel", () => {
     });
     const map = await screen.findByRole("img", { name: /mini-sectors/ });
     fireEvent.mouseMove(map, { clientX: 1000, clientY: 0 });
-    expect(screen.getByText("500 m · Mini-sector 1 · ANT +0.100s")).toBeInTheDocument();
+    expect(screen.getByText("500 m · Mini-sector 1 · ANT 0.100 s faster")).toBeInTheDocument();
     fireEvent.mouseMove(map, { clientX: 0, clientY: 0 });
-    expect(screen.getByText("0 m · Mini-sector 1 · ANT +0.100s")).toBeInTheDocument();
+    expect(screen.getByText("0 m · Mini-sector 1 · ANT 0.100 s faster")).toBeInTheDocument();
     unstubPointer();
   });
 

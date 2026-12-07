@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw";
 import { cloneElement, isValidElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { rc } from "@/app/ui/tokens";
 import { apiUrl, server } from "@/test/msw/server";
 import { renderWithProviders } from "@/test/render";
 
@@ -150,6 +151,13 @@ describe("tyre chart tooltips", () => {
     expect(screen.getAllByText(/^(RUS|VER) -$/)).toHaveLength(2);
     rerender(<PaceTooltip active payload={[]} />);
     expect(screen.queryByText("Lap 7")).not.toBeInTheDocument();
+  });
+
+  it("limits the pace chart to four livery colours", () => {
+    const source = DEGRADATION.drivers![0];
+    const drivers = Array.from({ length: 5 }, (_, index) => ({ ...source, code: `CAR${index}` }));
+    const styles = paceStyles(drivers);
+    expect(styles.at(-1)?.colour).toBe(rc.dim);
   });
 
   it("dashes the second car of a team", () => {

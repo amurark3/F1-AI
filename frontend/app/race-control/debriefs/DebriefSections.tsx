@@ -78,15 +78,17 @@ function Body({ year, round, seeds }: BodyProps) {
 
       <section aria-labelledby="who-moved">
         <SectionHead index={2} id="who-moved" title="Who moved, who paid" />
-        <div className="grid items-start gap-5 lg:grid-cols-[7fr_5fr]">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           <Section state={summary} label="Grid to finish" skeletonClassName="h-[560px]">
             {data && <GridToFinish summary={data} />}
           </Section>
-          <div className="min-w-0 space-y-5">
-            <Section state={penalties} label="Penalties" skeletonClassName="h-[260px]">
+          <div
+            className={`flex min-w-0 flex-col gap-5 ${data?.grid.available ? "lg:self-stretch lg:[contain:size]" : ""}`}
+          >
+            <Section state={penalties} label="Penalties" skeletonClassName="h-[260px]" className="lg:min-h-0">
               {penalties.data && <PenaltyTimeline penalties={penalties.data} />}
             </Section>
-            <Section state={overtakes} label="Overtakes" skeletonClassName="h-[300px]">
+            <Section state={overtakes} label="Overtakes" skeletonClassName="h-[300px]" className="shrink-0">
               {overtakes.data && <OvertakesBoard overtakes={overtakes.data} />}
             </Section>
           </div>

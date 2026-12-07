@@ -37,8 +37,13 @@ function Comparison({ data, part }: { data: ComparisonResponse; part?: string })
     <div className="space-y-4">
       <div className="grid gap-5 lg:grid-cols-2">
         <LapCard data={data} colours={colours} codes={codes} part={part} />
-        <MiniSectorCard data={data} colours={colours} codes={codes} />
-        <TelemetryTraces rows={rows} colours={colours} codes={codes} fades={zones} />
+        <TelemetryTraces
+          rows={rows}
+          colours={colours}
+          codes={codes}
+          fades={zones}
+          miniSectorMap={data.map && <MiniSectorCard data={data} colours={colours} codes={codes} map={data.map} />}
+        />
         <EnergyPanel found={found} codes={codes} colours={colours} />
         <GhostReplay data={data} codes={codes} colours={colours} />
       </div>

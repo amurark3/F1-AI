@@ -22,6 +22,7 @@ export interface RailTick {
   state: TickState;
   /** The winning team's colour; null when there is no winner to show. */
   color: string | null;
+  winnerCode: string | null;
   /** "R19 · Mexico City GP". */
   title: string;
   /** Who won, or where the round stands. */
@@ -74,7 +75,7 @@ function winnerMark(winner: RaceWinner): Pick<RailTick, "color" | "detail"> {
 
 function tickFor(race: RaceEvent, winner: RaceWinner | undefined, winnersKnown: boolean): Omit<RailTick, "left"> {
   const title = `R${race.round} · ${shortRaceName(race.name)}`;
-  const base = { race, title, color: null };
+  const base = { race, title, color: null, winnerCode: winner?.winner_code ?? null };
   if (winner) return { ...base, state: "won", ...winnerMark(winner) };
   if (race.status === "upcoming") return { ...base, state: "upcoming", detail: `Race day ${raceDay(race)}` };
   if (race.status !== "completed") return { ...base, state: "awaiting", detail: "Race weekend under way" };

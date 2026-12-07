@@ -1,18 +1,13 @@
-/**
- * Shapes the comparison payload for the charts.
- *
- * Each driver keeps their team colour, the colour the reader already knows them
- * by. Driver B is also always dashed, so the pair stays apart when two
- * team-mates share a colour and for readers who can't tell the two colours
- * apart.
- */
+/** Shapes the comparison payload for the charts. */
 
+import { colourDistance } from "@/app/lib/colourDistance";
+import { getTeamColor } from "@/app/lib/teamColors";
 import { rc } from "@/app/ui/tokens";
 
 import { quickest } from "./qualifyingSegments";
 import { EVEN_COLOUR, stretchIndex } from "./trackMapGeometry";
 
-import type { ComparisonResponse, Faster, LapListDriver, Stretch } from "./telemetryModel";
+import type { AnalysisDriver, ComparisonResponse, Faster, LapListDriver, Stretch } from "./telemetryModel";
 
 export const DASH_B = "6 4";
 
@@ -103,8 +98,23 @@ export interface PairColours {
   b: string;
 }
 
+const PAIR_DISTANCE = 0.13;
+
+function driverColour(driver: AnalysisDriver | undefined, fallback: string): string {
+  const hex = driver?.colour.replace(/^#/, "") ?? "";
+  return getTeamColor(driver?.team ?? "", /^[\da-f]{6}$/i.test(hex) ? `#${hex}` : fallback);
+}
+
+/** A keeps their livery. A close or same-team B uses white, or indigo when A is close to white. */
 export function pairColours(data: ComparisonResponse): PairColours {
-  return { a: data.a?.driver.colour ?? rc.ink, b: data.b?.driver.colour ?? rc.ink2 };
+  const a = driverColour(data.a?.driver, rc.ink);
+  const b = driverColour(data.b?.driver, rc.ink2);
+  const teamA = data.a?.driver.team.trim().toLowerCase();
+  const teamB = data.b?.driver.team.trim().toLowerCase();
+  if ((teamA && teamA === teamB) || colourDistance(a, b) < PAIR_DISTANCE) {
+    return { a, b: colourDistance(a, rc.ink) < PAIR_DISTANCE ? rc.comparison : rc.ink };
+  }
+  return { a, b };
 }
 
 /** Colour of the faster driver through a stretch; neutral when it was a tie. */
@@ -119,9 +129,9 @@ export function miniSectorAt(stretches: Stretch[], distances: number[]): number[
   return distances.map((distance) => stretchIndex(starts, distance));
 }
 
-/** "NOR +0.096s" — who gained, by how much. */
-export function gainLabel(stretch: Stretch, codes: { a: string; b: string }): string {
+/** The faster driver through a mini-sector and the time gained. */
+export function gainLabel(stretch: Pick<Stretch, "gain" | "faster">, codes: { a: string; b: string }): string {
   if (stretch.faster === "even") return "even";
   const code = stretch.faster === "a" ? codes.a : codes.b;
-  return `${code} +${Math.abs(stretch.gain).toFixed(3)}s`;
+  return `${code} ${Math.abs(stretch.gain).toFixed(3)} s faster`;
 }

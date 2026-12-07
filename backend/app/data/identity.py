@@ -44,10 +44,10 @@ TEAM_COLORS: dict[str, str] = {
     "aston-martin": "#229971",
     "williams": "#64C4FF",
     "racing-bulls": "#6692FF",
-    "haas": "#B6BABD",
+    "haas": "#9CA3AF",
     "alpine": "#FF87BC",
-    "audi": "#FF0000",
-    "cadillac": "#E0D4B8",
+    "audi": "#AC509C",
+    "cadillac": "#DFCEA5",
     "kick-sauber": "#52E252",
 }
 NEUTRAL_TEAM_COLOR = "#6B7280"

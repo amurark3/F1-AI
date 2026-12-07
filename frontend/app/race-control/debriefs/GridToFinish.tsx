@@ -28,14 +28,13 @@ export function GridToFinish({ summary }: { summary: DebriefSummary }) {
       <PanelHeading
         eyebrow="Grid to finish"
         title={gridTitle(summary, directory)}
-        sub="Coloured = gained or lost three places or more · dashed = did not finish, not classified or disqualified · L = laps completed"
+        sub="Coloured = the four biggest moves of three places or more, a teammate's line dashed · grey dashed = did not finish, not classified or disqualified · L = laps completed"
       />
       <SlopeChart
         items={slopeItems(summary)}
         label="Grid against finish"
         startLabel="Grid"
         endLabel="Finish"
-        emphasis={3}
         nameHeader="Driver"
       />
     </figure>

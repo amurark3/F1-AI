@@ -86,6 +86,26 @@ describe("RacePicker", () => {
     expect(selected()).not.toHaveAttribute("style");
   });
 
+  it("shows the winner code on the rail and in the all-races list", async () => {
+    const winners = SEASON_2026.winners;
+    server.use(
+      http.get(apiUrl("/api/champions/2026"), () =>
+        HttpResponse.json({
+          ...winners,
+          race_winners: winners.race_winners.map((winner) =>
+            [2, 19].includes(winner.round) ? { ...winner, winner_code: winner.round === 2 ? "ANT" : "VER" } : winner,
+          ),
+        }),
+      ),
+    );
+    const { user } = renderPicker();
+    expect(await within(rail()).findByText("VER")).toBeInTheDocument();
+    expect(within(rail()).getByText("ANT")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "All races" }));
+    const list = screen.getByRole("listbox", { name: "All 2026 races" });
+    expect(within(list).getByRole("option", { name: MEXICO })).toHaveTextContent("VER");
+  });
+
   it("steps to the round before and after", async () => {
     const { user, onSelectRound } = renderPicker();
 

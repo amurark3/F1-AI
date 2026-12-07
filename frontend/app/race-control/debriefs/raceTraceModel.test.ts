@@ -81,3 +81,10 @@ describe("traceGeometry edge cases", () => {
     expect(traceGeometry(laps).lines.every((line) => typeof line.color === "string")).toBe(true);
   });
 });
+
+it("dashes the second teammate on the podium without changing quiet lines", () => {
+  const data = { ...LAPS, drivers: LAPS.drivers.map((driver) => ({ ...driver, team: "McLaren" })) };
+  const lines = traceGeometry(data).lines;
+  expect(lines.filter((line) => !line.quiet).map((line) => line.dashed)).toEqual([false, true, true]);
+  expect(lines.filter((line) => line.quiet).every((line) => !line.dashed)).toBe(true);
+});

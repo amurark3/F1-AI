@@ -1,6 +1,7 @@
 /** Geometry of the lap chart, kept apart from the markup. */
 
 import { getTeamColor } from "@/app/lib/teamColors";
+import { driverLineStyles, MAX_DRIVER_COLOURS } from "@/app/ui/driverLineStyle";
 import { spreadLabels } from "@/app/ui/slopeLayout";
 import { rc } from "@/app/ui/tokens";
 
@@ -31,6 +32,7 @@ export interface ChartLine {
   color: string;
   width: number;
   leader: boolean;
+  dashed: boolean;
 }
 
 export interface ChartBand {
@@ -47,8 +49,8 @@ export interface ChartGeometry {
   red: { x: number; lap: number } | null;
   ticks: { x: Array<{ x: number; label: string }>; y: Array<{ y: number; label: string }> };
   /** The leaders' codes at the right edge, spread apart. */
-  labels: Array<{ code: string; y: number; color: string }>;
-  leaders: Array<{ code: string; color: string }>;
+  labels: Array<{ code: string; y: number }>;
+  leaders: Array<{ code: string; color: string; dashed: boolean }>;
 }
 
 /** The x of the line after `lap` laps (0 = the grid). */
@@ -73,7 +75,12 @@ function teamOf(data: RaceRewind, code: string): string {
   return data.drivers.find((driver) => driver.driver_code === code)?.team ?? "";
 }
 
-function lineFor(data: RaceRewind, code: string, leader: boolean): ChartLine {
+function lineFor(
+  data: RaceRewind,
+  code: string,
+  leader: boolean,
+  style: Pick<ChartLine, "color" | "dashed"> = { color: rc.dim, dashed: false },
+): ChartLine {
   const cars = data.drivers.length;
   return {
     code,
@@ -82,7 +89,7 @@ function lineFor(data: RaceRewind, code: string, leader: boolean): ChartLine {
       (i) => lapX(i, data.total_laps),
       (place) => placeY(place, cars),
     ),
-    color: leader ? getTeamColor(teamOf(data, code)) : rc.dim,
+    ...style,
     width: leader ? 2.5 : 1.2,
     leader,
   };
@@ -97,11 +104,17 @@ function endOf(data: RaceRewind, code: string): { x: number; y: number } {
 export function chartGeometry(data: RaceRewind): ChartGeometry {
   const { total_laps: total, drivers } = data;
   const led = [...new Set(leaderRuns(leaders(data)).flatMap((run) => (run.code ? [run.code] : [])))];
+  const highlighted = driverLineStyles(led.slice(0, MAX_DRIVER_COLOURS), (code) => teamOf(data, code));
+  const legend = led.map((code, index) => ({
+    code,
+    color: index < MAX_DRIVER_COLOURS ? getTeamColor(teamOf(data, code)) : rc.dim,
+    dashed: highlighted[index]?.dashed ?? false,
+  }));
   const codes = drivers.map((driver) => driver.driver_code);
   // The leaders are drawn last, so they sit on top of the dim lines.
   const lines = [
     ...codes.filter((code) => !led.includes(code)).map((code) => lineFor(data, code, false)),
-    ...led.map((code) => lineFor(data, code, true)),
+    ...legend.map((line) => lineFor(data, line.code, true, line)),
   ];
   const ends = led.map((code) => endOf(data, code));
   const labelYs = spreadLabels(
@@ -134,8 +147,8 @@ export function chartGeometry(data: RaceRewind): ChartGeometry {
         label: `P${place}`,
       })),
     },
-    labels: led.map((code, index) => ({ code, y: labelYs[index], color: getTeamColor(teamOf(data, code)) })),
-    leaders: led.map((code) => ({ code, color: getTeamColor(teamOf(data, code)) })),
+    labels: led.map((code, index) => ({ code, y: labelYs[index] })),
+    leaders: legend,
   };
 }
 

@@ -5,6 +5,7 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, XAx
 
 import { useSeasonDirectory } from "@/app/race-control/profiles/EntityLinks";
 import { chartTheme } from "@/app/ui/chartTheme";
+import { TEAMMATE_DASH } from "@/app/ui/driverLineStyle";
 import { FitAside } from "@/app/ui/FitAside";
 import { Legend } from "@/app/ui/Legend";
 import { DriverName } from "@/app/ui/names/DriverName";
@@ -101,7 +102,7 @@ function Chart({
               dataKey={entrant.id}
               stroke={color}
               strokeWidth={entrant.id === lines[0].entrant.id ? 2.5 : 1.75}
-              strokeDasharray={dashed ? "5 4" : undefined}
+              strokeDasharray={dashed ? TEAMMATE_DASH : undefined}
               dot={false}
               activeDot={false}
               {...series}

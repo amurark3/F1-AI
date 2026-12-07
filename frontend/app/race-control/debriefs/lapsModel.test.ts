@@ -23,6 +23,13 @@ function laps(changes: Partial<DebriefLaps>): DebriefLaps {
   return { ...LAPS, ...changes };
 }
 
+it("splits a continuous lead at the red flag without losing the lap range", () => {
+  expect(leaderRuns(["LEC", "LEC", "LEC"], 2)).toEqual([
+    { code: "LEC", startLap: 1, endLap: 2 },
+    { code: "LEC", startLap: 3, endLap: 3 },
+  ]);
+});
+
 describe("leaderRuns", () => {
   it("groups consecutive laps, including laps with no timing", () => {
     expect(leaderRuns(["A", "A", null, "B", "A"])).toEqual([
@@ -57,7 +64,7 @@ describe("the lap strip", () => {
 
   it("counts laps led, most first", () => {
     expect(stripSub(LAPS, DIRECTORY_2026)).toBe(
-      "Each block is one lap, coloured by who led it at the line · Verstappen 28, Leclerc 27, Antonelli 16 laps",
+      "Consecutive laps led by the same driver form one block · Verstappen 28, Leclerc 27, Antonelli 16 laps",
     );
   });
 

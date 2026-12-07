@@ -15,6 +15,13 @@ function at(day: number): number {
 describe("seasonRail", () => {
   const rail = seasonRail(schedule, winners.race_winners);
 
+  it("uses the published winner code and leaves unpublished rounds unlabelled", () => {
+    const [winner] = winners.race_winners;
+    const rail = seasonRail(schedule, [{ ...winner, winner_code: "RUS" }]);
+    expect(rail.ticks[0].winnerCode).toBe("RUS");
+    expect(rail.ticks[1].winnerCode).toBeNull();
+  });
+
   it("places every round by its race day, across the whole months from the first race to the last", () => {
     expect(rail.ticks.map((tick) => tick.race.round)).toEqual(schedule.map((race) => race.round));
     expect(rail.ticks[0]?.left).toBeCloseTo(at(7)); // Melbourne, 8 March

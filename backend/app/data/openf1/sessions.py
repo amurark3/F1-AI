@@ -25,9 +25,10 @@ import pandas as pd
 
 from app.config import ANALYSIS_SESSION_SETTLE_MINUTES
 from app.data.canonical_names import driver_identity, team_display_name
-from app.data.f1db_calendar import season_schedule
+from app.data.f1db_calendar import CalendarUnavailableError, season_schedule
 from app.data.openf1 import session_store
 from app.data.openf1.client import get_json
+from app.data.season_status import remote_round
 from app.services.live_timing import match_meeting, parse_iso
 
 if TYPE_CHECKING:
@@ -104,8 +105,12 @@ def _utc(value: object) -> datetime | None:
 
 
 def event_date(year: int, round_num: int) -> datetime | None:
-    """The round's race day, from f1db's calendar."""
-    row = _event_row(year, round_num)
+    """The round's race day, from f1db's calendar, else the remote calendar while f1db has none for the year."""
+    try:
+        row = _event_row(year, round_num)
+    except CalendarUnavailableError:
+        remote = remote_round(year, round_num)
+        return None if remote is None else datetime.fromisoformat(remote[1]["date"]).replace(tzinfo=UTC)
     return None if row is None else row["EventDate"].to_pydatetime().replace(tzinfo=UTC)
 
 

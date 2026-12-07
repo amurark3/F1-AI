@@ -289,3 +289,16 @@ def test_an_unreadable_f1db_leaves_openf1s_words_display_cased_and_logs_why(monk
 
     assert (named.name, named.team) == ("Ryo Hirakawa", "Haas F1 Team")
     assert {log["event"] for log in logs} == {"canonical_names.f1db_unreadable"}
+
+
+def test_without_an_f1db_calendar_the_race_day_comes_from_the_remote_calendar(monkeypatch):
+    def no_calendar(_year):
+        raise module.CalendarUnavailableError("f1db has no calendar for 2027 yet")
+
+    monkeypatch.setattr(module, "season_schedule", no_calendar)
+    monkeypatch.setattr(
+        module, "remote_round", lambda year, rnd: ("openf1", {"date": "2027-03-07"}) if rnd == 1 else None
+    )
+
+    assert event_date(2027, 1) == datetime(2027, 3, 7, tzinfo=UTC)
+    assert event_date(2027, 2) is None

@@ -12,6 +12,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any
 
+import pandas as pd
 import structlog
 
 from app.config import (
@@ -23,8 +24,9 @@ from app.config import (
     RECENT_FORM_WEIGHT,
     TEAM_STRENGTH_WEIGHT,
 )
+from app.data.circuit_ids import circuit_for_grand_prix
 from app.data.driver_availability import load_weekend_availability
-from app.data.f1db_calendar import season_schedule
+from app.data.f1db_calendar import CalendarUnavailableError, season_schedule
 from app.data.f1db_standings import driver_standings_detailed
 from app.data.predictions.accuracy import get_accuracy_stats
 from app.data.predictions.driver_score import RaceSignals, score_driver
@@ -46,6 +48,7 @@ from app.data.predictions.sessions import (
 from app.data.predictions.standings import _load_constructor_standings, _load_driver_standings
 from app.data.predictions.version import PREDICTION_LOGIC_VERSION
 from app.data.season_seats import SeasonSeat, season_seats
+from app.data.season_status import remote_round
 from app.data.session_entries import UNAVAILABLE as ENTRY_LIST_UNAVAILABLE, WeekendEntryList, load_weekend_entry_list
 from app.data.weekend_grid import EntryLists, RosterViolation, resolve_grid, roster_violation
 
@@ -120,6 +123,34 @@ class Roster(Stage):
     drivers: list[dict] = field(default_factory=list)
 
 
+def _remote_event_context(year: int, round_num: int, reason: str) -> EventContext | None:
+    """The round from the remote calendar while f1db has none; ``None`` unless its circuit is known.
+
+    The row carries only what the calendar states (name, circuit, race day): no
+    session times are invented, so the weekend counts as started two days
+    before race day, as it does for any f1db row without session times.
+    """
+    found = remote_round(year, round_num)
+    circuit = circuit_for_grand_prix(found[1]["name"]) if found else None
+    if found is None or circuit is None:
+        return None
+    source, row = found
+    event_row = pd.Series(
+        {
+            "RoundNumber": round_num,
+            "EventName": row["name"],
+            "CircuitId": circuit,
+            "EventDate": pd.Timestamp(row["date"]),
+        }
+    )
+    return EventContext(
+        gp_name=row["name"],
+        circuit_key=circuit,
+        event_row=event_row,
+        warnings=[f"{reason}; the round comes from the {source} calendar"],
+    )
+
+
 def _load_event_context(year: int, round_num: int) -> EventContext:
     """Resolve the event's name and circuit, falling back to round identifiers.
 
@@ -141,6 +172,8 @@ def _load_event_context(year: int, round_num: int) -> EventContext:
                 schedule=schedule,
             )
     except Exception as exc:
+        if isinstance(exc, CalendarUnavailableError) and (remote := _remote_event_context(year, round_num, str(exc))):
+            return remote
         return EventContext(
             gp_name=gp_name,
             circuit_key=circuit_key,
@@ -267,6 +300,19 @@ def _previous_weekend_entry_list(schedule: Any, year: int, round_num: int) -> We
     return replace(entry_list, event=_event_name(schedule, previous_round))
 
 
+def _previous_season_entry_list(year: int) -> WeekendEntryList:
+    """The last weekend of ``year - 1``: the lineup a season opener starts from, named after its Grand Prix."""
+    try:
+        schedule = season_schedule(year - 1)
+    except Exception:  # a degraded load drops the fallback, as for the event context
+        return ENTRY_LIST_UNAVAILABLE
+    last_round = int(schedule["RoundNumber"].max())
+    entry_list = load_weekend_entry_list(year - 1, last_round)
+    if not entry_list.available:
+        return entry_list
+    return replace(entry_list, event=_event_name(schedule, last_round))
+
+
 def _season_history(year: int, round_num: int) -> tuple[list[dict], tuple[SeasonSeat, ...], list[str]]:
     """The championship table and the race starts before this round, both from f1db."""
     try:
@@ -291,15 +337,23 @@ def _build_roster(year: int, round_num: int, event: EventContext, session: Sessi
         if entry_list.available
         else _previous_weekend_entry_list(event.schedule, year, round_num)
     )
+    carried_over = not (entry_list.available or previous_entry_list.available or championship_roster or seats)
+    if carried_over:
+        previous_entry_list = _previous_season_entry_list(year)
     grid = resolve_grid(
         timed_drivers=list(session.quali_data) if session.quali_data else [],
         championship_roster=championship_roster,
         entry_lists=EntryLists(current=entry_list, previous=previous_entry_list, seats=seats),
         availability=load_weekend_availability(year, round_num),
     )
+    drivers, note = list(grid.drivers), []
+    if carried_over and previous_entry_list.available:
+        reason = f"line-up from {year - 1} {previous_entry_list.event}; {year} seats not confirmed"
+        drivers = [{**d, "seat_tbc": True, "seat_tbc_reason": d.get("seat_tbc_reason") or reason} for d in drivers]
+        note = [f"{year} has no seats yet: {reason}"]
     return Roster(
-        drivers=list(grid.drivers),
-        warnings=[*warnings, *grid.warnings],
+        drivers=drivers,
+        warnings=[*warnings, *note, *grid.warnings],
         data_sources=list(grid.data_sources),
     )
 

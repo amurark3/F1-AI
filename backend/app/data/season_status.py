@@ -164,6 +164,21 @@ def _next_calendar(conn: sqlite3.Connection, record: int) -> tuple[str | None, l
         return ("jolpica" if venues else None), checked, venues, testing
 
 
+def remote_round(year: int, round_num: int) -> tuple[str, dict] | None:
+    """``(source, round)`` from the remote calendar (OpenF1, else Jolpica); ``None`` when neither lists the round.
+
+    The round carries ``name``, ``date`` and ``start``. Used while f1db has no calendar for ``year``.
+    """
+    calendar = _cached("openf1", year, openf1_calendar.season_calendar, OpenF1UnavailableError)
+    sources = (("openf1", calendar["rounds"] if calendar else []),)
+    if not sources[0][1]:
+        sources = (
+            *sources,
+            ("jolpica", _cached("jolpica", year, jolpica.schedule, jolpica.JolpicaUnavailableError) or []),
+        )
+    return next(((source, row) for source, rows in sources for row in rows if row["round"] == round_num), None)
+
+
 def _public(venue: dict) -> dict:
     return {key: venue[key] for key in ("round", "code", "name", "date", "sprint", "flag")}
 

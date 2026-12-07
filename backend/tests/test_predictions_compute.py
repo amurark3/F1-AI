@@ -29,6 +29,7 @@ import pandas as pd
 import pytest
 
 from app.data.driver_availability import WeekendAvailability
+from app.data.f1db_calendar import CalendarUnavailableError
 from app.data.predictions import (
     compute as module,
     history as history_module,
@@ -38,7 +39,7 @@ from app.data.predictions import (
 from app.data.predictions.driver_score import DriverScore
 from app.data.predictions.form import CircuitEditions
 from app.data.session_entries import UNAVAILABLE, EntryListDriver, WeekendEntryList
-from app.data.weekend_grid import GridRoster
+from app.data.weekend_grid import GridRoster, resolve_grid, roster_violation
 from app.ml.calibration import Calibration
 from app.services.race_control import weather_impact
 
@@ -958,3 +959,164 @@ def test_a_driver_who_never_finishes_has_no_finish_range(pipeline):
 
     assert (ver["finish_p10"], ver["finish_p50"], ver["finish_p90"]) == (None, None, None)
     assert ver["dnf_pct"] == 100.0
+
+
+# ---------------------------------------------------------------------------
+# a new season's round 1: remote calendar and last season's lineup
+# ---------------------------------------------------------------------------
+
+_BAHRAIN = {"round": 1, "name": "Bahrain Grand Prix", "date": "2027-03-07", "start": "2027-03-05T11:30:00Z"}
+
+
+@pytest.fixture
+def new_season(pipeline, monkeypatch: pytest.MonkeyPatch) -> dict:
+    """2027 round 1: f1db has no 2027 calendar, no standings, no seats; 2026 is complete."""
+    asked: list[int] = []
+
+    def season_schedule(year):
+        asked.append(year)
+        if year == 2027:
+            raise CalendarUnavailableError("f1db has no calendar for 2027 yet")
+        return _schedule(
+            [
+                {
+                    "RoundNumber": 23,
+                    "EventName": "Abu Dhabi Grand Prix",
+                    "Location": "Yas Island",
+                    "CircuitId": "yas-marina",
+                },
+                {"RoundNumber": 22, "EventName": "Qatar Grand Prix", "Location": "Lusail", "CircuitId": "lusail"},
+            ]
+        )
+
+    pipeline["schedule_years"] = asked
+    pipeline["remote"] = ("openf1", _BAHRAIN)
+    monkeypatch.setattr(module, "season_schedule", season_schedule)
+    monkeypatch.setattr(module, "remote_round", lambda year, rnd: pipeline["remote"])
+    pipeline["roster"] = []
+    pipeline["seats"] = ()
+    pipeline["driver_standings"] = {}
+    pipeline["constructor_standings"] = []
+    pipeline["qualifying"] = []
+    pipeline["weekend_started"] = False
+    pipeline["qualifying_has_occurred"] = False
+    pipeline["entry_lists"] = {(2026, 23): _entry_list("VER", "NOR", session="Race")}
+    monkeypatch.setattr(
+        module, "load_weekend_entry_list", lambda year, rnd: pipeline["entry_lists"].get((year, rnd), UNAVAILABLE)
+    )
+    return pipeline
+
+
+@pytest.mark.unit
+def test_without_an_f1db_calendar_the_round_comes_from_the_remote_calendar(new_season):
+    context = module._load_event_context(2027, 1)
+
+    assert (context.gp_name, context.circuit_key) == ("Bahrain Grand Prix", "bahrain")
+    assert context.event_row["EventDate"] == pd.Timestamp("2027-03-07")
+    assert context.schedule is None
+    assert context.warnings == ["f1db has no calendar for 2027 yet; the round comes from the openf1 calendar"]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "remote", [None, ("jolpica", {**_BAHRAIN, "name": "Atlantis Grand Prix"})], ids=["not listed", "unmapped name"]
+)
+def test_a_round_the_remote_calendar_cannot_name_stays_unavailable(new_season, remote):
+    new_season["remote"] = remote
+
+    context = module._load_event_context(2027, 1)
+
+    assert (context.gp_name, context.circuit_key, context.event_row) == ("Round 1", "round_1", None)
+    assert context.warnings == ["Could not load event schedule: f1db has no calendar for 2027 yet"]
+
+
+@pytest.mark.unit
+def test_a_season_without_seats_starts_from_last_seasons_final_weekend(new_season):
+    event = module._load_event_context(2027, 1)
+
+    roster = module._build_roster(2027, 1, event, _session_data(started=False))
+
+    [call] = new_season["grid_calls"]
+    assert call["entry_lists"].previous == replace(
+        _entry_list("VER", "NOR", session="Race"), event="Abu Dhabi Grand Prix"
+    )
+    reason = "line-up from 2026 Abu Dhabi Grand Prix; 2027 seats not confirmed"
+    assert roster.warnings == [f"2027 has no seats yet: {reason}"]
+
+
+@pytest.mark.unit
+def test_every_carried_over_row_names_where_the_lineup_came_from(new_season, monkeypatch):
+    monkeypatch.setattr(module, "resolve_grid", resolve_grid)
+    monkeypatch.setattr(module, "roster_violation", roster_violation)
+    event = module._load_event_context(2027, 1)
+
+    roster = module._build_roster(2027, 1, event, _session_data(started=False))
+
+    assert {d["driver_code"] for d in roster.drivers} == {"VER", "NOR"}
+    assert {d["seat_tbc_reason"] for d in roster.drivers} == {
+        "line-up from 2026 Abu Dhabi Grand Prix; 2027 seats not confirmed"
+    }
+    assert all(d["seat_tbc"] for d in roster.drivers)
+
+
+@pytest.mark.unit
+def test_the_weekend_entry_list_overrides_the_carried_over_lineup(new_season):
+    new_season["entry_lists"][(2027, 1)] = _entry_list("PIA", session="Qualifying")
+    event = module._load_event_context(2027, 1)
+
+    roster = module._build_roster(2027, 1, event, _session_data(started=True))
+
+    [call] = new_season["grid_calls"]
+    assert call["entry_lists"].current.codes == {"PIA"}
+    assert call["entry_lists"].previous == UNAVAILABLE
+    assert roster.warnings == []
+
+
+@pytest.mark.unit
+def test_a_season_with_a_championship_roster_does_not_borrow_last_seasons(new_season):
+    new_season["roster"] = [{"code": "VER", "name": "Max Verstappen", "team": "Red Bull", "position": 1}]
+    event = module._load_event_context(2027, 1)
+
+    module._build_roster(2027, 1, event, _session_data(started=False))
+
+    assert new_season["grid_calls"][0]["entry_lists"].previous == UNAVAILABLE
+
+
+@pytest.mark.unit
+def test_a_previous_season_with_no_calendar_or_list_leaves_the_grid_empty(new_season, monkeypatch):
+    monkeypatch.setattr(module, "season_schedule", lambda year: (_ for _ in ()).throw(CalendarUnavailableError("none")))
+    event = module.EventContext(gp_name="Round 1", circuit_key="round_1")
+
+    roster = module._build_roster(2027, 1, event, _session_data(started=False))
+
+    assert new_season["grid_calls"][0]["entry_lists"].previous == UNAVAILABLE
+    assert roster.warnings == []
+
+    monkeypatch.setattr(module, "season_schedule", lambda year: _schedule([{"RoundNumber": 23, "EventName": "A"}]))
+    new_season["entry_lists"] = {}
+    module._build_roster(2027, 1, event, _session_data(started=False))
+    assert new_season["grid_calls"][1]["entry_lists"].previous == UNAVAILABLE
+
+
+@pytest.mark.unit
+def test_round_one_of_a_new_season_is_predicted_from_last_seasons_lineup(new_season, monkeypatch):
+    """The dry run: stubbed loaders, a remote Bahrain round, 22 cars from the 2026 finale, all labelled."""
+    codes = [f"D{n:02d}" for n in range(22)]
+    teams = [f"Team {n // 2}" for n in range(22)]
+    new_season["entry_lists"][(2026, 23)] = WeekendEntryList(
+        entries=tuple(EntryListDriver(code=c, name=f"{c} Driver", team=t) for c, t in zip(codes, teams, strict=True)),
+        session="Race",
+    )
+    monkeypatch.setattr(module, "resolve_grid", resolve_grid)
+
+    result = module.compute_race_predictions(2027, 1)
+
+    assert result["grand_prix"] == "Bahrain Grand Prix"
+    assert [row["driver_code"] for row in result["predictions"]] == codes
+    assert {row["seat_tbc_reason"] for row in result["predictions"]} == {
+        "line-up from 2026 Abu Dhabi Grand Prix; 2027 seats not confirmed"
+    }
+    assert (
+        "2027 has no seats yet: line-up from 2026 Abu Dhabi Grand Prix; 2027 seats not confirmed" in result["warnings"]
+    )
+    assert "error" not in result

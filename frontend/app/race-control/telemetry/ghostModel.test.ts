@@ -7,7 +7,10 @@ import {
   ghostInputs,
   interpolate,
   ghostTitle,
+  markAt,
   replayEnd,
+  sectorEnds,
+  sectorSplits,
   timeAt,
 } from "./ghostModel";
 import { COMPARISON } from "./telemetryTestData";
@@ -123,6 +126,7 @@ describe("ghostInputs", () => {
     const inputs = ghostInputs({ ...COMPARISON, map: { distance: [0, 2000], x: [0, 1], y: [0, 1] } });
     expect(inputs?.a.time.at(-1)).toBeCloseTo(COMPARISON.a!.lap.time!, 9);
     expect(inputs?.map.x).toEqual([0, 1]);
+    expect(inputs?.splits).toEqual({ a: COMPARISON.a!.lap.sectors, b: COMPARISON.b!.lap.sectors });
   });
 
   it("is null when a lap time, the speed trace or the map is missing", () => {
@@ -133,5 +137,76 @@ describe("ghostInputs", () => {
     expect(ghostInputs({ ...COMPARISON, map, trace: undefined })).toBeNull();
     const a = COMPARISON.a!;
     expect(ghostInputs({ ...COMPARISON, map, a: { ...a, lap: { ...a.lap, time: null } } })).toBeNull();
+  });
+});
+
+describe("sectorEnds", () => {
+  const a = buildCurve(DISTANCE, SPEED, 60);
+
+  it("puts each sector end where the car's clock reaches its official split", () => {
+    const ends = sectorEnds(a, a, [20, 20, 20], [20, 20, 20]);
+    expect(ends).toHaveLength(2);
+    expect(ends[0]).toBeCloseTo(distanceAt(a, 20), 9);
+    expect(ends[1]).toBeCloseTo(distanceAt(a, 40), 9);
+  });
+
+  it("averages the two cars' estimates", () => {
+    const ends = sectorEnds(a, a, [20, 20, 20], [22, 20, 18]);
+    expect(ends[0]).toBeCloseTo((distanceAt(a, 20) + distanceAt(a, 22)) / 2, 9);
+    expect(ends[1]).toBeCloseTo((distanceAt(a, 40) + distanceAt(a, 42)) / 2, 9);
+  });
+
+  it("marks no sectors when a split is missing or there are not three", () => {
+    expect(sectorEnds(a, a, [20, null, 20], [20, 20, 20])).toEqual([]);
+    expect(sectorEnds(a, a, [20, 20], [20, 20])).toEqual([]);
+  });
+});
+
+describe("sectorSplits", () => {
+  const A = [27.225, 28.686, 27.593];
+  const B = [27.503, 28.5, 28.239];
+
+  it("shows a car's sector only once its clock has passed it", () => {
+    const rows = sectorSplits(A, B, 27.4);
+    expect(rows[0]).toEqual({ sector: 1, a: 27.225, b: null, faster: null });
+    expect(rows[1]).toEqual({ sector: 2, a: null, b: null, faster: null });
+  });
+
+  it("names the faster car once both are through, or level", () => {
+    const rows = sectorSplits(A, B, 90);
+    expect(rows.map((row) => row.faster)).toEqual(["a", "b", "a"]);
+    expect(sectorSplits([30, 30, 30], [30, 30, 30], 90)[0].faster).toBe("even");
+  });
+
+  it("shows the last sector at the line despite the splits rounding past the lap time", () => {
+    expect(sectorSplits(A, B, 83.5)[2].a).toBe(27.593);
+  });
+
+  it("is empty without three splits per car", () => {
+    expect(sectorSplits([1, null, 1], B, 90)).toEqual([]);
+  });
+});
+
+describe("markAt", () => {
+  const square = { distance: [0, 100, 200], x: [0, 100, 100], y: [0, 0, 100] };
+
+  it("places a point with the unit normal across the track", () => {
+    const mark = markAt(square, 200, 50);
+    expect(mark.x).toBeCloseTo(50, 9);
+    expect(mark.y).toBeCloseTo(0, 9);
+    expect(Math.hypot(mark.nx, mark.ny)).toBeCloseTo(1, 9);
+    expect(mark.nx).toBeCloseTo(0, 9);
+  });
+
+  it("looks back at the end of the lap, scaling trace distance to the map", () => {
+    const mark = markAt(square, 400, 400);
+    expect(mark.x).toBeCloseTo(100, 9);
+    expect(mark.y).toBeCloseTo(100, 9);
+    expect(Math.abs(mark.nx)).toBeCloseTo(1, 9);
+  });
+
+  it("stays finite on a map that does not move", () => {
+    const mark = markAt({ distance: [0, 100], x: [5, 5], y: [5, 5] }, 100, 50);
+    expect([mark.x, mark.y, mark.nx, mark.ny].every(Number.isFinite)).toBe(true);
   });
 });

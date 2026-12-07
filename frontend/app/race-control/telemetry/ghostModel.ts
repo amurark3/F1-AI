@@ -10,6 +10,11 @@ import type { ComparisonResponse } from "./telemetryModel";
 const KMH_TO_MS = 1 / 3.6;
 /** Floor for the average speed of a step (m/s), so a standing start cannot divide by zero. */
 const MIN_SPEED_MS = 0.1;
+/** Splits are rounded to the millisecond, so their sum can pass the lap time by a few: still show the last sector at the line. */
+const SPLIT_SLACK_S = 0.01;
+/** How far along the map to look for the track's direction at a mark, as a share of the lap. */
+const DIRECTION_SHARE = 0.002;
+const SECTOR_COUNT = 3;
 
 export interface TimeCurve {
   distance: number[];
@@ -132,20 +137,103 @@ export function ghostTitle(leader: Leader, codes: Codes): string {
   return leader === "even" ? "Level" : `${leader === "a" ? codes.a : codes.b} ahead`;
 }
 
+type Splits = Array<number | null>;
+
 export interface GhostInputs {
   a: TimeCurve;
   b: TimeCurve;
   map: MapTrack;
+  /** Each car's official sector times. */
+  splits: { a: Splits; b: Splits };
+}
+
+/** The three splits, or null when one is missing. */
+function fullSplits(splits: Splits): number[] | null {
+  if (splits.length !== SECTOR_COUNT || splits.some((split) => split === null)) return null;
+  return splits as number[];
+}
+
+/** Running totals of the splits: the clock time at the end of each sector. */
+const sectorClock = (splits: number[]): number[] =>
+  splits.reduce<number[]>((totals, split) => [...totals, (totals.at(-1) ?? 0) + split], []);
+
+/**
+ * Where sectors 1 and 2 end along the lap (trace metres): the distance at which
+ * each car's modelled clock reaches its official split, averaged over the two
+ * cars. Empty when a split is missing.
+ */
+export function sectorEnds(a: TimeCurve, b: TimeCurve, splitsA: Splits, splitsB: Splits): number[] {
+  const fullA = fullSplits(splitsA);
+  const fullB = fullSplits(splitsB);
+  if (!fullA || !fullB) return [];
+  const clockA = sectorClock(fullA);
+  const clockB = sectorClock(fullB);
+  return [0, 1].map((index) => (distanceAt(a, clockA[index]) + distanceAt(b, clockB[index])) / 2);
+}
+
+export interface SectorSplit {
+  sector: number;
+  /** The split once that car's clock has passed the sector, else null. */
+  a: number | null;
+  b: number | null;
+  /** Who was quicker in the sector, once both are through. */
+  faster: Leader | null;
+}
+
+/** The sector table `time` seconds into the replay; empty without three splits per car. */
+export function sectorSplits(splitsA: Splits, splitsB: Splits, time: number): SectorSplit[] {
+  const fullA = fullSplits(splitsA);
+  const fullB = fullSplits(splitsB);
+  if (!fullA || !fullB) return [];
+  const clockA = sectorClock(fullA);
+  const clockB = sectorClock(fullB);
+  return fullA.map((splitA, index) => {
+    const a = time + SPLIT_SLACK_S >= clockA[index] ? splitA : null;
+    const b = time + SPLIT_SLACK_S >= clockB[index] ? fullB[index] : null;
+    const faster = a === null || b === null ? null : leaderOf(b, a);
+    return { sector: index + 1, a, b, faster };
+  });
+}
+
+export interface TrackMark extends Point {
+  /** Unit normal across the track, in the map's frame. */
+  nx: number;
+  ny: number;
+}
+
+/** A point on the map `distance` trace metres round a lap of `lapLength`, with the normal for a line across the track. */
+export function markAt(map: MapTrack, lapLength: number, distance: number): TrackMark {
+  const mapLength = last(map.distance);
+  const along = (distance / lapLength) * mapLength;
+  const step = mapLength * DIRECTION_SHARE;
+  const [from, to] = along + step <= mapLength ? [along, along + step] : [along - step, along];
+  const at = (d: number): Point => ({ x: interpolate(map.distance, map.x, d), y: interpolate(map.distance, map.y, d) });
+  const start = at(from);
+  const end = at(to);
+  const length = Math.hypot(end.x - start.x, end.y - start.y) || 1;
+  const point = at(along);
+  return { ...point, nx: -(end.y - start.y) / length, ny: (end.x - start.x) / length };
+}
+
+/** The trace columns a replay needs, or null when one is missing or too short. */
+function replayTrace(trace: ComparisonResponse["trace"]) {
+  const distance = trace?.distance;
+  const speedA = trace?.speed_a;
+  const speedB = trace?.speed_b;
+  return distance && speedA && speedB && distance.length >= 2 ? { distance, speedA, speedB } : null;
 }
 
 /** Both curves and the map from a comparison, or null when the payload cannot support a replay. */
 export function ghostInputs(data: ComparisonResponse): GhostInputs | null {
-  const { trace, map } = data;
-  const timeA = data.a?.lap.time;
-  const timeB = data.b?.lap.time;
-  const distance = trace?.distance;
-  const speedA = trace?.speed_a;
-  const speedB = trace?.speed_b;
-  if (!map || !distance || !speedA || !speedB || !timeA || !timeB || distance.length < 2) return null;
-  return { a: buildCurve(distance, speedA, timeA), b: buildCurve(distance, speedB, timeB), map };
+  const { map } = data;
+  const lapA = data.a?.lap;
+  const lapB = data.b?.lap;
+  const columns = replayTrace(data.trace);
+  if (!map || !columns || !lapA?.time || !lapB?.time) return null;
+  return {
+    a: buildCurve(columns.distance, columns.speedA, lapA.time),
+    b: buildCurve(columns.distance, columns.speedB, lapB.time),
+    map,
+    splits: { a: lapA.sectors, b: lapB.sectors },
+  };
 }

@@ -48,4 +48,21 @@ test("the head-to-head names where each car slowed at full throttle, with lanes 
   await expect(page.getByRole("columnheader", { name: "HAM loss" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Full-throttle speed loss" })).toBeVisible();
   await expect(page.getByText(/F1 publishes no energy data/)).toBeVisible();
+  // Rows follow the lap by where each straight starts; the start/finish straight begins last and leads into T1.
+  const names = await page.getByRole("rowheader").allTextContents();
+  expect(names).toEqual(["into T2", "into T3", "into T4", "into T5", "into T1"]);
+});
+
+test("on a phone the energy table drops the top columns and fits without scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/race-control/telemetry?tab=head-to-head&year=2026&round=19&session=Q&segment=3");
+
+  await expect(page.getByRole("columnheader", { name: "HAM loss" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "RUS loss" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "HAM top" })).toBeHidden();
+  const fits = await page.getByRole("table").evaluate((table) => {
+    const box = table.parentElement!;
+    return box.scrollWidth <= box.clientWidth;
+  });
+  expect(fits).toBe(true);
 });

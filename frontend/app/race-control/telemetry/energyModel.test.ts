@@ -112,6 +112,17 @@ describe("straights", () => {
     expect(straights(lap([corner, ...fading, corner]), [])[0].name).toBe("from 50 m");
   });
 
+  it("lists straights by where they start, whichever car ran them", () => {
+    const rows = lap(
+      [corner, corner, corner, corner, corner, corner, ...fading, corner],
+      [corner, ...fading, corner, corner, corner, corner, corner, corner],
+    );
+    expect(straights(rows, CORNERS).map((straight) => [straight.start, straight.a === null])).toEqual([
+      [50, true],
+      [300, false],
+    ]);
+  });
+
   it("orders straights along the lap", () => {
     const rows = lap([corner, ...fading, corner, ...fading, corner]);
     expect(straights(rows, CORNERS).map((straight) => straight.start)).toEqual([50, 350]);

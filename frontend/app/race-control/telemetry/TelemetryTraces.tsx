@@ -85,7 +85,7 @@ const axisX = {
   tickFormatter: (value: number) => `${Math.round(value / 100) / 10} km`,
 };
 
-const HATCH = "repeating-linear-gradient(135deg, transparent 0 3px, var(--surface) 3px 5px)";
+const HATCH = "repeating-linear-gradient(135deg, transparent 0 3px, var(--surface) 3px 6px)";
 
 /** The width of the speed axis, which the lanes' driver codes fill so the lanes start where the plot does. */
 const AXIS_WIDTH = 44;
@@ -118,7 +118,7 @@ function FadeLanes({
           <span className="shrink-0 font-mono text-[10px] text-rc-ink-3" style={{ width: AXIS_WIDTH }}>
             {lane.code}
           </span>
-          <div className="relative h-1.5 flex-1 bg-rc-line-soft" style={{ marginRight: MARGIN.right }}>
+          <div className="relative h-2 flex-1 bg-rc-line-soft" style={{ marginRight: MARGIN.right }}>
             {lane.zones.map(([from, to]) => (
               <span
                 key={from}
@@ -127,6 +127,7 @@ function FadeLanes({
                 style={{
                   left: `${((from - first) / span) * 100}%`,
                   width: `${((to - from) / span) * 100}%`,
+                  minWidth: 3,
                   backgroundColor: lane.colour,
                   backgroundImage: lane.hatch,
                 }}

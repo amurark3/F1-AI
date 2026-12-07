@@ -5,10 +5,11 @@ import type { Codes } from "./headToHeadInsights";
 import type { PairColours } from "./headToHeadModel";
 
 const HEAD = "px-2 py-1.5 text-left font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-rc-ink-3";
+const TOP = "hidden sm:table-cell";
 const CELL = "px-2 py-2 font-mono text-xs tabular-nums text-rc-ink-2";
 
 function Top({ run }: { run: Run | null }) {
-  return <td className={CELL}>{run ? `${run.top} km/h` : "—"}</td>;
+  return <td className={`${CELL} ${TOP}`}>{run ? `${run.top} km/h` : "—"}</td>;
 }
 
 function Loss({ run }: { run: Run | null }) {
@@ -36,13 +37,13 @@ export function EnergyPanel({ found, codes, colours }: { found: Straight[]; code
     >
       {found.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[34rem] border-collapse">
+          <table className="w-full sm:min-w-[34rem] border-collapse">
             <thead>
               <tr className="border-b border-rc-line">
                 <th className={HEAD}>Straight</th>
-                <th className={HEAD}>{codes.a} top</th>
+                <th className={`${HEAD} ${TOP}`}>{codes.a} top</th>
                 <th className={HEAD}>{codes.a} loss</th>
-                <th className={HEAD}>{codes.b} top</th>
+                <th className={`${HEAD} ${TOP}`}>{codes.b} top</th>
                 <th className={HEAD}>{codes.b} loss</th>
               </tr>
             </thead>

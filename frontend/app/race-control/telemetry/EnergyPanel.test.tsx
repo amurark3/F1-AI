@@ -36,6 +36,15 @@ describe("EnergyPanel", () => {
     expect(screen.getByText(/F1 publishes no energy data/)).toBeInTheDocument();
   });
 
+  it("hides the two top columns below sm and keeps them from sm up", () => {
+    const found: Straight[] = [{ name: "into T1", start: 0, a: run(330, 23, 399), b: run(320, 12, 80) }];
+    render(<EnergyPanel found={found} codes={CODES} colours={COLOURS} />);
+    const tops = [screen.getByRole("columnheader", { name: "ANT top" }), screen.getByText("330 km/h")];
+    for (const cell of tops) expect(cell).toHaveClass("hidden", "sm:table-cell");
+    expect(screen.getByRole("columnheader", { name: "ANT loss" })).not.toHaveClass("hidden");
+    expect(screen.getByRole("columnheader", { name: "VER loss" })).not.toHaveClass("hidden");
+  });
+
   it("states that neither car faded, with no table", () => {
     render(<EnergyPanel found={[]} codes={CODES} colours={COLOURS} />);
     expect(screen.getByRole("heading", { level: 2, name: "Neither car faded at full throttle" })).toBeInTheDocument();

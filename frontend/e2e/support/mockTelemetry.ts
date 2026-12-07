@@ -32,7 +32,7 @@ const onOval = (distance: number) => ({
   y: Math.sin((distance / LAP_LENGTH) * 2 * Math.PI) * 600,
 });
 /** Corners on the lap after each Monza straight, so the straights read "into T1" and so on. */
-const CORNER_AT = [700, 1500, 3100, 4300];
+const CORNER_AT = [800, 2000, 2800, 3800, 5000];
 
 /** A head-to-head over the real Monza 2026 laps (Antonelli L53, Verstappen L37) standing in for the first two drivers. */
 function comparisonFor(): Record<string, unknown> {

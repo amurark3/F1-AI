@@ -76,19 +76,17 @@ describe("NextSeasonPanel", () => {
   });
 
   it("shows the switch moment in a reader's own zone, here west of UTC: 31 Dec, not 1 Jan", () => {
-    const host = process.env.TZ;
-    process.env.TZ = "America/Los_Angeles";
-    try {
-      renderWithProviders(
-        <NextSeasonPanel next={PUBLISHED} switchesAt={OFF_SEASON_SWITCHING.switches_at} waitsFor={null} />,
-      );
-      expect(screen.getByText(/^Race Control moves to the 2027 season view on/)).toHaveTextContent(
-        "on Dec 31, 04:00 PM your time.",
-      );
-    } finally {
-      if (host === undefined) delete process.env.TZ;
-      else process.env.TZ = host;
-    }
+    // A reader in Los Angeles: Intl's host zone is fixed when Node starts, so pin it here rather than via TZ.
+    const Real = Intl.DateTimeFormat;
+    vi.spyOn(Intl, "DateTimeFormat").mockImplementation(function inLosAngeles(locale, options) {
+      return new Real(locale, { ...options, timeZone: options?.timeZone ?? "America/Los_Angeles" });
+    });
+    renderWithProviders(
+      <NextSeasonPanel next={PUBLISHED} switchesAt={OFF_SEASON_SWITCHING.switches_at} waitsFor={null} />,
+    );
+    expect(screen.getByText(/^Race Control moves to the 2027 season view on/)).toHaveTextContent(
+      "on Dec 31, 04:00 PM your time.",
+    );
   });
 
   it("names the testing without a location, and shows no testing line or caption without them", () => {

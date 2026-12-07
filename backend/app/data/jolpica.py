@@ -86,6 +86,11 @@ class Pacer:
 PACER = Pacer()
 
 
+def _path(year: int, round_num: int, kind: str) -> str:
+    """``{year}/{round}/{kind}``; the numbers go through ``int`` so nothing but digits reaches the URL from a request."""
+    return f"{int(year)}/{int(round_num)}/{kind}"
+
+
 def _get(path: str, params: dict | None = None) -> dict:
     """One paced request; the answer's ``MRData`` object."""
     PACER.wait()
@@ -107,7 +112,7 @@ def _race_rows(year: int, round_num: int, kind: str, key: str) -> list[dict]:
         return []  # not on the f1db calendar: nothing to ask Jolpica, and no request budget to spend on it
     rows: list[dict] = []
     while True:
-        data = _get(f"{year}/{round_num}/{kind}", {"limit": PAGE_LIMIT, "offset": len(rows)})
+        data = _get(_path(year, round_num, kind), {"limit": PAGE_LIMIT, "offset": len(rows)})
         races = data["RaceTable"]["Races"] if "RaceTable" in data else None
         if races is None:
             raise JolpicaUnavailableError(f"{kind}: not a race table")
@@ -181,7 +186,7 @@ def provisional_grid(year: int, round_num: int) -> list[dict]:
 
 
 def _standings(year: int, round_num: int, kind: str, key: str) -> list[dict]:
-    data = _get(f"{year}/{round_num}/{kind}", {"limit": PAGE_LIMIT})
+    data = _get(_path(year, round_num, kind), {"limit": PAGE_LIMIT})
     try:
         lists = data["StandingsTable"]["StandingsLists"]
         return lists[0][key] if lists else []
@@ -231,7 +236,7 @@ def _start(race: dict) -> str | None:
 
 def schedule(year: int) -> list[dict]:
     """The season's calendar: ``round``, ``name``, ``date``, ``start`` (UTC or ``None``) and ``sprint``; empty if unpublished."""
-    data = _get(f"{year}/races", {"limit": PAGE_LIMIT})
+    data = _get(f"{int(year)}/races", {"limit": PAGE_LIMIT})
     try:
         return [
             {

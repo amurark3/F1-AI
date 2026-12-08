@@ -264,7 +264,11 @@ def test_teammates_pair_the_drivers_who_shared_most_races(review_db):
     assert red["qualifying"] == [1, 1]
     assert red["race"] == [2, 0]
     assert red["points"] == [50, 61]
+    assert red["championship"] == [1, 2]
+    assert (red["wins"], red["podiums"], red["poles"]) == ([2, 1], [2, 3], [1, 1])
     green = body["teams"][1]
+    assert green["championship"] == [3, 6]
+    assert (green["wins"], green["podiums"], green["poles"]) == ([0, 0], [1, 0], [1, 0])
     assert [d["driver_id"] for d in green["drivers"]] == ["E", "F"]
     assert green["race"] == [1, 0]
     assert green["qualifying"] == [2, 0]

@@ -11,6 +11,8 @@ line under today's date heading (create it if missing) and don't reorder other l
 
 ## 2026-12-07
 
+- Champions season review: each teammate battle card adds a season-totals table (WDC place, points, wins, podiums,
+  poles) with the better figure brightened; wins/podiums/poles are season totals like the points.
 - Docs gate: `commit-msg` hook requires a changelog entry with app-code commits; tests fail when the README's
   API tables and the mounted routes differ; Claude Code reminds agents after each commit to update memory and
   `CLAUDE.md`. README brought up to date (routes, nav, season features).

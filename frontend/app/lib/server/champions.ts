@@ -186,6 +186,12 @@ export interface TeammateBattle {
   qualifying: [number, number];
   race: [number, number];
   points: [number, number];
+  /** Drivers' championship places; null when f1db has no standing. */
+  championship: [number | null, number | null];
+  /** Season totals, like the points. */
+  wins: [number, number];
+  podiums: [number, number];
+  poles: [number, number];
   others: ReviewDriver[];
 }
 

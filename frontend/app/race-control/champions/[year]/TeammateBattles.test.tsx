@@ -32,10 +32,32 @@ describe("TeammateBattles", () => {
     expect(cards).toHaveLength(2);
     expect(within(cards[0]).getByText("Mercedes")).toBeInTheDocument();
     expect(within(cards[0]).getByText("3 races together")).toBeInTheDocument();
-    expect(within(cards[0]).getByText("61 pts")).toBeInTheDocument();
-    expect(within(cards[0]).getByText("40 pts")).toBeInTheDocument();
     expect(within(cards[0]).getByRole("img", { name: "Qualifying: Antonelli 2, Russell 1" })).toBeInTheDocument();
     expect(within(cards[0]).getByRole("img", { name: "Race: Antonelli 2, Russell 0" })).toBeInTheDocument();
+  });
+
+  it("compares championship place, points, wins, podiums and poles, brightening the better side", async () => {
+    await renderMates(SEASON_TEAMMATES);
+    const table = await screen.findByRole("table", { name: "Mercedes: season totals" });
+    const [, ant, rus] = within(table).getAllByRole("row");
+    expect(
+      within(ant)
+        .getAllByRole("cell")
+        .map((c) => c.textContent),
+    ).toEqual(["P1", "61", "2", "3", "1"]);
+    expect(
+      within(rus)
+        .getAllByRole("cell")
+        .map((c) => c.textContent),
+    ).toEqual(["P2", "40", "0", "2", "2"]);
+    expect(within(ant).getByText("P1")).toHaveClass("text-rc-ink");
+    expect(within(rus).getByText("P2")).toHaveClass("text-rc-ink-3");
+    expect(within(rus).getByText("2", { selector: "td:last-child" })).toHaveClass("text-rc-ink");
+
+    const rb = screen.getByRole("table", { name: "Red Bull: season totals" });
+    const had = within(rb).getAllByRole("row")[2];
+    expect(within(had).getByText("—")).toHaveClass("text-rc-ink-3");
+    expect(within(had).getAllByText("0")[0]).toHaveClass("text-rc-ink-2");
   });
 
   it("colours only the leading side and greys a level or trailing one", async () => {

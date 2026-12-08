@@ -82,6 +82,35 @@ export function splitFlex([a, b]: readonly [number, number]): { a: number; b: nu
   return { a: floor(a), b: floor(b), lead };
 }
 
+export interface MateStat {
+  label: string;
+  values: [string, string];
+  better: "a" | "b" | "tie";
+}
+
+type Pair = readonly [number, number];
+
+/** The card's season-totals table: WDC place (lower is better, none is worst), then counts (higher is better). */
+export function matesStats(
+  team: Pick<TeammateBattle, "championship" | "points" | "wins" | "podiums" | "poles">,
+): MateStat[] {
+  const [pa, pb] = team.championship;
+  const wdc: Pair = [-(pa ?? Infinity), -(pb ?? Infinity)];
+  const row = (label: string, values: [string, string], score: Pair): MateStat => ({
+    label,
+    values,
+    better: splitFlex(score).lead,
+  });
+  const count = (label: string, pair: Pair) => row(label, [String(pair[0]), String(pair[1])], pair);
+  return [
+    row("WDC", [pa === null ? "—" : `P${pa}`, pb === null ? "—" : `P${pb}`], wdc),
+    count("Pts", team.points),
+    count("Wins", team.wins),
+    count("Podiums", team.podiums),
+    count("Poles", team.poles),
+  ];
+}
+
 export function matesFootnote(teams: ReadonlyArray<Pick<TeammateBattle, "team_name" | "others">>): string | null {
   const names = teams.filter((t) => t.others.length > 0).map((t) => t.team_name);
   if (names.length === 0) return null;

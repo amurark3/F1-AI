@@ -341,7 +341,7 @@ def _head_to_head(
     return score
 
 
-def _team_card(season: Season, team: str, position: int | None) -> dict | None:
+def _team_card(season: Season, team: str, position: int | None, tallies: dict[str, dict[str, int]]) -> dict | None:
     by_driver: dict[str, dict[int, Result]] = {}
     for r in season.results:
         if r.team_id == team:
@@ -360,12 +360,20 @@ def _team_card(season: Season, team: str, position: int | None) -> dict | None:
         "qualifying": _head_to_head(by_driver[a], by_driver[b], lambda r: r.quali, lambda r: r.quali is not None),
         "race": _head_to_head(by_driver[a], by_driver[b], lambda r: r.position, lambda r: r.position is not None),
         "points": [season.points.get(a, 0), season.points.get(b, 0)],
+        "championship": [season.positions.get(a), season.positions.get(b)],
+        **{name: [counts.get(a, 0), counts.get(b, 0)] for name, counts in tallies.items()},
         "others": [season.driver(d) for d in others],
     }
 
 
 def _build_teammates(season: Season) -> dict:
-    cards = (_team_card(season, team, pos) for team, pos in season.team_order)
+    # Season totals, like the points: a driver who changed team brings the other team's results too.
+    tallies = {
+        "wins": _counts(season, lambda r: r.position == 1),
+        "podiums": _counts(season, lambda r: r.position in (1, 2, 3)),
+        "poles": _counts(season, lambda r: r.pole),
+    }
+    cards = (_team_card(season, team, pos, tallies) for team, pos in season.team_order)
     return {"year": season.year, "provisional": season.provisional, "teams": [c for c in cards if c]}
 
 

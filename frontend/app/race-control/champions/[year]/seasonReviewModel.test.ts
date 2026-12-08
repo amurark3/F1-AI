@@ -15,6 +15,7 @@ import {
   cellModel,
   gridTitle,
   matesFootnote,
+  matesStats,
   nextLine,
   splitFlex,
   tileLinkName,
@@ -196,5 +197,35 @@ describe("matesFootnote", () => {
   });
   it("is null when every team ran two", () => {
     expect(matesFootnote([{ team_name: "Haas", others: [] }])).toBeNull();
+  });
+});
+
+describe("matesStats", () => {
+  const team = {
+    championship: [1, null] as [number | null, number | null],
+    points: [61, 40] as [number, number],
+    wins: [2, 2] as [number, number],
+    podiums: [0, 3] as [number, number],
+    poles: [1, 0] as [number, number],
+  };
+
+  it("lists WDC, points, wins, podiums and poles, and marks the better side", () => {
+    expect(matesStats(team)).toEqual([
+      { label: "WDC", values: ["P1", "—"], better: "a" },
+      { label: "Pts", values: ["61", "40"], better: "a" },
+      { label: "Wins", values: ["2", "2"], better: "tie" },
+      { label: "Podiums", values: ["0", "3"], better: "b" },
+      { label: "Poles", values: ["1", "0"], better: "a" },
+    ]);
+  });
+
+  it("ranks the lower championship place ahead", () => {
+    expect(matesStats({ ...team, championship: [7, 3] })[0]).toEqual({
+      label: "WDC",
+      values: ["P7", "P3"],
+      better: "b",
+    });
+    expect(matesStats({ ...team, championship: [null, 4] })[0].better).toBe("b");
+    expect(matesStats({ ...team, championship: [null, null] })[0].better).toBe("tie");
   });
 });

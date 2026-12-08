@@ -9,7 +9,7 @@ import { EYEBROW } from "@/app/ui/typography";
 
 import { useSeasonTeammates } from "../useChampionsSections";
 
-import { matesFootnote, splitFlex } from "./seasonReviewModel";
+import { matesFootnote, matesStats, splitFlex, type MateStat } from "./seasonReviewModel";
 
 function Name({ driver, year, right = false }: { driver: ReviewDriver; year: number; right?: boolean }) {
   return (
@@ -61,6 +61,58 @@ function Split({
   );
 }
 
+const TONE: Record<MateStat["better"], readonly [string, string]> = {
+  a: ["font-semibold text-rc-ink", "text-rc-ink-3"],
+  b: ["text-rc-ink-3", "font-semibold text-rc-ink"],
+  tie: ["text-rc-ink-2", "text-rc-ink-2"],
+};
+
+/** Season totals side by side, one row per driver; the better figure in each column is bright. */
+function Totals({ team, year }: { team: TeammateBattle; year: number }) {
+  const stats = matesStats(team);
+  const cell = "py-1 pl-3 text-right";
+  return (
+    <table
+      aria-label={`${team.team_name}: season totals`}
+      className="mt-3 w-full table-fixed border-t border-rc-line-soft font-mono text-xs tabular-nums"
+    >
+      <thead>
+        <tr className={`${EYEBROW} text-[10px]`}>
+          <th scope="col" className="w-12 pt-2.5 pb-1 text-left font-normal">
+            <span className="sr-only">Driver</span>
+          </th>
+          {stats.map((s) => (
+            <th key={s.label} scope="col" className={`${cell} pt-2.5 font-normal`}>
+              {s.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {team.drivers.map((d, side) => (
+          <tr key={d.driver_id}>
+            <th scope="row" className="py-1 text-left font-semibold text-rc-ink-2">
+              <DriverName
+                variant="code"
+                name={d.name}
+                lastName={d.last_name}
+                code={d.code}
+                id={d.driver_id}
+                year={year}
+              />
+            </th>
+            {stats.map((s) => (
+              <td key={s.label} className={`${cell} ${TONE[s.better][side]}`}>
+                {s.values[side]}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function Card({ team, year }: { team: TeammateBattle; year: number }) {
   const [a, b] = team.drivers;
   const color = getTeamColor(team.team_name);
@@ -81,15 +133,15 @@ function Card({ team, year }: { team: TeammateBattle; year: number }) {
         <Name driver={b} year={year} right />
       </div>
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[110px_1fr_110px]">
-        <p className="font-mono text-xs text-rc-ink-3">{team.points[0]} pts</p>
+        <span />
         <Split label="Race" counts={team.race} color={color} names={names(team.race)} />
-        <p className="text-right font-mono text-xs text-rc-ink-3">{team.points[1]} pts</p>
       </div>
+      <Totals team={team} year={year} />
     </li>
   );
 }
 
-/** Per team, who qualified and finished ahead, with the championship points. */
+/** Per team, who qualified and finished ahead, with each driver's championship place and season totals. */
 export function TeammateBattles({ year }: { year: number }) {
   const state = useSeasonTeammates(year);
   const d = state.data;

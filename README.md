@@ -22,8 +22,8 @@ F1-AI/
 ```
 
 ```
-Web App (Next.js "Race Control", Vercel)  ─────┐
-MCP clients (Claude Desktop / Cursor)  ────────┤
+Web App (Next.js "Race Control", Vercel)
+                                               │
                                                ▼
                                    FastAPI Backend (Render)
                                                │
@@ -44,6 +44,11 @@ its own error (out of points or credit, rate-limited, down), the question
 restarts on the next engine. Before an answer is sent, a claim checker
 compares its driver↔team statements against the tool results and asks for one
 repair if they disagree.
+
+MCP clients (Claude Desktop, Claude Code, Cursor) don't go through Render:
+`backend/mcp_server.py` runs on your machine over stdio and calls the same 16
+tools directly, against the same data sources. The client's own model does the
+reasoning, so the LLM engines, agent loop and claim checker are web-chat only.
 
 ---
 

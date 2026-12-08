@@ -41,7 +41,7 @@ panel) are unchanged.
 ## Pit window calculator (removed 2026-12-06)
 
 **What it was.** A panel in the Grand Prix hub's Weekend tab (plan task U3 of
-`docs/plans/trust-and-insight/`). The backend served pit-lane loss (median green-flag
+trust and insight, archived: `git show 855578d:docs/plans/trust-and-insight/PLAN.md`). The backend served pit-lane loss (median green-flag
 stop from the previous edition here), per-compound tyre wear rates (from this
 weekend's practice long runs, or last year's race) and the race length; the browser
 then modelled an undercut for two chosen cars from typed-in lap, gap, tyre age and

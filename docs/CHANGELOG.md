@@ -11,6 +11,9 @@ line under today's date heading (create it if missing) and don't reorder other l
 
 ## 2026-12-07
 
+- Race picker: the season rail spans the full width under the round controls, with one row of winner codes
+  directly above the bars (all codes once the rail is ≥ 1050 px, otherwise the selected round's); the colour key
+  sits beside "All races".
 - Champions season review: each teammate battle card adds a season-totals table (WDC place, points, wins, podiums,
   poles) with the better figure brightened; wins/podiums/poles are season totals like the points.
 - Docs gate: `commit-msg` hook requires a changelog entry with app-code commits; tests fail when the README's

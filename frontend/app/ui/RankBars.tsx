@@ -18,12 +18,14 @@ export interface RankBarItem {
   reach?: number;
   /** The figure to show when it reads better than the bare number: "36%", "+0.123 s/lap". */
   valueText?: string;
-  /** A second figure after the value, in the caption tone: the gap to the leader. */
-  aside?: string;
+  /** A second figure after the value, in the caption tone: the gap to the leader. Text, or a tone of its own ("finished P1" in gold). */
+  aside?: ReactNode;
+  /** A thin tick on the bar's scale, in the caption tone: a figure to read the bar against, such as the uncorrected value. */
+  marker?: number;
   /** The bar's colour: a team colour from the data, or a token that carries a meaning (gold for titles). */
   color: string;
   /** The place in front of the row, from the data. The list never numbers rows itself, so ties stay the data's. */
-  rank?: number | string;
+  rank?: ReactNode;
 }
 
 export type RankBarSize = "regular" | "large";
@@ -77,9 +79,15 @@ function figure(item: RankBarItem): string {
 export function RankBars({ items, label, max, highlight, size = "regular", className = "" }: RankBarsProps) {
   const hasRank = items.some((item) => item.rank !== undefined);
   const hasAside = items.some((item) => item.aside !== undefined);
-  const scale = max ?? Math.max(0, ...items.flatMap((item) => [item.value, item.reach ?? 0]).filter(Number.isFinite));
+  const scale =
+    max ??
+    Math.max(0, ...items.flatMap((item) => [item.value, item.reach ?? 0, item.marker ?? 0]).filter(Number.isFinite));
   const percents = barPercents(
     items.map((item) => item.value),
+    scale,
+  );
+  const markerPercents = barPercents(
+    items.map((item) => item.marker ?? Number.NaN),
     scale,
   );
   const reachPercents = barPercents(
@@ -121,6 +129,13 @@ export function RankBars({ items, label, max, highlight, size = "regular", class
                   data-reach
                   className="absolute inset-y-0 rounded-[3px] border border-dashed border-rc-ink/30"
                   style={{ left: `${percents[index]}%`, width: `${reachPercents[index] - percents[index]}%` }}
+                />
+              )}
+              {item.marker !== undefined && Number.isFinite(item.marker) && (
+                <span
+                  data-marker
+                  className="absolute -inset-y-1 z-10 w-0.5 -translate-x-1/2 bg-rc-ink-3"
+                  style={{ left: `${markerPercents[index]}%` }}
                 />
               )}
               <span

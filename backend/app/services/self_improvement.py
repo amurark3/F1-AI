@@ -18,6 +18,7 @@ skipped; no database → falls back to local JSON via the document store.
 from __future__ import annotations
 
 from datetime import UTC
+import threading
 
 import structlog
 
@@ -82,21 +83,26 @@ def get_postmortem(year: int, round_num: int) -> dict | None:
     return _load_postmortems().get(f"({year},{round_num})")
 
 
+# Serialises the read-modify-write below within this process.
+_postmortem_lock = threading.Lock()
+
+
 def _write_postmortem(key: str, payload: dict) -> None:
     """Merge one post-mortem into the stored document.
 
     Read-modify-write: an unreadable store means the merge base is unknown, and
     writing anyway would drop every post-mortem that failed to load.
     """
-    store, readable = _read_postmortems()
-    if not readable:
-        logger.error("postmortems.write_skipped_unreadable_store", key=key)
-        return
+    with _postmortem_lock:
+        store, readable = _read_postmortems()
+        if not readable:
+            logger.error("postmortems.write_skipped_unreadable_store", key=key)
+            return
 
-    store[key] = payload
-    result = document_store.write(DOCUMENT_PREDICTION_POSTMORTEMS, store)
-    if not result.ok:
-        logger.error("postmortems.write_failed", key=key, error=result.error)
+        store[key] = payload
+        result = document_store.write(DOCUMENT_PREDICTION_POSTMORTEMS, store)
+        if not result.ok:
+            logger.error("postmortems.write_failed", key=key, error=result.error)
 
 
 def _postmortem_prompt(year: int, round_num: int, review: dict, misses: list[dict]) -> str:
@@ -122,10 +128,12 @@ def _postmortem_prompt(year: int, round_num: int, review: dict, misses: list[dic
 def _ask_engines(messages: list) -> str:
     """The first engine's reply; a provider failure rests that engine and tries the next."""
     from app.api.llm import available_providers, build_chat_llm, is_provider_failure, mark_unavailable, message_text
+    from app.api.llm_budget import spend_llm_call
 
     failure: Exception | None = None
     for provider in available_providers():
         try:
+            spend_llm_call()
             return message_text(build_chat_llm(provider).invoke(messages))
         except Exception as exc:
             if not is_provider_failure(exc):

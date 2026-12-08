@@ -128,8 +128,7 @@ export interface OverviewPredictions {
     driver_code: string;
     driver_name: string;
     team: string;
-    confidence_low: number;
-    confidence_high: number;
+    podium_pct?: number | null;
   }>;
   error?: string | null;
 }

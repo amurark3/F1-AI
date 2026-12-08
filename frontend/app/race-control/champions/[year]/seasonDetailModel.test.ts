@@ -103,6 +103,19 @@ describe("season hero copy", () => {
 });
 
 describe("round by round", () => {
+  it("carries each canonical winner code, including a historical shared drive", () => {
+    const [winner] = clinched.race_winners!;
+    const ticks = roundTicks({
+      ...clinched,
+      race_winners: [
+        { ...winner, winner_code: "RUS" },
+        { ...winner, winner: "Kimi Antonelli", winner_code: "ANT" },
+      ],
+    });
+    expect(ticks[0].winnerCodes).toEqual(["RUS", "ANT"]);
+    expect(ticks[1].winnerCodes).toEqual([]);
+  });
+
   it("computes the card's finding", () => {
     expect(ribbonTitle(clinched, driver)).toBe("9 wins for Antonelli, decided with 4 rounds to spare");
     expect(ribbonTitle(fangio, fangio.driver_champion!)).toBe("4 wins for Fangio, decided with 2 rounds to spare");

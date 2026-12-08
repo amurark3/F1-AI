@@ -10,7 +10,7 @@ import { DISPLAY } from "../typography";
 import { AllRacesPopover } from "./AllRacesPopover";
 import { FIRST_RACE_SEASON } from "./raceUrl";
 import { raceDay, seasonRail, shortRaceName, type RailTick } from "./railModel";
-import { SeasonRail } from "./SeasonRail";
+import { CAPTION, SeasonRail } from "./SeasonRail";
 import { ThisRace } from "./ThisRace";
 import { useRaceWinners } from "./useSchedule";
 
@@ -106,8 +106,8 @@ function CurrentRound({ tick }: { tick: RailTick | undefined }) {
 
 /**
  * The race picker (`grand-prix.html`): the round on screen with ‹ › to step,
- * "All races" to choose by name, and the season as a rail placed by date,
- * each tick in the colour of the team that won it. It reports a choice and
+ * "All races" to choose by name, and under them the season as a full-width
+ * rail placed by date, each tick in the colour of the team that won it. It reports a choice and
  * leaves the URL to the page, which keeps its own `?round=` contract.
  */
 export function RacePicker({ year, races, selectedRound, onSelectRound, view, onSelectYear }: RacePickerProps) {
@@ -120,43 +120,53 @@ export function RacePicker({ year, races, selectedRound, onSelectRound, view, on
 
   return (
     <div>
-      <div
-        role="group"
-        aria-label={`${year} race picker`}
-        className="grid gap-x-10 gap-y-4 border-b border-rc-line pb-3.5 pt-2 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center"
-      >
-        <div>
-          {onSelectYear ? <SeasonSelect year={year} onSelect={onSelectYear} /> : null}
-          <div className="relative flex flex-wrap items-center gap-x-3.5 gap-y-3">
-            {hasRaces ? (
-              <>
-                <button
-                  type="button"
-                  aria-label="Previous round"
-                  disabled={selected <= 0}
-                  onClick={() => choose(selected - 1)}
-                  className={STEP}
-                >
-                  ‹
-                </button>
-                <CurrentRound tick={current} />
-                <button
-                  type="button"
-                  aria-label="Next round"
-                  disabled={selected === -1 || selected === rail.ticks.length - 1}
-                  onClick={() => choose(selected + 1)}
-                  className={STEP}
-                >
-                  ›
-                </button>
-                <AllRacesPopover ticks={rail.ticks} year={year} selected={selected} onSelect={choose} />
-              </>
-            ) : (
-              <p className="font-mono text-[11px] text-rc-ink-3">Season calendar unavailable.</p>
-            )}
+      <div role="group" aria-label={`${year} race picker`} className="border-b border-rc-line pb-3.5 pt-2">
+        {/* `relative`: the all-races list spans this row on a phone and hangs from its right end above. */}
+        <div className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div>
+            {onSelectYear ? <SeasonSelect year={year} onSelect={onSelectYear} /> : null}
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-3">
+              {hasRaces ? (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous round"
+                    disabled={selected <= 0}
+                    onClick={() => choose(selected - 1)}
+                    className={STEP}
+                  >
+                    ‹
+                  </button>
+                  <CurrentRound tick={current} />
+                  <button
+                    type="button"
+                    aria-label="Next round"
+                    disabled={selected === -1 || selected === rail.ticks.length - 1}
+                    onClick={() => choose(selected + 1)}
+                    className={STEP}
+                  >
+                    ›
+                  </button>
+                </>
+              ) : (
+                <p className="font-mono text-[11px] text-rc-ink-3">Season calendar unavailable.</p>
+              )}
+            </div>
           </div>
+          {hasRaces ? (
+            <div className="flex items-center gap-5">
+              <span aria-hidden="true" className={`hidden sm:block ${CAPTION}`}>
+                Bar colour · winning team
+              </span>
+              <AllRacesPopover ticks={rail.ticks} year={year} selected={selected} onSelect={choose} />
+            </div>
+          ) : null}
         </div>
-        {hasRaces ? <SeasonRail rail={rail} year={year} selected={selected} onSelect={choose} /> : null}
+        {hasRaces ? (
+          <div className="mt-5">
+            <SeasonRail rail={rail} year={year} selected={selected} onSelect={choose} />
+          </div>
+        ) : null}
       </div>
       {view && current && <ThisRace year={year} race={current.race} view={view} />}
     </div>

@@ -29,6 +29,7 @@ from app.services.race_grid import (
     SOURCE_QUALIFYING,
     build_starting_grid,
 )
+from app.utils.ttl_cache import TtlCache
 from tests.fia_documents_support import MEXICO_2026, held, hold
 from tests.sao_paulo_2026_support import add_camara_to_f1db, r20_openf1_qualifying
 
@@ -46,6 +47,11 @@ def slot(code, position, qualifying, **overrides):
         start_from_back=overrides.get("start_from_back", False),
         pit_lane=overrides.get("pit_lane", False),
     )
+
+
+@pytest.fixture(autouse=True)
+def _fresh_qualifying_cache(monkeypatch):
+    monkeypatch.setattr(race_grid, "_qualifying", TtlCache())
 
 
 @pytest.fixture
@@ -319,3 +325,27 @@ def test_the_published_qualifying_order_still_answers_when_jolpica_cannot(source
     payload = build_starting_grid(2026, 14)
 
     assert (payload["provisional"], payload["source_detail"]) == (True, "openf1-qualifying")
+
+
+def test_a_repeated_grid_request_reads_jolpica_once_whether_it_answered_or_not(sources, monkeypatch):
+    calls = []
+
+    def jolpica_rows(year, rnd):
+        calls.append((year, rnd))
+        return [{"position": 1, "driverCode": "NOR", "driverName": "Lando Norris", "constructorName": "McLaren"}]
+
+    monkeypatch.setattr(race_grid, "provisional_grid", jolpica_rows)
+    build_starting_grid(2026, 20)
+    build_starting_grid(2026, 20)
+    assert calls == [(2026, 20)]
+
+    # A miss (Jolpica down, or nothing published) is kept for a short while too.
+    sources["jolpica"] = None
+    monkeypatch.setattr(
+        race_grid,
+        "provisional_grid",
+        lambda y, r: calls.append((y, r)) or (_ for _ in ()).throw(JolpicaUnavailableError("down")),
+    )
+    build_starting_grid(2026, 21)
+    build_starting_grid(2026, 21)
+    assert calls == [(2026, 20), (2026, 21)]

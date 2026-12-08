@@ -47,6 +47,9 @@ def served(monkeypatch):
     """``httpx.get`` answering from ``state["answers"]`` (path suffix -> MRData, status or exception)."""
     state: dict = {"answers": {}, "requests": []}
     monkeypatch.setattr(jolpica, "PACER", Pacer(clock=lambda: 0.0, sleep=lambda _s: None))
+    monkeypatch.setattr(
+        jolpica, "race_schedule", lambda year: [{"round": n} for n in range(1, 25)] if year == 2026 else []
+    )
 
     def get(url: str, params: dict | None = None, timeout: float = 0) -> httpx.Response:
         state["requests"].append((url, params))
@@ -331,3 +334,42 @@ def test_every_request_goes_through_the_pacer(served, monkeypatch):
     jolpica.race_results(2026, 19)
 
     assert waits == [1]
+
+
+@pytest.mark.parametrize(("year", "round_num"), [(2026, 0), (2026, 99), (1900, 1), (999_999, 1)])
+def test_a_race_not_on_the_f1db_calendar_costs_no_request(served, year, round_num):
+    assert jolpica.provisional_grid(year, round_num) == []
+    assert jolpica.pit_stops(year, round_num) == []
+    assert jolpica.race_results(year, round_num) == []
+    assert served["requests"] == []
+
+
+def test_schedule_reads_rounds_sprints_and_earliest_start(served):
+    race = {
+        "round": "2",
+        "raceName": "Chinese Grand Prix",
+        "date": "2027-03-14",
+        "time": "07:00:00Z",
+        "FirstPractice": {"date": "2027-03-12", "time": "03:30:00Z"},
+        "Sprint": {"date": "2027-03-13", "time": "07:00:00Z"},
+    }
+    bare = {"round": "1", "raceName": "Australian Grand Prix", "date": "2027-03-07"}
+    served["answers"]["2027/races"] = {"RaceTable": {"Races": [race, bare]}}
+    assert jolpica.schedule(2027) == [
+        {
+            "round": 2,
+            "name": "Chinese Grand Prix",
+            "date": "2027-03-14",
+            "start": "2027-03-12T03:30:00Z",
+            "sprint": True,
+        },
+        {"round": 1, "name": "Australian Grand Prix", "date": "2027-03-07", "start": None, "sprint": False},
+    ]
+
+
+def test_schedule_unpublished_is_empty_and_junk_is_an_error(served):
+    served["answers"]["2027/races"] = {"RaceTable": {"Races": []}}
+    assert jolpica.schedule(2027) == []
+    served["answers"]["2027/races"] = {"RaceTable": {"Races": [{"round": "x"}]}}
+    with pytest.raises(JolpicaUnavailableError):
+        jolpica.schedule(2027)

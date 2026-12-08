@@ -28,11 +28,12 @@ each feature owns its router and this file only wires them together.
 
 from datetime import UTC, datetime
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 import structlog
 
 from app.api.compare import router as compare_router
 from app.api.live.websocket import router as live_router
+from app.api.rate_limit import limit_api
 from app.api.routers.analysis import router as analysis_router
 from app.api.routers.champions import router as champions_router
 from app.api.routers.chat import router as chat_router
@@ -43,25 +44,31 @@ from app.api.routers.race_control import router as race_control_router
 from app.api.routers.readiness import router as readiness_router
 from app.api.routers.rewind import router as rewind_router
 from app.api.routers.season import router as season_router
+from app.api.routers.season_status import router as season_status_router
+from app.api.routers.title_odds import router as title_odds_router
 from app.api.routers.weekend import router as weekend_router
 from app.utils.fastf1_cache import enable_fastf1_cache
 
 logger = structlog.get_logger()
 
+# The probes (readiness, /health) and the live socket sit outside the limiter:
+# cron-job.org pings every five minutes and a socket is one long request.
 router = APIRouter()
-router.include_router(chat_router)
-router.include_router(predictions_router)
-router.include_router(race_control_router)
-router.include_router(analysis_router)
-router.include_router(power_units_router)
-router.include_router(season_router)
-router.include_router(champions_router)
-router.include_router(profiles_router)
+router.include_router(chat_router, dependencies=[Depends(limit_api)])
+router.include_router(predictions_router, dependencies=[Depends(limit_api)])
+router.include_router(race_control_router, dependencies=[Depends(limit_api)])
+router.include_router(season_status_router, dependencies=[Depends(limit_api)])
+router.include_router(analysis_router, dependencies=[Depends(limit_api)])
+router.include_router(power_units_router, dependencies=[Depends(limit_api)])
+router.include_router(season_router, dependencies=[Depends(limit_api)])
+router.include_router(champions_router, dependencies=[Depends(limit_api)])
+router.include_router(title_odds_router, dependencies=[Depends(limit_api)])
+router.include_router(profiles_router, dependencies=[Depends(limit_api)])
 router.include_router(readiness_router)
-router.include_router(compare_router)
+router.include_router(compare_router, dependencies=[Depends(limit_api)])
 router.include_router(live_router)
-router.include_router(weekend_router)
-router.include_router(rewind_router)
+router.include_router(weekend_router, dependencies=[Depends(limit_api)])
+router.include_router(rewind_router, dependencies=[Depends(limit_api)])
 
 # ---------------------------------------------------------------------------
 # FastF1 cache — speeds up repeated session data requests significantly.

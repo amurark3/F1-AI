@@ -35,6 +35,8 @@ export interface Message {
   role: "user" | "assistant";
   content: string;
   data?: AnswerData;
+  /** The server's signature over `content`, sent back so the server can tell the turn is its own. */
+  sig?: string;
 }
 
 export interface Chat {
@@ -86,13 +88,22 @@ export function toAnswerData(value: unknown): AnswerData | null {
   };
 }
 
-const MARKER = /\[(TOOL_START|TOOL_END|ANSWER_DATA)\]([\s\S]*?)\[\/\1\]/g;
-const OPENERS = ["[TOOL_START]", "[TOOL_END]", "[ANSWER_DATA]"];
+/** Markers the server puts before the answer: the tools it ran, then at most one data block. */
+const LEADING = /^\[(TOOL_START|TOOL_END|ANSWER_DATA)\]([\s\S]*?)\[\/\1\]/;
+/** What the server appends after the answer: a new visitor's token, then the answer's signature. */
+const TRAILING =
+  /(?:\[USER_TOKEN\]([0-9a-f.]{1,128})\[\/USER_TOKEN\])?(?:\[TURN_SIG\]([0-9a-f]{1,128})\[\/TURN_SIG\])?$/;
+const TAIL_OPENERS = ["[USER_TOKEN]", "[TURN_SIG]"];
+const OPENERS = ["[TOOL_START]", "[TOOL_END]", "[ANSWER_DATA]", ...TAIL_OPENERS];
 
 export interface ParsedStream {
   content: string;
   toolStatus: string | null;
   data: AnswerData | null;
+  /** The server's signature over `content`, once the stream has ended with one. */
+  sig: string | null;
+  /** The identity the server issued to a new visitor, once the stream has ended with one. */
+  userToken: string | null;
 }
 
 function parseData(body: string): AnswerData | null {
@@ -103,29 +114,52 @@ function parseData(body: string): AnswerData | null {
   }
 }
 
-/** Cuts a marker still arriving: an opener with no closer yet, or the first letters of one at the very end. */
+/** Cuts a signature still arriving at the very end: an opener with no closer yet, or the first letters of one. */
 function cutUnfinishedMarker(text: string): string {
-  const starts = OPENERS.map((opener) => text.indexOf(opener)).filter((index) => index !== -1);
-  if (starts.length > 0) return text.slice(0, Math.min(...starts));
+  for (const opener of TAIL_OPENERS) {
+    const open = text.lastIndexOf(opener);
+    if (open !== -1 && !text.includes(`[/${opener.slice(1)}`, open)) return text.slice(0, open);
+  }
   const tail = /\[[A-Z_]*$/.exec(text)?.[0];
   return tail && OPENERS.some((opener) => opener.startsWith(tail)) ? text.slice(0, -tail.length) : text;
 }
 
-/**
- * The whole stream received so far, read again on each chunk so a marker split
- * across two chunks is never lost: the answer text without markers, the tool
- * the engineer is running now, and the answer's data.
- */
-export function parseChatStream(raw: string, done: boolean): ParsedStream {
+/** Reads the markers at the head of the stream; the rest is the answer, whatever it looks like. */
+function readLeadingMarkers(raw: string): Pick<ParsedStream, "toolStatus" | "data"> & { rest: string } {
+  let rest = raw;
   let toolStatus: string | null = null;
   let data: AnswerData | null = null;
-  for (const [, kind, body] of raw.matchAll(MARKER)) {
-    if (kind === "TOOL_START") toolStatus = body;
-    else if (kind === "TOOL_END") toolStatus = null;
-    else data = parseData(body);
+  let sawData = false;
+  for (let marker = LEADING.exec(rest); marker; marker = LEADING.exec(rest)) {
+    const [whole, kind, body] = marker;
+    if (kind === "ANSWER_DATA") {
+      if (sawData) break;
+      sawData = true;
+      data = parseData(body);
+    } else {
+      toolStatus = kind === "TOOL_START" ? body : null;
+    }
+    rest = rest.slice(whole.length);
   }
-  const text = raw.replace(MARKER, "");
-  return { content: done ? text.trim() : cutUnfinishedMarker(text), toolStatus, data };
+  return { toolStatus, data, rest };
+}
+
+/**
+ * The whole stream received so far, read again on each chunk so a marker split
+ * across two chunks is never lost. Markers count only where the server puts
+ * them: at the head (tools, data) and the tail (token, signature). Marker syntax in
+ * the answer itself is text. `content` is exactly what the server signed.
+ */
+export function parseChatStream(raw: string, done: boolean): ParsedStream {
+  const { toolStatus, data, rest } = readLeadingMarkers(raw);
+  // Both tail parts are optional, so the pattern always matches at the end (an empty match when there are none).
+  const tail = TRAILING.exec(rest)!;
+  const [, userToken = null, sig = null] = tail;
+  const text = rest.slice(0, tail.index);
+  // A marker still arriving at the head holds the answer back; the tail's is cut once it is whole.
+  const arriving = OPENERS.some((opener) => text.startsWith(opener) || opener.startsWith(text));
+  if (done) return { content: text.trim(), toolStatus, data, sig, userToken };
+  return { content: arriving ? "" : cutUnfinishedMarker(text), toolStatus, data, sig, userToken };
 }
 
 export interface HistoryEntry {

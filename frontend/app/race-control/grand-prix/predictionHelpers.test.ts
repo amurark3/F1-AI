@@ -5,13 +5,13 @@ import { PREDICTION_REVIEW_R19, SEASON_2026 } from "@/test/fixtures";
 
 import {
   buildDriverLookup,
-  confidenceMidpoint,
+  chanceState,
   countdownTo,
   deltaColor,
   deltaLabel,
   driverDisplayName,
-  estimatePodiumPct,
-  formatPct,
+  favourite,
+  formatChance,
   isLiveRace,
   modelStatusColor,
   phaseDescription,
@@ -20,13 +20,13 @@ import {
   raceSessionTime,
   resolveDefaultRace,
 } from "./predictionHelpers";
-import { PREDICTION_PHASES, type DriverPrediction, type RaceEvent } from "./predictionModel";
+import { PREDICTION_PHASES, type RaceEvent } from "./predictionModel";
 
 const [FIRST] = PREDICTION_REVIEW_R19.predictions;
 const MEXICO = SEASON_2026.schedule.find((race) => race.round === 19)!;
 const race = (changes: Partial<RaceEvent>): RaceEvent => ({ ...MEXICO, ...changes });
 
-describe("names and bands", () => {
+describe("names and chances", () => {
   it("takes a driver's name from the standings, then the snapshot, then the code", () => {
     const lookup = buildDriverLookup([
       { code: "ver", name: "Max Verstappen", team: "Red Bull", position: 1, points: 1, wins: 1 },
@@ -37,14 +37,31 @@ describe("names and bands", () => {
     expect(driverDisplayName({ ...FIRST, driver_name: "" }, {})).toBe(FIRST.driver_code);
   });
 
-  it("takes the midpoint of an agreement band and estimates a podium chance from it", () => {
-    const band: DriverPrediction = { ...FIRST, position: 1, confidence_low: 60, confidence_high: 75 };
-    expect(confidenceMidpoint(band)).toBe(68);
-    expect(estimatePodiumPct(band)).toBeCloseTo(68 * 0.72 + 12);
-    expect(estimatePodiumPct({ ...band, position: 8 })).toBeCloseTo(68 * 0.4 * Math.pow(0.72, 5));
-    expect(estimatePodiumPct({ ...band, position: 0, confidence_low: 200, confidence_high: 200 })).toBe(99);
-    expect(estimatePodiumPct({ ...band, position: 22, confidence_low: 0, confidence_high: 0 })).toBe(0.2);
-    expect(formatPct(12.345)).toBe("12.3%");
+  it("prints a chance as whole percent, <1% under one, and a dash when there is none", () => {
+    expect(formatChance(34.4)).toBe("34%");
+    expect(formatChance(0.6)).toBe("<1%");
+    expect(formatChance(null)).toBe("—");
+    expect(formatChance(undefined)).toBe("—");
+  });
+
+  it("tells a calibrated payload from an unavailable one and a pre-probabilities snapshot", () => {
+    const probabilities = { simulations: 1, calibrated_on_races: 1, method: "m", calibration_generated_at: "t" };
+    const withWin = { ...FIRST, win_pct: 30 };
+    expect(chanceState([withWin], { ...PREDICTION_REVIEW_R19, probabilities })).toBe("ready");
+    expect(chanceState([{ ...FIRST, win_pct: null }], { ...PREDICTION_REVIEW_R19, probabilities: null })).toBe(
+      "unavailable",
+    );
+    expect(chanceState([FIRST])).toBe("legacy");
+  });
+
+  it("picks the favourite by win chance, not by predicted place", () => {
+    expect(
+      favourite([
+        { ...FIRST, win_pct: 20 },
+        { ...FIRST, driver_code: "X", win_pct: 35 },
+      ])?.driver_code,
+    ).toBe("X");
+    expect(favourite([{ ...FIRST, win_pct: null }, FIRST])).toBeNull();
   });
 });
 

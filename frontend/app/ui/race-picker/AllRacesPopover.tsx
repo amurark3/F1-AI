@@ -44,7 +44,7 @@ function RaceList({ id, ticks, year, selected, onChoose }: RaceListProps) {
         const index = optionIndex(event.target);
         if (index !== null) onChoose(index);
       }}
-      className="absolute inset-x-0 top-full z-20 mt-2 max-h-[min(60vh,28rem)] overflow-y-auto rounded-md border border-rc-line bg-rc-raised py-1 shadow-lg motion-safe:animate-overlay-in sm:right-auto sm:w-[22rem]"
+      className="absolute inset-x-0 top-full z-20 mt-2 max-h-[min(60vh,28rem)] overflow-y-auto rounded-md border border-rc-line bg-rc-raised py-1 shadow-lg motion-safe:animate-overlay-in sm:left-auto sm:w-[22rem]"
     >
       {ticks.map((tick, index) => (
         <div
@@ -70,6 +70,11 @@ function RaceList({ id, ticks, year, selected, onChoose }: RaceListProps) {
             <span className="block truncate text-sm text-rc-ink">{shortRaceName(tick.race.name)}</span>
             <span className="block truncate font-mono text-[10px] text-rc-ink-3">{tick.detail}</span>
           </span>
+          {tick.winnerCode && (
+            <span aria-hidden="true" className="shrink-0 font-mono text-xs font-semibold text-rc-ink-2">
+              {tick.winnerCode}
+            </span>
+          )}
         </div>
       ))}
     </div>

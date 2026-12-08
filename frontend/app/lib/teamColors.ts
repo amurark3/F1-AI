@@ -19,11 +19,12 @@ export const TEAM_COLORS: Record<string, string> = {
   "RB F1 Team": "#6692FF",
   "Racing Bulls": "#6692FF",
   RB: "#6692FF",
-  "Haas F1 Team": "#B6BABD",
-  Haas: "#B6BABD",
+  "Haas F1 Team": "#9CA3AF",
+  Haas: "#9CA3AF",
   "Kick Sauber": "#52E252",
-  Audi: "#FF0000",
-  "Cadillac F1 Team": "#E0D4B8",
+  Audi: "#AC509C",
+  Cadillac: "#DFCEA5",
+  "Cadillac F1 Team": "#DFCEA5",
 };
 
 /** Fallback for teams with no livery entry — historical or newly entered. */
@@ -32,12 +33,12 @@ export const NEUTRAL_TEAM_COLOR = "#6B7280";
 /**
  * Resolves a constructor name to its livery colour.
  *
- * Matches loosely in both directions because the same team arrives as
+ * Matches a listed name within sponsored spellings because the same team arrives as
  * "Red Bull" from one endpoint and "Red Bull Racing" from another.
  */
-export const getTeamColor = (team: string): string => {
+export const getTeamColor = (team: string, fallback = NEUTRAL_TEAM_COLOR): string => {
   for (const [key, color] of Object.entries(TEAM_COLORS)) {
-    if (team.includes(key) || key.includes(team)) return color;
+    if (team.includes(key)) return color;
   }
-  return NEUTRAL_TEAM_COLOR;
+  return fallback;
 };

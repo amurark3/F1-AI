@@ -15,6 +15,7 @@ const raceControl = vi.hoisted(() => ({
   getStandingsProgression: vi.fn(),
 }));
 
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/app/hooks/useServerStatus", () => ({ useServerStatus: vi.fn() }));
 vi.mock("@/app/lib/server/raceControl", () => ({ ...raceControl, currentSeason: () => 2026 }));
 

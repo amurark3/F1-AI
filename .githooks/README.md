@@ -43,6 +43,15 @@ opinion, not the enforcement boundary. The jobs in `pr-auto-review.yml` are what
 actually run on every PR, including ones no local hook can reach (Dependabot
 bumps, GitHub web edits, `--no-verify`).
 
+## Changelog gate (`commit-msg`)
+
+A commit that stages app code (backend `app/`, `main.py`, `mcp_server.py`,
+`scripts/`, `models/`, `requirements*`; frontend `app/`, `next.config.ts`,
+`package.json`; workflows; `render.yaml`) must also stage `docs/CHANGELOG.md`.
+Test-only and docs-only commits pass, and merge commits are skipped. A message
+line `Changelog: skip — <reason>` is the deliberate escape. See `CLAUDE.md`
+"Documentation".
+
 ## Install
 
 Hooks are not installed by cloning — each clone opts in once:

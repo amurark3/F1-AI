@@ -1,5 +1,9 @@
 import { useCallback, useSyncExternalStore } from "react";
 
+import { API_BASE } from "@/app/constants/api";
+
+import { getUserToken } from "./userToken";
+
 import type { Chat, Message } from "./engineerModel";
 
 const STORAGE_KEY = "f1ai_chats";
@@ -62,6 +66,17 @@ function titleFor(chat: Chat, msg: Message): string {
   return msg.content.length > MAX_TITLE_LENGTH ? `${head}...` : head;
 }
 
+/** Asks the server to drop the thread's stored messages; best effort, as the local delete has already happened. */
+function deleteOnServer(threadId: string): void {
+  const userToken = getUserToken();
+  if (!userToken) return;
+  fetch(`${API_BASE}/api/chat/thread/${encodeURIComponent(threadId)}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_token: userToken }),
+  }).catch(() => undefined);
+}
+
 /** The threads in this browser (`f1ai_chats`), newest first; every change writes a new list. */
 export function useLocalChats() {
   const chats = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
@@ -78,6 +93,7 @@ export function useLocalChats() {
     const index = all.findIndex((c) => c.id === id);
     if (index === -1) return null;
     writeChats(all.filter((_, i) => i !== index));
+    deleteOnServer(id);
     return { chat: all[index], index };
   }, []);
 

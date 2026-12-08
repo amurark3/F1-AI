@@ -166,3 +166,11 @@ def test_an_entry_without_snapshots_keeps_its_top_level_fields_as_they_are():
 
     assert repaired == entry
     assert repaired is not entry
+
+
+def test_the_graded_call_carries_podium_probabilities_when_it_recorded_them():
+    call = {"generated_at": "2026-05-24T10:00:00+00:00", "prediction_phase": "post_qualifying"}
+    with_odds = {**call, "podium_probabilities": {"VER": 0.7}}
+
+    assert with_graded_fields({"snapshots": [with_odds]})["podium_probabilities"] == {"VER": 0.7}
+    assert "podium_probabilities" not in with_graded_fields({"snapshots": [call]})

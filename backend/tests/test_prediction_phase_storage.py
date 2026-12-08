@@ -48,7 +48,7 @@ def _result(phase: str, winner: str, at: str = "2026-05-03T10:00:00+00:00") -> d
         "logic_version": PREDICTION_LOGIC_VERSION,
         "generated_at": at,
         "prediction_phase": phase,
-        "predictions": [{"position": 1, "driver_code": winner, "confidence_low": 60, "confidence_high": 80}],
+        "predictions": [{"position": 1, "driver_code": winner}],
         "risk_predictions": [],
     }
 

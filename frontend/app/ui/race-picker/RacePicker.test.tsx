@@ -54,6 +54,7 @@ describe("RacePicker", () => {
     expect(within(picker).getByText("8 Nov")).toBeInTheDocument();
     expect(within(rail()).getAllByRole("option")).toHaveLength(23);
     expect(within(rail()).getByRole("option", { selected: true })).toHaveAccessibleName(SAO_PAULO);
+    expect(within(picker).getByText("Bar colour · winning team")).toBeInTheDocument();
   });
 
   it("names the place by its location when the calendar knows no circuit", () => {
@@ -84,6 +85,29 @@ describe("RacePicker", () => {
     rerender(<RacePicker year={2026} races={schedule} selectedRound={21} onSelectRound={onSelectRound} />);
     expect(selected().className).toContain("bg-rc-ink");
     expect(selected()).not.toHaveAttribute("style");
+  });
+
+  it("names each winner above its bar, the selected round's always and the rest once the rail has room", async () => {
+    const winners = SEASON_2026.winners;
+    server.use(
+      http.get(apiUrl("/api/champions/2026"), () =>
+        HttpResponse.json({
+          ...winners,
+          race_winners: winners.race_winners.map((winner) =>
+            [2, 19].includes(winner.round) ? { ...winner, winner_code: winner.round === 2 ? "ANT" : "VER" } : winner,
+          ),
+        }),
+      ),
+    );
+    const { user } = renderPicker({ selectedRound: 19 });
+    // Back-to-back races sit 7 days apart: a code fits beside its neighbour only on a rail ≥ 1050 px.
+    expect((await within(rail()).findByText("VER")).className).not.toMatch(/\bhidden\b/);
+    expect(within(rail()).getByText("ANT").className).toMatch(/\bhidden\b.*@min-\[1050px\]:block/);
+    // The big round number names the selection; the rail adds no second "R19".
+    expect(screen.getAllByText("R19")).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "All races" }));
+    const list = screen.getByRole("listbox", { name: "All 2026 races" });
+    expect(within(list).getByRole("option", { name: MEXICO })).toHaveTextContent("VER");
   });
 
   it("steps to the round before and after", async () => {

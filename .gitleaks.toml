@@ -1,0 +1,12 @@
+title = "F1-AI gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test fixtures, plus two historical false positives (env var names in a deleted plan; a sample WebSocket handshake nonce)"
+paths = [
+  '''backend/tests/fixtures/.*''',
+  '''\.planning/phases/05-push-infrastructure/05-05-PLAN\.md''',
+  '''docs/deploy/ORACLE\.md''',
+]

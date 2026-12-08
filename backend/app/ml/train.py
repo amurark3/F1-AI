@@ -31,6 +31,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from sklearn.pipeline import Pipeline
 
+    from app.ml.calibration import Calibration
+
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -46,9 +48,11 @@ from app.data.f1db_results import (
     sprint_positions,
 )
 from app.data.f1db_standings import (
-    constructor_standings_after_round,
-    driver_standings_after_round,
+    constructor_standings_before_round,
+    driver_standings_before_round,
 )
+from app.ml.calibration import save_calibration
+from app.ml.digest import write_digest
 from app.ml.features import FEATURES, TARGET, DriverSignals, build_feature_row
 
 # Suppress pandas noise during bulk data assembly
@@ -92,21 +96,15 @@ def _get_sprint_positions(year: int, round_num: int) -> dict[str, int]:
 def _get_driver_standings(year: int, round_num: int) -> dict[str, int]:
     """Return {driver_code: championship_position} going into ``round_num``.
 
-    Standings *before* a race are those recorded after the previous round.
-    Sourced from the local f1db dataset — no live API, no rate limits.
+    The same helper serving uses: round 1 reads last season's final table, so
+    the table never contains the race being predicted.
     """
-    lookup_round = max(1, round_num - 1)
-    return driver_standings_after_round(year, lookup_round)
+    return driver_standings_before_round(year, round_num)
 
 
 def _get_constructor_standings(year: int, round_num: int) -> dict[str, int]:
-    """Return {constructor_name: championship_position} going into ``round_num``.
-
-    Standings *before* a race are those recorded after the previous round.
-    Sourced from the local f1db dataset — no live API, no rate limits.
-    """
-    lookup_round = max(1, round_num - 1)
-    return {row["constructor_name"]: row["position"] for row in constructor_standings_after_round(year, lookup_round)}
+    """Return {constructor_name: championship_position} going into ``round_num``."""
+    return {row["constructor_name"]: row["position"] for row in constructor_standings_before_round(year, round_num)}
 
 
 def _get_team_for_driver(year: int, round_num: int) -> dict[str, str]:
@@ -344,8 +342,11 @@ def walk_forward_validation(df: pd.DataFrame) -> list[dict]:
     return results
 
 
-def train(df: pd.DataFrame) -> None:
-    """Validate with a season-forward backtest, then fit the production model."""
+def train(df: pd.DataFrame, calibration: Calibration | None = None) -> None:
+    """Validate with a season-forward backtest, then fit the production model.
+
+    A ``calibration`` (from ``app.ml.evaluate.build_calibration``) is written next to the model.
+    """
     import joblib
 
     df = df.dropna(subset=[*FEATURES, TARGET])
@@ -432,7 +433,9 @@ def train(df: pd.DataFrame) -> None:
         },
         MODEL_PATH,
     )
-    print(f"\nModel saved to {MODEL_PATH}")
+    print(f"\nModel saved to {MODEL_PATH} (digest {write_digest(MODEL_PATH).name})")
+    if calibration:
+        print(f"Calibration saved to {save_calibration(calibration, MODEL_PATH.parent)}")
 
 
 if __name__ == "__main__":
@@ -443,5 +446,7 @@ if __name__ == "__main__":
         print("No data collected — is the f1db database present (data/f1db.db)?")
         sys.exit(1)
 
+    from app.ml.evaluate import build_calibration
+
     print(f"\nTotal rows: {len(df)}")
-    train(df)
+    train(df, build_calibration(df.dropna(subset=[*FEATURES, TARGET])))

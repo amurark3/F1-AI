@@ -4,6 +4,7 @@ import { Suspense, use } from "react";
 
 import { API_BASE } from "@/app/constants/api";
 import { grandPrixHref, predictedOrderHref } from "@/app/lib/entityLinks";
+import type { SeasonStatus } from "@/app/lib/server/seasonStatus";
 import { PageHero } from "@/app/ui/PageHero";
 import { Section, SectionSkeleton } from "@/app/ui/section/Section";
 import { useSection, type SectionResult } from "@/app/ui/section/useSection";
@@ -11,6 +12,7 @@ import { SectionHead } from "@/app/ui/SectionHead";
 import { ENGINEER_LINK, RACE_VIEWS } from "@/app/ui/shell/navConfig";
 
 import { BaselineStrategyPanel } from "./components/BaselineStrategyPanel";
+import { ChancesGlance } from "./components/ChancesGlance";
 import {
   RiskRegisterPanel,
   type OverviewPredictions,
@@ -20,11 +22,15 @@ import {
 } from "./components/CommandCenterPanels";
 import { Disclosure } from "./components/Disclosure";
 import { LiveTimingTower } from "./components/LiveTimingTower";
+import { PaceGlance } from "./components/PaceGlance";
 import { PanelExit } from "./components/PanelExit";
 import { SkeletonPanel } from "./components/RaceControlPrimitives";
+import { lastRaceRound } from "./glance/glanceModel";
 import { RecordBook } from "./glance/RecordBook";
 import { LastRaceBoard, RoundBoard } from "./glance/RoundBoard";
 import { SeasonBoard } from "./glance/SeasonBoard";
+import { OffSeasonView } from "./offseason/OffSeasonView";
+import { useSeasonStatus } from "./offseason/useSeasonStatus";
 import { ChampionshipStakes } from "./weekend/ChampionshipStakes";
 import { CircuitHistoryPanel } from "./weekend/CircuitHistoryPanel";
 import { FiaFeedPanel } from "./weekend/FiaFeedPanel";
@@ -54,8 +60,9 @@ function useOverviewSegment<T>(year: number, path: string, seed: T | null): Sect
   return useSection<T>(`${API_BASE}/api/race-control/overview/${year}${path}`, { seed, config: SWR_OPTIONS });
 }
 
-/** The five overview payloads, each still on its way from the server (`null` once it gave up). */
+/** The five overview payloads and the season's status, each still on its way from the server (`null` once it gave up). */
 export interface OverviewSeeds {
+  status: Promise<SeasonStatus | null>;
   shell: Promise<OverviewShell | null>;
   strategy: Promise<OverviewStrategy | null>;
   predictions: Promise<OverviewPredictions | null>;
@@ -189,12 +196,22 @@ function hubTab(round: number | undefined, tab: "sessions" | "weekend"): string 
 function RoundGlance({ year, seeds }: SlotProps) {
   const race = useSegment(year, "/shell", seeds.shell).data?.race;
   const predictions = useSegment(year, "/predictions", seeds.predictions);
-  return <RoundBoard race={race} podium={predictions.data?.predicted_podium} />;
+  return (
+    <div className="space-y-3">
+      <RoundBoard race={race} podium={predictions.data?.predicted_podium} />
+      <ChancesGlance year={year} round={race?.round} />
+    </div>
+  );
 }
 
 function LastRaceGlance({ year, seeds }: SlotProps) {
   const race = useSegment(year, "/shell", seeds.shell).data?.race;
-  return <LastRaceBoard year={year} race={race} />;
+  return (
+    <div className="space-y-3">
+      <LastRaceBoard year={year} race={race} />
+      <PaceGlance year={year} round={lastRaceRound(race)} />
+    </div>
+  );
 }
 
 function SeasonGlance({ year, seeds }: SlotProps) {
@@ -286,11 +303,8 @@ function Sources({ year, seeds }: SlotProps) {
   return <SourcesDisclosure assumptions={strategy.data?.strategy_context?.assumptions ?? []} />;
 }
 
-/**
- * Every slot reads only the server promises it shows, behind its own boundary, so the
- * page frame paints at once and each section fills as its segment arrives.
- */
-export function CommandCenterView({ year, seeds }: SlotProps) {
+/** The weekend view: every slot reads only the server promises it shows, behind its own boundary. */
+function WeekendView({ year, seeds }: SlotProps) {
   return (
     <div className="space-y-5">
       <Suspense fallback={<SkeletonPanel className="h-[460px]" />}>
@@ -350,5 +364,66 @@ export function CommandCenterView({ year, seeds }: SlotProps) {
         <Sources year={year} seeds={seeds} />
       </Suspense>
     </div>
+  );
+}
+
+/** Stable, so `use` sees the same promise on every render. */
+const NO_SEEDS = {
+  shell: Promise.resolve(null),
+  strategy: Promise.resolve(null),
+  predictions: Promise.resolve(null),
+  weather: Promise.resolve(null),
+  circuit: Promise.resolve(null),
+};
+
+/** The glance boards the off-season view keeps. They read the season of record, so the clock-year seeds only fit when it is that year. */
+function OffSeasonBoards({ year, seeds, season }: SlotProps & { season: number }) {
+  const own = season === year ? seeds : { ...seeds, ...NO_SEEDS };
+  return (
+    <>
+      <SectionHead index={3} title="The season" className="pt-6" />
+      <Suspense fallback={<SectionSkeleton className="h-[190px]" />}>
+        <SeasonGlance year={season} seeds={own} />
+      </Suspense>
+      <SectionHead index={4} title="Record book" className="pt-6" />
+      <Suspense fallback={<SectionSkeleton className="h-[320px]" />}>
+        <RecordGlance year={season} seeds={own} />
+      </Suspense>
+    </>
+  );
+}
+
+/** The hero's skeleton, held until the status says which view this is. */
+function StatusSkeleton() {
+  return (
+    <div aria-busy="true">
+      <SkeletonPanel className="h-[460px]" />
+    </div>
+  );
+}
+
+/**
+ * Which view the page shows is the season status's call: until it arrives only the hero's skeleton
+ * shows (no weekend panel flashes before the off-season view replaces it); a failed status
+ * falls back to the weekend view, which is what the page was before.
+ */
+function ByStatus({ year, seeds }: SlotProps) {
+  const status = useSeasonStatus(use(seeds.status));
+  if (status.status === "pending") return <StatusSkeleton />;
+  if (status.data?.mode === "off_season") {
+    return (
+      <OffSeasonView status={status.data}>
+        <OffSeasonBoards year={year} seeds={seeds} season={status.data.season} />
+      </OffSeasonView>
+    );
+  }
+  return <WeekendView year={year} seeds={seeds} />;
+}
+
+export function CommandCenterView({ year, seeds }: SlotProps) {
+  return (
+    <Suspense fallback={<StatusSkeleton />}>
+      <ByStatus year={year} seeds={seeds} />
+    </Suspense>
   );
 }

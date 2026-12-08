@@ -38,6 +38,7 @@
   --rc-sector-2: #e46fc0; /* sector 2 */
   --rc-sector-3: #ff9a4d; /* sector 3 */
   --rc-dim: #3a4254; /* marks with no colour of their own: context series, not the story */
+  --rc-comparison: #f800b8; /* head-to-head driver B when driver A's livery is close to white; no team wears it */
   /* Text tones, each at least 4.5:1 on --surface. */
   --rc-ink: #f0f2f6;
   --rc-ink-2: #aeb6c6;
@@ -82,6 +83,7 @@
   --color-rc-dim: var(--rc-dim);
   --color-rc-ink: var(--rc-ink);
   --color-rc-ink-2: var(--rc-ink-2);
+  --color-rc-comparison: var(--rc-comparison);
   --color-rc-ink-3: var(--rc-ink-3);
   --color-rc-red-text: var(--rc-red-text);
   --color-rc-gold: var(--rc-gold);
@@ -321,4 +323,23 @@ body {
 @utility wx-rain-streaks {
   background-image: repeating-linear-gradient(110deg, transparent 0 14px, rgba(76, 141, 255, 0.16) 14px 15px);
   background-size: 40px 120px;
+}
+
+/* Thin scrollbar for panels that scroll inside a card (FitAside) */
+@utility rc-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rc-dim) transparent;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--rc-dim);
+    border-radius: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
 }

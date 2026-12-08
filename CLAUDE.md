@@ -15,6 +15,16 @@ The November 2026 redesign, data platform and backend hardening are complete (fi
 - **Running locally:** `backend/.env` holds no production credentials; production values live in the untracked `backend/.env.production`, opted into with `.venv/bin/dotenv -f .env.production run -- …`. After `next dev`, delete the untracked `frontend/AGENTS.md` it writes.
 - **TDD:** write the failing test first for every model, hook, parser and resolver.
 
+## Documentation
+
+Docs ship in the same commit as the change, never later. Put this section in every subagent brief.
+
+- **`docs/CHANGELOG.md`:** one line per change a reader or operator would notice, under today's date, with the commit. The `commit-msg` hook refuses an app-code commit without it; `Changelog: skip — <reason>` in the message is the deliberate escape. The file merges with `merge=union`, so executors in worktrees add their own line.
+- **`README.md`:** features, screens, routes, setup, env vars, defaults. `backend/tests/test_main_app.py` fails when its API tables and the mounted routes differ.
+- **`docs/DECISIONS.md`:** every user decision or trade-off, and why. **`docs/REMOVED_FEATURES.md`:** anything removed. **`docs/DATA_SOURCES.md`:** any source or precedence change. **Plan `STATUS.md`:** the coordinator's row per task.
+- **This file:** any new lasting rule; delete rules that stop being true.
+- **Claude's memory:** at the end of each task, update the project or feedback memory and its `MEMORY.md` line with the new state and decisions; fix or delete stale ones. A hook in the local `.claude/settings.json` reminds after every `git commit`.
+
 ## Visual and design work
 
 The `design-director` skill (`.claude/skills/design-director/`) applies to new pages, components, charts, decks and reports. In this repo the design system below and the shipped pages win: elevate within them — hierarchy, spacing, data presentation — rather than inventing a new look. The logo is B1 "Apex" (`app/ui/BrandLockup.tsx`).

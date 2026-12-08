@@ -24,6 +24,7 @@ export interface RoundTick {
   round: number;
   run: boolean;
   team: string | null;
+  winnerCodes: string[];
   championWon: boolean;
   decider: boolean;
   /** Phones label only these rounds. */
@@ -160,6 +161,7 @@ export function roundTicks(d: SeasonDetail): RoundTick[] {
       round,
       run: winners !== undefined,
       team: winners?.[0].team ?? null,
+      winnerCodes: (winners ?? []).flatMap((winner) => (winner.winner_code ? [winner.winner_code] : [])),
       championWon: winners?.some((w) => w.winner === champion) ?? false,
       decider,
       keep: round === 1 || decider || round === d.round_count,

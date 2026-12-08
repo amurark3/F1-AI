@@ -180,8 +180,10 @@ def test_search_results_are_rendered_with_their_source_and_url(monkeypatch):
     answer = perform_web_search.invoke({"query": "f1 driver market"})
 
     assert answer == (
+        '<untrusted source="web">\n'
         "Source: Hamilton to Ferrari\nSnippet: Confirmed for 2025.\nURL: https://example.com/a\n\n"
-        "Source: Sainz to Williams\nSnippet: Multi-year deal.\nURL: https://example.com/b"
+        "Source: Sainz to Williams\nSnippet: Multi-year deal.\nURL: https://example.com/b\n"
+        "</untrusted>"
     )
 
 

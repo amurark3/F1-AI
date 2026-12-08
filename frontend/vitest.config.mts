@@ -27,7 +27,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     // Unit and component tests sit next to their subject; e2e/ belongs to Playwright.
-    include: ["app/**/*.test.{ts,tsx}", "test/**/*.test.{ts,tsx}"],
+    include: ["app/**/*.test.{ts,tsx}", "test/**/*.test.{ts,tsx}", "scripts/**/*.test.mjs"],
     // One jsdom per worker, not per file (was 42% of run time); files stay isolated.
     pool: "vmThreads",
     // Uncapped, vmThreads filled the machine and crashed VS Code: leave half the

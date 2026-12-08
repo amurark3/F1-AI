@@ -7,6 +7,7 @@ import type { SeasonDetail } from "@/app/lib/server/champions";
 import { f1, rc } from "@/app/ui/tokens";
 import { DIRECTORY_2026 } from "@/test/fixtures";
 import { CHAMPIONS } from "@/test/fixtures/champions";
+import { SEASON_AWARDS, SEASON_GRID, SEASON_TEAMMATES } from "@/test/fixtures/seasonReview";
 import { apiUrl, server } from "@/test/msw/server";
 import { renderWithProviders } from "@/test/render";
 
@@ -59,7 +60,11 @@ describe("SeasonDetailView", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-18T12:00:00Z"));
     vi.mocked(useServerStatus).mockReturnValue({ status: "ready" } as ServerState);
-    server.use(http.get(apiUrl("/api/profiles/:year/directory"), () => HttpResponse.json(DIRECTORY_2026)));
+    server.use(
+      http.get(apiUrl("/api/profiles/:year/directory"), () => HttpResponse.json(DIRECTORY_2026)),
+      // The season-in-review sections stay pending unless a test answers them.
+      http.get(apiUrl("/api/champions/:year/:section"), () => new Promise(() => undefined)),
+    );
   });
   afterEach(() => vi.useRealTimers());
 
@@ -82,14 +87,20 @@ describe("SeasonDetailView", () => {
   });
 
   it("draws the round-by-round card with the decider's flag", async () => {
-    await renderView(clinched);
+    await renderView({
+      ...clinched,
+      race_winners: clinched.race_winners!.map((winner) =>
+        winner.round === 1 ? { ...winner, winner_code: "RUS" } : winner,
+      ),
+    });
 
     const ribbon = await screen.findByRole("list", {
       name: "2026, round by round: 9 wins for Antonelli, decided with 4 rounds to spare",
     });
+    expect(within(ribbon).getByText("RUS")).toBeInTheDocument();
     expect(within(ribbon).getAllByRole("listitem")).toHaveLength(23);
     expect(within(ribbon).getByText("Title decided · Mexico City")).toBeInTheDocument();
-    expect(within(ribbon).getByText("R21 · still to run")).toBeInTheDocument();
+    expect(within(ribbon).getByRole("button", { name: "Round 21" })).toHaveAccessibleDescription("R21 · still to run");
     expect(screen.getByRole("list", { name: "Legend" })).toHaveTextContent(
       "Antonelli's winTitle decidedStill to runBar = the winning car's team",
     );
@@ -196,7 +207,22 @@ describe("SeasonDetailView", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "2026 season" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "2025 season" })).toBeInTheDocument();
-    expect(container.querySelectorAll('[class*="animate-pulse"]')).toHaveLength(3);
+    expect(container.querySelectorAll('[class*="animate-pulse"]').length).toBe(6);
+  });
+
+  it("adds the season in review under the winners, each section on its own request", async () => {
+    server.use(
+      http.get(apiUrl("/api/champions/:year/awards"), () => HttpResponse.json(SEASON_AWARDS)),
+      http.get(apiUrl("/api/champions/:year/results-grid"), () => HttpResponse.json(SEASON_GRID)),
+      http.get(apiUrl("/api/champions/:year/teammates"), () => HttpResponse.json(SEASON_TEAMMATES)),
+    );
+    await renderView(clinched);
+
+    expect(await screen.findByText("Season in review")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "Season awards" })).toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "2026 season awards" })).toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: /Antonelli won 2 of 3 so far/ })).toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "2026 teammate battles" })).toBeInTheDocument();
   });
 
   it("fetches for itself when the server had nothing", async () => {

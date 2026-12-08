@@ -7,37 +7,57 @@ import { getTeamColor } from "@/app/lib/teamColors";
 import { Legend } from "@/app/ui/Legend";
 import { PanelHeading } from "@/app/ui/PanelHeading";
 import { Section } from "@/app/ui/section/Section";
+import { Tooltip } from "@/app/ui/Tooltip";
 
 import { useSeasonDetail } from "../useChampionsSections";
 
 import { ribbonLegend, ribbonTitle, roundTicks, type RoundTick } from "./seasonDetailModel";
 
 const FLAG =
-  "absolute -top-9 whitespace-nowrap font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.12em] text-rc-gold";
+  "absolute -top-9 lg:-top-14 whitespace-nowrap font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.12em] text-rc-gold";
 
 function Tick({ tick }: { tick: RoundTick }) {
   return (
-    <li title={tick.tip} className="relative grid grid-rows-[12px_28px_auto] items-end">
-      <span className="sr-only">{tick.tip}</span>
-      {tick.decider && <i aria-hidden="true" className="absolute -top-6 left-1/2 -ml-px h-9 w-0.5 bg-rc-gold" />}
+    <li className="relative grid grid-rows-[12px_28px_auto] lg:grid-rows-[20px_12px_28px_auto] items-end">
+      {tick.decider && (
+        <i aria-hidden="true" className="absolute -top-6 left-1/2 -ml-px h-9 lg:-top-10 lg:h-[54px] w-0.5 bg-rc-gold" />
+      )}
       {tick.flag && (
         <span className={`${FLAG} ${tick.flag.side === "end" ? "right-1/2 -mr-px" : "left-1/2 -ml-px"}`}>
           {tick.flag.text}
         </span>
       )}
+      <span
+        aria-hidden="true"
+        className="relative z-[1] hidden justify-self-center bg-(--surface) text-center font-mono text-[11px] font-semibold leading-none text-rc-ink-2 lg:block"
+      >
+        {tick.winnerCodes.map((code) => (
+          <span key={code} className="block">
+            {code}
+          </span>
+        ))}
+      </span>
       <i
         aria-hidden="true"
         className={`size-[5px] self-center justify-self-center rounded-full ${tick.championWon ? "relative z-[1] bg-rc-ink" : ""}`}
       />
-      {tick.run ? (
-        <b
-          aria-hidden="true"
-          className="block h-7 rounded-[2px] opacity-90"
-          style={{ backgroundColor: getTeamColor(tick.team ?? "") }}
-        />
-      ) : (
-        <b aria-hidden="true" className="block h-2.5 rounded-[2px] bg-rc-dim" />
-      )}
+      <Tooltip
+        aria-label={`Round ${tick.round}`}
+        className="flex h-7 w-full items-end rounded-sm focus-visible:-outline-offset-2"
+        label={
+          tick.run ? (
+            <span
+              aria-hidden="true"
+              className="block h-7 w-full rounded-[2px] opacity-90"
+              style={{ backgroundColor: getTeamColor(tick.team ?? "") }}
+            />
+          ) : (
+            <span aria-hidden="true" className="block h-2.5 w-full rounded-[2px] bg-rc-dim" />
+          )
+        }
+      >
+        {tick.tip}
+      </Tooltip>
       <span
         aria-hidden="true"
         className={`mt-2 block text-center font-mono text-[10px] leading-none ${
@@ -57,7 +77,7 @@ function Ribbon({ d, driver }: { d: SeasonDetail; driver: DriverChampion }) {
       <PanelHeading eyebrow="Round by round" title={title} />
       <ol
         aria-label={`${d.season}, round by round: ${title}`}
-        className="mt-[18px] grid gap-0.5 pt-9 sm:gap-1"
+        className="mt-[18px] grid gap-0.5 pt-9 sm:gap-1 lg:pt-14"
         style={{ gridTemplateColumns: `repeat(${d.round_count}, minmax(0, 1fr))` }}
       >
         {roundTicks(d).map((tick) => (

@@ -56,20 +56,30 @@ describe("PodiumPanel", () => {
     renderWithProviders(<PodiumPanel podium={[]} driverLookup={{}} />);
 
     expect(screen.getByText("Run the model to create a podium snapshot.")).toBeVisible();
-    expect(screen.getByText("-% confidence")).toBeVisible();
   });
 
-  it("shows the called podium with its model-summary confidence and the leader's attribution", () => {
-    const podium = PREDICTION_REVIEW_R19.predictions.slice(0, 3);
+  it("shows the called podium with its calibrated podium chances and the leader's attribution", () => {
+    const podium = PREDICTION_REVIEW_R19.predictions
+      .slice(0, 3)
+      .map((row, index) => ({ ...row, podium_pct: 71 - index }));
     renderWithProviders(
       <PodiumPanel
         podium={podium}
         driverLookup={{}}
-        data={{ ...PREDICTION_REVIEW_R19, model_summary: { average_top3_confidence: 81 } }}
+        data={{
+          ...PREDICTION_REVIEW_R19,
+          probabilities: {
+            simulations: 10000,
+            calibrated_on_races: 135,
+            method: "plackett-luce+isotonic",
+            calibration_generated_at: "2026-12-01T00:00:00Z",
+          },
+        }}
       />,
     );
 
-    expect(screen.getByText("81% confidence")).toBeVisible();
+    expect(screen.getByText("calibrated on 135 races")).toBeVisible();
+    expect(screen.getByText("71%")).toBeVisible();
     expect(screen.getByText(/Why the model picks/)).toBeVisible();
   });
 
@@ -78,5 +88,7 @@ describe("PodiumPanel", () => {
     renderWithProviders(<PodiumPanel podium={podium} driverLookup={{}} />);
 
     expect(screen.queryByText(/Why the model picks/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/calibrated on/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("—")).toHaveLength(3);
   });
 });

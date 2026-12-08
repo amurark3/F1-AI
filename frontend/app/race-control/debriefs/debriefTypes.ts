@@ -163,3 +163,28 @@ export interface DebriefRadio {
   moments: RadioMoment[];
   unattached: RadioClip[];
 }
+
+export interface PaceFinish {
+  position: number | null;
+  status: "finished" | "dnf" | "dsq" | "dns" | "nc";
+}
+
+export interface PaceDriver {
+  driver_code: string;
+  /** Seconds a lap behind the fastest corrected driver. */
+  corrected_s: number;
+  /** The same gap on the uncorrected median of the same laps. */
+  raw_s: number;
+  laps_used: number;
+  finish: PaceFinish | null;
+  quali: { gap_pct: number; rank: number; phase: "Q1" | "Q2" | "Q3" } | null;
+}
+
+/** `/debrief/{year}/{round}/pace`: ranked drivers fastest first. */
+export interface RacePace {
+  drivers: PaceDriver[];
+  race_gap_pct: Record<string, number>;
+  fuel_s_per_lap: number | null;
+  traffic_filter: boolean;
+  too_few_laps: string[];
+}

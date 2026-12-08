@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 import structlog
 
 from app.api.llm import available_providers, build_chat_llm, is_provider_failure, mark_unavailable, message_text
+from app.api.llm_budget import spend_llm_call
 from app.data.analysis_cache import analysis_cache
 from app.services.rulebook_decisions import ARTICLE_CODE, cites
 from app.services.rulebook_text import computed_summary, keyword_summary
@@ -157,6 +158,7 @@ def _ask(messages: list[BaseMessage]) -> str | None:
         return None
     for provider in providers:
         try:
+            spend_llm_call()
             return message_text(build_chat_llm(provider).invoke(messages))
         except Exception as exc:
             logger.warning("rulebook.answer.llm_failed", provider=provider.name, error_type=type(exc).__name__)

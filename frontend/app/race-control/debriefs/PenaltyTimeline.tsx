@@ -7,7 +7,7 @@ import { penaltySub, penaltyTitle } from "./lapsModel";
 
 import type { DebriefPenalties, InRacePenalty, PostRacePenalty } from "./debriefTypes";
 
-const CARD = "rounded-md border border-rc-line bg-(--surface) p-5 sm:p-6";
+const CARD = "rounded-md border border-rc-line bg-(--surface) p-5 sm:p-6 lg:flex lg:h-full lg:min-h-0 lg:flex-col";
 
 function Row({
   lap,
@@ -53,6 +53,7 @@ export function PenaltyTimeline({ penalties }: { penalties: DebriefPenalties }) 
   return (
     <div className={CARD}>
       <PanelHeading
+        className="shrink-0"
         eyebrow="Penalties"
         title={penalties.available ? penaltyTitle(penalties) : undefined}
         sub={penalties.available ? penaltySub(penalties) : undefined}
@@ -61,28 +62,30 @@ export function PenaltyTimeline({ penalties }: { penalties: DebriefPenalties }) 
         <p className="text-sm text-rc-ink-3">OpenF1 has no race control record for this race.</p>
       )}
       {!empty && (
-        <ol aria-label="Penalties">
-          {penalties.in_race.map((row) => (
-            <Row
-              key={`in-${row.car}-${row.lap}-${row.penalty}`}
-              lap={row.lap === null ? "In race" : `L${row.lap}`}
-              code={row.driver_code}
-              name={row.driver_name}
-              tag={tagOf(row.seconds, row.penalty)}
-              detail={inRaceDetail(row)}
-            />
-          ))}
-          {penalties.post_race.map((row) => (
-            <Row
-              key={`post-${row.driver_code}-${row.document}-${row.ruling}`}
-              lap="Post-race"
-              code={row.driver_code}
-              name={row.driver_name}
-              tag={tagOf(row.seconds, row.ruling)}
-              detail={postRaceDetail(row)}
-            />
-          ))}
-        </ol>
+        <div role="region" aria-label="Penalty timeline" className="rc-scroll lg:overflow-y-auto">
+          <ol aria-label="Penalties">
+            {penalties.in_race.map((row) => (
+              <Row
+                key={`in-${row.car}-${row.lap}-${row.penalty}`}
+                lap={row.lap === null ? "In race" : `L${row.lap}`}
+                code={row.driver_code}
+                name={row.driver_name}
+                tag={tagOf(row.seconds, row.penalty)}
+                detail={inRaceDetail(row)}
+              />
+            ))}
+            {penalties.post_race.map((row) => (
+              <Row
+                key={`post-${row.driver_code}-${row.document}-${row.ruling}`}
+                lap="Post-race"
+                code={row.driver_code}
+                name={row.driver_name}
+                tag={tagOf(row.seconds, row.ruling)}
+                detail={postRaceDetail(row)}
+              />
+            ))}
+          </ol>
+        </div>
       )}
     </div>
   );

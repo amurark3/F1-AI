@@ -1,7 +1,7 @@
 """Tests for app.api.tools.predictions — the briefing the model reads out.
 
 Both tools are pure presentation over a service call, and that is exactly where
-a prediction turns into a false statement: a dropped confidence range reads as
+a prediction turns into a false statement: a dropped probability note reads as
 certainty, a missing warning hides that the model ran on stale data, and an
 absent accuracy line lets the assistant claim a track record it does not have.
 
@@ -34,8 +34,6 @@ def _driver(position: int, **fields) -> dict:
         "position": position,
         "driver_name": f"Driver {position}",
         "team": "Red Bull",
-        "confidence_low": 60,
-        "confidence_high": 80,
         "factors": ["strong quali pace", "good tyre life"],
     }
     return {**base, **fields}
@@ -112,7 +110,7 @@ def test_a_full_grid_prediction_leads_with_the_pick_and_the_podium(monkeypatch):
     briefing = get_race_predictions.invoke({"year": 2026, "round_num": 4})
 
     assert briefing.startswith("### Race Prediction: Monaco Grand Prix 2026")
-    assert "**D1** (Red Bull) is my top pick for the win with 60-80% confidence." in briefing
+    assert "**D1** (Red Bull) is my top pick for the win." in briefing
     assert "Predicted podium: D1, D2, D3" in briefing
     assert "**Data sources:** f1db, fastf1" in briefing
 
@@ -129,10 +127,10 @@ def test_the_top_five_get_their_reasoning_and_the_rest_get_a_table(monkeypatch):
 
     briefing = get_race_predictions.invoke({"year": 2026, "round_num": 4})
 
-    assert "**P5. Driver 5** (Red Bull) [60-80% confidence]" in briefing
+    assert "**P5. Driver 5** (Red Bull)" in briefing
     assert "  Key factors: strong quali pace; good tyre life" in briefing
     assert "#### Positions 6-20" in briefing
-    assert "| P6 | Driver 6 | Red Bull | 60-80% |" in briefing
+    assert "| P6 | Driver 6 | Red Bull |" in briefing
     # A driver in the summary table must not also get a detail block.
     assert "**P6. Driver 6**" not in briefing
 
@@ -457,3 +455,36 @@ def test_a_failed_analysis_carries_no_provenance(monkeypatch):
     _install_strategy(monkeypatch, {"error": "No data"})
 
     assert type(get_pit_strategy.invoke({"year": 2026, "round_num": 4})) is str
+
+
+def test_the_tool_reports_probabilities_and_the_method(monkeypatch):
+    rows = [
+        _driver(
+            1,
+            driver_name="Norris",
+            win_pct=34.0,
+            podium_pct=71.0,
+            points_pct=95.0,
+            finish_p10=1,
+            finish_p90=4,
+        ),
+        _driver(2, driver_name="Piastri", win_pct=None, podium_pct=None, finish_p10=None, finish_p90=None),
+    ]
+    probabilities = {"simulations": 10000, "calibrated_on_races": 135, "method": "plackett-luce+isotonic"}
+    _install_prediction(monkeypatch, {"predictions": rows, "probabilities": probabilities})
+
+    text = str(get_race_predictions.invoke({"year": 2026, "round_num": 3}))
+
+    assert "Norris: 34% win, 71% podium, likely P1\u2013P4 (calibrated over 135 races)" in text
+    assert "Piastri: no calibrated probabilities" in text
+    assert "Simulated finishes calibrated against 135 past races, not a certainty" in text
+
+
+def test_the_tool_says_probabilities_are_unavailable_without_calibration(monkeypatch):
+    rows = [_driver(1, win_pct=None, finish_p10=None, finish_p90=None)]
+    _install_prediction(monkeypatch, {"predictions": rows, "probabilities": None})
+
+    text = str(get_race_predictions.invoke({"year": 2026, "round_num": 3}))
+
+    assert "Probabilities are not available" in text
+    assert "% win" not in text

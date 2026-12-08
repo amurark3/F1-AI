@@ -227,6 +227,25 @@ describe("slopeItems", () => {
     expect(byId("VER")?.incomplete).toBeUndefined();
   });
 
+  it("uses the four largest classified changes and dashes teammates among them", () => {
+    const classification = Array.from({ length: 5 }, (_, index) =>
+      row({
+        driver_code: `CAR${index}`,
+        team: "McLaren",
+        grid: 20 - index,
+        position: index + 1,
+      }),
+    );
+    const lines = slopeItems(summary({ classification }));
+    expect(lines.map(({ highlight, dashed }) => [highlight, dashed])).toEqual([
+      [true, false],
+      [true, true],
+      [true, true],
+      [true, true],
+      [false, undefined],
+    ]);
+  });
+
   it("starts a pit-lane car behind the field and says so", () => {
     expect(byId("LAW")).toMatchObject({ start: 22, end: 7, startText: "PL" });
   });

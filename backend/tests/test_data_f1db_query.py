@@ -12,6 +12,7 @@ from __future__ import annotations
 import sqlite3
 
 import pytest
+import structlog
 
 from app.data import f1db_query
 from app.data.f1db_query import QueryValidationError, run_readonly_query, validate_query
@@ -152,6 +153,7 @@ def test_run_readonly_query_keeps_an_explicit_limit(fake_f1db):
 
     assert result["sql"] == "SELECT id FROM driver LIMIT 1"
     assert result["row_count"] == 1
+    assert result["row_count"] == 1
 
 
 @pytest.mark.integration
@@ -220,6 +222,12 @@ def test_run_readonly_query_clears_the_progress_handler_after_a_failure(fake_f1d
         def set_progress_handler(self, handler, n):
             cleared.append(handler)
             return self._conn.set_progress_handler(handler, n)
+
+        def set_authorizer(self, hook):
+            return self._conn.set_authorizer(hook)
+
+        def setlimit(self, category, limit):
+            return self._conn.setlimit(category, limit)
 
         def execute(self, *args):
             return self._conn.execute(*args)
@@ -362,3 +370,61 @@ def test_constructor_names_lists_every_team_in_the_dataset(fake_f1db):
 @pytest.mark.integration
 def test_constructor_names_is_empty_for_an_empty_dataset(empty_f1db):
     assert f1db_query.constructor_names() == frozenset()
+
+
+# ---------------------------------------------------------------------------
+# SQLite authorizer — second layer under the regex guard
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.integration
+def test_load_extension_is_refused_by_sqlite_itself(fake_f1db):
+    with pytest.raises(QueryValidationError, match="not allowed"):
+        run_readonly_query("SELECT load_extension('x')")
+
+
+@pytest.mark.integration
+def test_a_recursive_cte_still_runs(fake_f1db):
+    out = run_readonly_query("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<3) SELECT i FROM n")
+    assert [r["i"] for r in out["rows"]] == [1, 2, 3]
+
+
+@pytest.mark.integration
+def test_a_denied_operation_is_logged_as_a_security_event(fake_f1db):
+    with structlog.testing.capture_logs() as logs, pytest.raises(QueryValidationError):
+        run_readonly_query("SELECT load_extension('x')")
+    assert logs[-1]["event"] == "security.sql_denied"
+    assert isinstance(logs[-1]["action"], int)
+
+
+@pytest.mark.integration
+def test_other_database_errors_still_propagate(fake_f1db):
+    with pytest.raises(sqlite3.OperationalError):
+        run_readonly_query("SELECT * FROM no_such_table")
+
+
+def test_the_authorizer_denies_anything_that_is_not_a_read():
+    assert f1db_query._authorize(sqlite3.SQLITE_INSERT, "t", None, "main", None) == sqlite3.SQLITE_DENY
+    assert f1db_query._authorize(sqlite3.SQLITE_SELECT, None, None, None, None) == sqlite3.SQLITE_OK
+    assert f1db_query._authorize(sqlite3.SQLITE_FUNCTION, None, "count", None, None) == sqlite3.SQLITE_OK
+    assert f1db_query._authorize(sqlite3.SQLITE_FUNCTION, None, "ReadFile", None, None) == sqlite3.SQLITE_DENY
+
+
+@pytest.mark.integration
+def test_a_huge_value_is_refused(fake_f1db):
+    with structlog.testing.capture_logs() as logs, pytest.raises(QueryValidationError, match="too large"):
+        run_readonly_query("SELECT randomblob(2000000)")
+    assert logs[-1]["event"] == "security.sql_denied"
+    assert logs[-1]["reason"] == "too_large"
+
+
+@pytest.mark.unit
+def test_pragma_table_functions_are_refused():
+    with pytest.raises(QueryValidationError):
+        validate_query("SELECT * FROM pragma_database_list")
+
+
+@pytest.mark.integration
+def test_a_limit_word_in_a_string_does_not_lift_the_cap(fake_f1db):
+    out = run_readonly_query("SELECT id, 'limit' AS limit_note FROM driver", max_rows=1)
+    assert out["row_count"] == 1

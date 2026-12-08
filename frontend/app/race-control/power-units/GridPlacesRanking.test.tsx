@@ -64,7 +64,7 @@ describe("GridPlacesRanking", () => {
 
     expect(screen.getByText("Car 6")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "One car, two drivers" })).toBeInTheDocument();
-    const story = screen.getByText("Car 6").closest("figure")!.querySelectorAll("p")[1];
+    const story = screen.getByText("Car 6").closest("aside")!.querySelectorAll("p")[1];
     expect(story.textContent).toBe(
       "Hadjar raced it as #6 in every round so far except R12–R14, when Lawson (#30) stood in. Elements belong to the car, so the penalties follow the car, never the driver.",
     );
@@ -74,7 +74,7 @@ describe("GridPlacesRanking", () => {
     await renderRanking(onlySeat51());
 
     expect(screen.getByRole("heading", { name: "One car, three drivers" })).toBeInTheDocument();
-    expect(screen.getByText("Car 51").closest("figure")?.textContent).toMatch(
+    expect(screen.getByText("Car 51").closest("aside")?.textContent).toMatch(
       /\(#\d+, R19\) and .*\(#\d+, R20\) stood in/,
     );
   });

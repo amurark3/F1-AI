@@ -14,10 +14,15 @@ const BAR: Record<TickState, string> = {
 /** Taller, never recoloured: a won round keeps its team's colour, any other reads white. Red would read as Ferrari. */
 const SELECTED_BAR = "h-[38px] w-[7px]";
 const TIP_ALIGN = { start: "translate-x-0", center: "-translate-x-1/2", end: "-translate-x-full" } as const;
-/** Below this distance along the rail the selected round's label would sit on the key, so the key moves right. */
-const KEY_SPAN = 25;
+/**
+ * Back-to-back races sit 7 days apart, 2.3 % of a March–December rail; a 3-letter code (~18 px) and a 6 px gap fit
+ * there from a 1050 px rail. Narrower, only the selected round's code shows and the tip names the rest.
+ */
+const CODE = "font-mono text-[10px] font-semibold leading-none";
+const OTHER_CODE = `${CODE} bottom-7 hidden text-rc-ink-3 @min-[1050px]:block`;
+const SELECTED_CODE = `${CODE} bottom-11 text-rc-ink`;
 
-const CAPTION = "font-mono text-[9px] uppercase leading-none tracking-[0.16em] text-rc-ink-3";
+export const CAPTION = "font-mono text-[9px] uppercase leading-none tracking-[0.16em] text-rc-ink-3";
 
 function Tick({ tick, index, id, selected }: { tick: RailTick; index: number; id: string; selected: boolean }) {
   return (
@@ -30,6 +35,11 @@ function Tick({ tick, index, id, selected }: { tick: RailTick; index: number; id
       style={{ left: `${tick.left}%` }}
       className="absolute bottom-0 flex h-full w-3.5 -translate-x-1/2 cursor-pointer items-end justify-center"
     >
+      {tick.winnerCode && (
+        <span aria-hidden="true" className={`absolute ${selected ? SELECTED_CODE : OTHER_CODE}`}>
+          {tick.winnerCode}
+        </span>
+      )}
       <span
         className={`rounded-[1px] ${selected ? `${SELECTED_BAR} ${tick.color === null ? "bg-rc-ink" : ""}` : BAR[tick.state]}`}
         style={tick.color === null ? undefined : { backgroundColor: tick.color }}
@@ -44,10 +54,12 @@ function RailTip({ tick }: { tick: RailTick }) {
     <div
       aria-hidden="true"
       style={{ left: `${tick.left}%` }}
-      className={`absolute bottom-[62px] z-10 hidden whitespace-nowrap rounded border border-rc-line bg-rc-raised px-2.5 py-2 text-xs leading-snug text-rc-ink sm:block ${TIP_ALIGN[tipAlign(tick.left)]}`}
+      className={`pointer-events-none absolute bottom-[70px] z-10 max-w-full whitespace-nowrap rounded border border-rc-line bg-rc-raised px-2.5 py-2 text-xs leading-snug text-rc-ink ${TIP_ALIGN[tipAlign(tick.left)]}`}
     >
-      <span className="block font-mono text-[10px] uppercase tracking-[0.08em] text-rc-ink-3">{tick.title}</span>
-      <span className="font-medium">{tick.detail}</span>
+      <span className="block truncate font-mono text-[10px] uppercase tracking-[0.08em] text-rc-ink-3">
+        {tick.title}
+      </span>
+      <span className="block truncate font-medium">{tick.detail}</span>
     </div>
   );
 }
@@ -68,19 +80,13 @@ export function SeasonRail({ rail, year, selected, onSelect }: SeasonRailProps) 
   const id = useId();
   const keys = useActiveOption(rail.ticks.length, selected, onSelect);
   const [hovered, setHovered] = useState<number | null>(null);
-  const shown = hovered ?? keys.active;
-  const current = selected === -1 ? null : rail.ticks[selected];
+  const shown = rail.ticks[hovered ?? keys.active ?? -1];
 
   return (
     // `overflow-x-clip` keeps the last month's label from widening a phone's page; the tip may still rise above.
-    <div className="relative h-[84px] overflow-x-clip">
-      <span
-        aria-hidden="true"
-        className={`absolute top-0 hidden sm:block ${(current?.left ?? 100) < KEY_SPAN ? "right-0" : "left-0"} ${CAPTION}`}
-      >
-        Tick colour · winning team
-      </span>
-      <div aria-hidden="true" className="absolute inset-x-0 top-[54px] h-px bg-rc-line" />
+    // The rail is its own container: whether every winner's code fits depends on its width, not the window's.
+    <div className="@container relative h-[84px] overflow-x-clip">
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-[29px] h-px bg-rc-line" />
       {rail.months.map((month) => (
         <span
           key={month.label}
@@ -91,27 +97,22 @@ export function SeasonRail({ rail, year, selected, onSelect }: SeasonRailProps) 
           {month.label}
         </span>
       ))}
-      {current ? (
-        <span
-          aria-hidden="true"
-          style={{ left: `${current.left}%` }}
-          className="absolute -top-0.5 -translate-x-1/2 font-mono text-[10px] font-semibold leading-none tracking-[0.1em] text-rc-ink"
-        >
-          R{current.race.round}
-        </span>
-      ) : null}
       <div
         role="listbox"
         tabIndex={0}
         aria-label={`${year} season rounds`}
         aria-activedescendant={keys.active === null ? undefined : `${id}-${keys.active}`}
         onFocus={keys.onFocus}
-        onBlur={keys.reset}
+        onBlur={() => {
+          keys.reset();
+          setHovered(null);
+        }}
         onKeyDown={keys.onKeyDown}
         onClick={(event) => {
           const index = optionIndex(event.target);
           if (index === null) return;
           keys.reset();
+          setHovered(index);
           onSelect(index);
         }}
         onPointerMove={(event) => setHovered(optionIndex(event.target))}
@@ -122,7 +123,7 @@ export function SeasonRail({ rail, year, selected, onSelect }: SeasonRailProps) 
           <Tick key={tick.race.round} tick={tick} index={index} id={`${id}-${index}`} selected={index === selected} />
         ))}
       </div>
-      {shown === null ? null : <RailTip tick={rail.ticks[shown]} />}
+      {shown ? <RailTip tick={shown} /> : null}
     </div>
   );
 }

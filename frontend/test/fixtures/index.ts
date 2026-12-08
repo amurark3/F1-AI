@@ -202,6 +202,10 @@
  *
  * - `weekend-feed-2026-r19.json`: `GET /api/weekend/2026/19/feed`, the Mexico City 2026 documents as fia.com served them, fetched 2026-11-18.
  *
+ * Title odds (Feature 2):
+ *
+ * - `title-odds-2026.json`: the `GET /api/standings/2026/title-odds?kind=drivers` contract filled with the prototype model's odds (rounds 1-19, `docs/plans/season-and-beyond/odds-mockup.html`). Not a backend capture: replace it with one once the endpoint ships.
+ *
  * Re-capture rather than hand-edit: a fixture is evidence of what the backend
  * sends, never an invented case.
  */
@@ -225,6 +229,7 @@ import type {
 } from "@/app/race-control/profiles/profilesModel";
 import type { StandingsProgression } from "@/app/race-control/standings/standingsModel";
 import type { TeamsResponse } from "@/app/race-control/standings/teamsModel";
+import type { TitleOddsResponse } from "@/app/race-control/standings/titleOddsModel";
 import type { WeekendFeed } from "@/app/race-control/weekend/fiaFeedModel";
 import type { PodiumPick } from "@/app/race-control/weekend/PodiumPanel";
 import type { HeroRace } from "@/app/race-control/weekend/WeekendHero";
@@ -267,12 +272,14 @@ import standingsProgression2026 from "./standings-progression-2026.json";
 import startingGrids2026 from "./starting-grids-2026.json";
 import strategyPanels2026 from "./strategy-panels-2026.json";
 import teams2026 from "./teams-2026.json";
+import titleOdds2026 from "./title-odds-2026.json";
 import weekendFeed2026R19 from "./weekend-feed-2026-r19.json";
 import weekendSessions2026 from "./weekend-sessions-2026.json";
 
 // JSON imports widen string unions (`role: string`), hence the assertions.
 export const TEAMS_2026 = teams2026 as TeamsResponse;
 export const STANDINGS_PROGRESSION_2026 = standingsProgression2026 as StandingsProgression;
+export const TITLE_ODDS_2026 = titleOdds2026 as TitleOddsResponse;
 export const POWER_UNITS_2026 = powerUnits2026 as unknown as PowerUnitsResponse;
 export const DIRECTORY_2026 = directory2026 as SeasonDirectory;
 export const DIRECTORY_2023 = directory2023 as SeasonDirectory;

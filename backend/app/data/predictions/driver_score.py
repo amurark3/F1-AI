@@ -18,7 +18,6 @@ from app.data.predictions.form import _load_recent_form
 from app.data.predictions.model import _ml_explanation, _ml_finish_score
 from app.data.predictions.scoring import (
     FactorInputs,
-    _compute_confidence,
     _generate_factors,
     _get_team_position,
     _safe_mean,
@@ -106,21 +105,6 @@ def _weighted_heuristic_score(weights: Mapping[str, float], measures: Mapping[st
     if "grid_delta" in weights:
         score -= weights["grid_delta"] * measures["grid_delta"]
     return score
-
-
-def _confidence_signals(measures: Mapping[str, float | None], *, has_recent: bool, has_circuit: bool) -> list[float]:
-    """Collect the inputs whose spread determines the confidence band."""
-    signals = [float(measures["qualifying"])]
-    if measures["sprint_position"] is not None:
-        signals.append(float(measures["sprint_position"]))
-    if has_recent:
-        signals.append(measures["recent_form"])
-    if has_circuit:
-        signals.append(measures["circuit_history"])
-    signals.append(float(measures["team_strength"]))
-    if measures["ml_score"] is not None:
-        signals.append(measures["ml_score"])
-    return signals
 
 
 def _model_reasoning(ml_features: dict[str, float], *, is_pre_qualifying: bool) -> tuple[list[dict] | None, list[str]]:
@@ -219,11 +203,6 @@ def score_driver(driver: Mapping[str, Any], signals: RaceSignals) -> DriverScore
     if used_adaptive:
         score += signals.adaptive_weight * correction["correction"]
 
-    confidence_low, confidence_high = _compute_confidence(
-        _confidence_signals(measures, has_recent=bool(recent_positions), has_circuit=bool(driver_circuit)),
-        signals.is_pre_qualifying,
-    )
-
     heuristic_factors = _generate_factors(
         FactorInputs(
             quali_pos=quali_pos,
@@ -262,8 +241,6 @@ def score_driver(driver: Mapping[str, Any], signals: RaceSignals) -> DriverScore
             "sprint_pos": sprint_pos,
             "team_pos": team_pos,
             "driver_standing": driver_standing,
-            "confidence_low": confidence_low,
-            "confidence_high": confidence_high,
             "factors": factors,
             "model_attribution": model_attribution,
         },

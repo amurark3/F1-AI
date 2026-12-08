@@ -84,3 +84,26 @@ describe("a small chart", () => {
     expect(geometry.leaders[0].color).toBe(getTeamColor(""));
   });
 });
+
+it("dashes the second teammate among the lap leaders", () => {
+  const data = race({
+    drivers: [driver("AAA", { team: "McLaren" }), driver("BBB", { team: "McLaren" })],
+    laps: [lap(1, ["AAA", "BBB"]), lap(2, ["BBB", "AAA"])],
+  });
+  expect(chartGeometry(data).lines.map(({ code, dashed }) => [code, dashed])).toEqual([
+    ["AAA", false],
+    ["BBB", true],
+  ]);
+});
+
+it("labels every leader and limits livery colours to four", () => {
+  const codes = ["AAA", "BBB", "CCC", "DDD", "EEE"];
+  const data = race({
+    drivers: codes.map((code) => driver(code, { team: "McLaren" })),
+    laps: codes.map((code, index) => lap(index + 1, [code])),
+    total_laps: codes.length,
+  });
+  const geometry = chartGeometry(data);
+  expect(geometry.labels).toHaveLength(5);
+  expect(geometry.leaders.at(-1)).toMatchObject({ code: "EEE", color: rc.dim, dashed: false });
+});

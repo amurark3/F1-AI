@@ -19,6 +19,7 @@ from app.data.predictions.incidents import _classify_status
 from app.data.predictions.phases import trim_snapshots
 from app.data.race_classification import JOLPICA_SOURCE, RaceClassification, race_classification
 from app.data.store import DOCUMENT_PREDICTION_HISTORY, document_store
+from app.ml.monitor import check_history_drift
 
 logger = structlog.get_logger()
 
@@ -93,12 +94,19 @@ def prediction_call(predictions: dict) -> dict | None:
         for entry in predictions.get("risk_predictions", [])
         if entry.get("driver_code")
     }
+    # Fractions, as the drift monitor scores them; absent (never zeros) without a calibration.
+    podium = {
+        entry["driver_code"]: entry["podium_pct"] / 100
+        for entry in predictions.get("predictions", [])
+        if entry.get("driver_code") and entry.get("podium_pct") is not None
+    }
     return {
         "generated_at": predictions.get("generated_at", datetime.now(UTC).isoformat()),
         "prediction_phase": predictions.get("prediction_phase"),
         "data_sources": predictions.get("data_sources") or [],
         "predicted_positions": predicted_positions,
         "risk_predictions": risk_predictions,
+        **({"podium_probabilities": podium} if podium else {}),
     }
 
 
@@ -296,6 +304,7 @@ def record_actual_result(year: int, round_num: int) -> None:
             entry = history[key]
             history[key] = {**entry, **actual_fields(entry, classification)}
             _save_prediction_history(history)
+            check_history_drift(history)
             logger.info(
                 "predictions.actual_recorded",
                 key=key,

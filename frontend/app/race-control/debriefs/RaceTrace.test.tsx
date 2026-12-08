@@ -46,6 +46,13 @@ describe("RaceTrace", () => {
     expect(within(legend).getByText("Red flag")).toBeInTheDocument();
   });
 
+  it("shows the second podium teammate dashed in both the plot and the legend", () => {
+    const laps = { ...LAPS, drivers: LAPS.drivers.map((driver) => ({ ...driver, team: "McLaren" })) };
+    const { container } = renderWithProviders(<RaceTrace year={2026} laps={laps} round={19} />);
+    expect(container.querySelectorAll('path[stroke-dasharray="6 4"]')).toHaveLength(2);
+    expect(screen.getByRole("list", { name: "Race trace" })).toHaveTextContent("(dashed)");
+  });
+
   it("gives the same numbers as a table for a screen reader", () => {
     renderWithProviders(<RaceTrace year={2026} laps={LAPS} round={19} />);
 

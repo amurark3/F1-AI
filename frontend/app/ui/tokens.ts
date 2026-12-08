@@ -33,6 +33,8 @@ export const rc = {
   sector1: "#3fc6dc",
   sector2: "#e46fc0",
   sector3: "#ff9a4d",
+  /** Head-to-head driver B when driver A's livery is close to white; no team wears it. */
+  comparison: "#f800b8",
   /** Primary text. */
   ink: "#f0f2f6",
   /** Secondary text. */

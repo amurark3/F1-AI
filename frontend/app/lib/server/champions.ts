@@ -87,6 +87,7 @@ export interface RaceWinner {
   race_name: string;
   date: string | null;
   winner: string;
+  winner_code?: string | null;
   /** f1db ids, so the current season's winners can link to their pages. */
   driver_id?: string | null;
   team: string | null;
@@ -103,6 +104,102 @@ export interface SeasonDetail {
   decided_at: TitleDecider | null;
   runner_up: { name: string; last_name: string | null; points: number } | null;
   race_winners?: RaceWinner[];
+  error?: string;
+}
+
+/** A driver as the season-review payloads carry one (canonical f1db). */
+export interface ReviewDriver {
+  driver_id: string;
+  name: string;
+  last_name: string | null;
+  code: string | null;
+  team_id: string | null;
+  /** f1db's constructor name for `team_id`. */
+  team_name: string;
+}
+
+export interface Award {
+  id: string;
+  label: string;
+  /** A number; `average_finish` is a float where lower is better. */
+  value: number;
+  /** "wins", "avg", "of 22": always filled in. */
+  unit: string;
+  winners: ReviewDriver[];
+  next: { driver: ReviewDriver; value: number } | null;
+  note: string | null;
+}
+
+/** `GET /api/champions/{year}/awards`. */
+export interface SeasonAwards {
+  year: number;
+  rounds_run: number;
+  rounds_total: number;
+  provisional: boolean;
+  awards: Award[];
+  error?: string;
+}
+
+export interface GridRound {
+  round: number;
+  /** Three-letter circuit code. */
+  code: string;
+  name: string;
+  run: boolean;
+}
+
+export interface GridResult {
+  round: number;
+  /** Null when unclassified; `text` is then f1db's `position_text` (DNF, DNS, DSQ, NC ...). */
+  position: number | null;
+  text: string;
+  points: number;
+  team_id: string | null;
+}
+
+export interface GridDriver {
+  driver: ReviewDriver;
+  position: number;
+  points: number;
+  /** Only the rounds the driver took part in. */
+  results: GridResult[];
+}
+
+/** `GET /api/champions/{year}/results-grid`. */
+export interface SeasonResultsGrid {
+  year: number;
+  rounds_run: number;
+  rounds_total: number;
+  provisional: boolean;
+  rounds: GridRound[];
+  drivers: GridDriver[];
+  error?: string;
+}
+
+export interface TeammateBattle {
+  team_id: string;
+  team_name: string;
+  position: number;
+  shared_races: number;
+  /** [higher in the championship, lower]. */
+  drivers: [ReviewDriver, ReviewDriver];
+  qualifying: [number, number];
+  race: [number, number];
+  points: [number, number];
+  /** Drivers' championship places; null when f1db has no standing. */
+  championship: [number | null, number | null];
+  /** Season totals, like the points. */
+  wins: [number, number];
+  podiums: [number, number];
+  poles: [number, number];
+  others: ReviewDriver[];
+}
+
+/** `GET /api/champions/{year}/teammates`. */
+export interface SeasonTeammates {
+  year: number;
+  provisional: boolean;
+  teams: TeammateBattle[];
   error?: string;
 }
 

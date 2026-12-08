@@ -135,27 +135,6 @@ def test_a_weightless_signal_set_scores_zero():
 
 
 # ---------------------------------------------------------------------------
-# _confidence_signals
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.unit
-def test_confidence_uses_only_the_signals_that_have_data():
-    signals = module._confidence_signals(_BASE_MEASURES, has_recent=False, has_circuit=False)
-
-    assert signals == [4.0, 2.0]
-
-
-@pytest.mark.unit
-def test_every_available_signal_widens_the_confidence_input_set():
-    measures = {**_BASE_MEASURES, "sprint_position": 5.0, "ml_score": 3.0}
-
-    signals = module._confidence_signals(measures, has_recent=True, has_circuit=True)
-
-    assert signals == [4.0, 5.0, 6.0, 8.0, 2.0, 3.0]
-
-
-# ---------------------------------------------------------------------------
 # _model_reasoning
 # ---------------------------------------------------------------------------
 
@@ -398,18 +377,6 @@ def test_the_scored_row_carries_the_context_the_risk_model_reads():
     assert result.scored["sprint_pos"] == 2
     assert result.scored["team_pos"] == 1
     assert result.scored["driver_standing"] == 1
-    assert result.scored["confidence_low"] < result.scored["confidence_high"]
-
-
-@pytest.mark.unit
-def test_a_pre_qualifying_prediction_is_less_confident_than_a_post_qualifying_one():
-    driver = _driver(position=3)
-
-    post = module.score_driver(driver, _signals(is_pre_qualifying=False))
-    pre = module.score_driver(driver, _signals(is_pre_qualifying=True))
-
-    assert pre.scored["confidence_high"] < post.scored["confidence_high"]
-    assert pre.scored["confidence_low"] < post.scored["confidence_low"]
 
 
 @pytest.mark.unit

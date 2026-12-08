@@ -20,11 +20,17 @@ describe("LapLeaders", () => {
     server.use(http.get(apiUrl("/api/profiles/:year/directory"), () => HttpResponse.json(DIRECTORY_2026)));
   });
 
-  it("draws one block per lap, with the red flag after its lap, and says who led", async () => {
+  it("labels each run and marks the red flag at its exact lap", async () => {
     const { container } = renderWithProviders(<LapLeaders laps={LAPS} />);
 
     expect(await screen.findByRole("heading", { name: "Verstappen led from lap 44 to the flag" })).toBeInTheDocument();
-    expect(container.querySelectorAll("[aria-hidden=true] > .contents > .flex-1")).toHaveLength(71);
+    expect([...container.querySelectorAll("[data-lead-run]")].map((run) => run.textContent)).toEqual([
+      "LEC",
+      "ANT",
+      "VER",
+      "VER",
+    ]);
+    expect(container.querySelector("[data-red-flag]")?.previousElementSibling).toHaveAttribute("title", "Laps 44–45");
     expect(container.querySelectorAll("[data-red-flag]")).toHaveLength(1);
     const legend = screen.getByRole("list", { name: "Lap leaders" });
     expect(within(legend).getByText("Red flag after lap 45")).toBeInTheDocument();

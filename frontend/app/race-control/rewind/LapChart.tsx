@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 
 import { useSeasonDirectory } from "@/app/race-control/profiles/EntityLinks";
+import { lineEntrance, TEAMMATE_DASH } from "@/app/ui/driverLineStyle";
 import { Legend, type LegendItem } from "@/app/ui/Legend";
 import { PanelHeading } from "@/app/ui/PanelHeading";
 import { f1, rc } from "@/app/ui/tokens";
@@ -53,9 +54,7 @@ function Plot({ geometry }: { geometry: ChartGeometry }) {
         <path
           key={line.code}
           d={line.d}
-          pathLength={1}
-          strokeDasharray="1 1"
-          className="motion-safe:animate-track-draw"
+          {...lineEntrance(line.dashed ? TEAMMATE_DASH : undefined)}
           fill="none"
           stroke={line.color}
           strokeWidth={line.width}
@@ -69,7 +68,7 @@ function Plot({ geometry }: { geometry: ChartGeometry }) {
         </text>
       ))}
       {geometry.labels.map((label) => (
-        <text key={label.code} x={labelX} y={label.y} style={{ ...LABEL, fill: label.color }}>
+        <text key={label.code} x={labelX} y={label.y} style={{ ...LABEL, fill: rc.ink }}>
           {label.code}
         </text>
       ))}
@@ -84,7 +83,10 @@ export function LapChart({ data, step }: { data: RaceRewind; step: number }) {
   const name = surnameFn(data, directory);
   const x = cursorX(data, step);
   const items: LegendItem[] = [
-    ...geometry.leaders.map((leader) => ({ label: name(leader.code), color: leader.color })),
+    ...geometry.leaders.map((leader) => ({
+      label: `${name(leader.code)}${leader.dashed ? " (dashed)" : ""}`,
+      color: leader.color,
+    })),
     { label: "Others", color: rc.dim },
     ...(geometry.bands.length > 0 ? [{ label: "VSC / Safety Car", color: rc.ink3 }] : []),
     ...(geometry.red ? [{ label: "Red flag", color: f1.red, mark: "rule" as const }] : []),

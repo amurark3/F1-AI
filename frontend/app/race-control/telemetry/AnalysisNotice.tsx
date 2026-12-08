@@ -52,15 +52,22 @@ export function AnalysisGate<T extends AnalysisStatus>({
   );
 }
 
+/** The MODELLED chip: a figure worked out from OpenF1's samples, not published by F1. */
+export function ModeledBadge() {
+  return (
+    <span className="mr-1.5 rounded border border-rc-blue/40 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-rc-blue">
+      Modelled
+    </span>
+  );
+}
+
 /** The figures on this view that are modelled from measurements, not measured. */
 export function ModeledNote({ modeled, extra }: { modeled?: string[]; extra?: string }) {
   if (!modeled?.length) return null;
   const items = modeled.map((key) => MODELED_LABELS[key] ?? key);
   return (
     <p className="text-xs leading-relaxed text-rc-ink-2">
-      <span className="mr-1.5 rounded border border-rc-blue/40 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-rc-blue">
-        Modelled
-      </span>
+      <ModeledBadge />
       {items.join(", ")} are derived from OpenF1&apos;s measured samples, not published by F1.
       {extra && ` ${extra}`}
     </p>

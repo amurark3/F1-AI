@@ -14,26 +14,11 @@ import {
   type ParsedStream,
 } from "./engineerModel";
 import { useLocalChats } from "./useLocalChats";
-
-const USER_ID_KEY = "f1ai_user_id";
-
-/** Stable per-browser user id (localStorage), created lazily on first send. */
-function getOrCreateUserId(): string | null {
-  try {
-    let id = window.localStorage.getItem(USER_ID_KEY);
-    if (!id) {
-      id = `u_${crypto.randomUUID()}`;
-      window.localStorage.setItem(USER_ID_KEY, id);
-    }
-    return id;
-  } catch {
-    return null; // no shared id: without storage the chat simply runs without memory
-  }
-}
+import { getUserToken, storeUserToken } from "./userToken";
 
 /** The stream's text so far as an assistant message: its prose, and the data its tools read. */
-function assistantMessage({ content, data }: ParsedStream): Message {
-  return { role: "assistant", content, ...(data ? { data } : {}) };
+function assistantMessage({ content, data, sig }: ParsedStream): Message {
+  return { role: "assistant", content, ...(data ? { data } : {}), ...(sig ? { sig } : {}) };
 }
 
 class AnswerFailure extends Error {}
@@ -41,12 +26,12 @@ class AnswerFailure extends Error {}
 const RATE_LIMITED_REASON = "Too many questions in a short time. Wait a minute, then ask again.";
 
 /** The thread's latest turns, opening on a question, each earlier answer clipped to what the server takes. */
-function turnsToSend(history: Message[]): Array<Pick<Message, "role" | "content">> {
+function turnsToSend(history: Message[]): Array<Pick<Message, "role" | "content" | "sig">> {
   const recent = history.slice(-MAX_TURNS);
   const firstQuestion = recent.findIndex((turn) => turn.role === "user");
   return recent
     .slice(Math.max(firstQuestion, 0))
-    .map(({ role, content }) => ({ role, content: content.slice(0, MAX_ANSWER_CHARS) }));
+    .map(({ role, content, sig }) => ({ role, content: content.slice(0, MAX_ANSWER_CHARS), ...(sig ? { sig } : {}) }));
 }
 
 interface ThreadState {
@@ -66,7 +51,10 @@ async function readAnswer(body: ReadableStream<Uint8Array>, { setMessages, setTo
     setToolStatus(parsed.toolStatus);
     setMessages((prev) => [...prev.slice(0, -1), assistantMessage(parsed)]);
   }
-  const finished = assistantMessage(parseChatStream(raw, true));
+  const last = parseChatStream(raw, true);
+  // The server only issues a token to a visitor without one; never let a stream replace it.
+  if (last.userToken && !getUserToken()) storeUserToken(last.userToken);
+  const finished = assistantMessage(last);
   setMessages((prev) => [...prev.slice(0, -1), finished]);
   return finished;
 }
@@ -80,8 +68,8 @@ async function requestAnswer(history: Message[], chatId: string): Promise<Readab
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         messages: turnsToSend(history),
-        // A stable client id unlocks server-side personalisation and memory (null: none); the chat id scopes the thread.
-        user_id: getOrCreateUserId(),
+        // The server-signed token unlocks personalisation and memory (null: a new visitor); the chat id scopes the thread.
+        user_token: getUserToken(),
         thread_id: chatId,
       }),
     });

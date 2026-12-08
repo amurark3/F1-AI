@@ -48,6 +48,8 @@ class _Recorder:
         self.messages: list[tuple[str, str]] = []
         self.tags: dict[str, object] = {}
         self.contexts: dict[str, dict] = {}
+        self.extras: dict[str, object] = {}
+        self.fingerprint: list[str] | None = None
 
     def init(self, **kwargs) -> None:
         self.inits.append(kwargs)
@@ -73,6 +75,17 @@ class _Recorder:
 
             def set_context(self, key, value):
                 recorder.contexts[key] = value
+
+            def set_extra(self, key, value):
+                recorder.extras[key] = value
+
+            @property
+            def fingerprint(self):
+                return recorder.fingerprint
+
+            @fingerprint.setter
+            def fingerprint(self, value):
+                recorder.fingerprint = value
 
         return _Scope()
 
@@ -194,6 +207,28 @@ def test_below_error_nothing_is_sent(sentry, method):
     assert error_tracking.report_to_sentry(None, method, event) is event
     assert sentry.exceptions == []
     assert sentry.messages == []
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("name", ["security.forged_turn", "ml.calibration_drift"])
+def test_a_security_warning_becomes_one_sentry_message_per_kind(sentry, name):
+    event = {"event": name, "count": 3, "timestamp": "t", "level": "warning"}
+
+    assert error_tracking.report_to_sentry(None, "warning", event) is event
+
+    assert sentry.messages == [(name, "warning")]
+    assert sentry.fingerprint == [name]
+    assert sentry.extras == {"count": 3}
+    assert sentry.tags == {"log_event": name}
+
+
+@pytest.mark.unit
+def test_an_ordinary_warning_is_not_sent(sentry):
+    error_tracking.report_to_sentry(None, "warning", {"event": "security_notes.loaded"})
+    error_tracking.report_to_sentry(None, "warning", {"event": "race_stints.unavailable"})
+
+    assert sentry.messages == []
+    assert sentry.fingerprint is None
 
 
 @pytest.mark.unit
@@ -372,3 +407,28 @@ def test_starting_the_sdk_loads_no_heavy_library():
     )
 
     assert result.stdout.strip() == ""
+
+
+def test_sentry_events_are_redacted():
+    event = {
+        "exception": {"values": [{"value": "GET https://x/?appid=abc123"}]},
+        "breadcrumbs": [{"message": "Bearer zzz"}],
+    }
+    out = error_tracking.redact_event(event, {})
+    assert "abc123" not in str(out)
+    assert "zzz" not in str(out)
+
+
+def test_the_sdk_is_given_the_redaction_hooks(sentry, monkeypatch):
+    monkeypatch.setenv("SENTRY_DSN", "https://k@example.ingest.sentry.io/1")
+    error_tracking.init_error_tracking()
+    assert sentry.inits[0]["before_send"] is error_tracking.redact_event
+    assert sentry.inits[0]["before_send_transaction"] is error_tracking.redact_event
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(("method", "name"), [("error", "api.boom"), ("warning", "security.forged_turn")])
+def test_the_request_id_becomes_a_sentry_tag(sentry, method, name):
+    error_tracking.report_to_sentry(None, method, {"event": name, "request_id": "abc12345"})
+
+    assert sentry.tags["request_id"] == "abc12345"

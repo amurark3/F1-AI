@@ -11,7 +11,7 @@ import structlog
 from tavily import TavilyClient
 
 from app.api.errors import tool_error_text
-from app.api.tools.provenance import Provenance, Sourced, chip
+from app.api.tools.provenance import Provenance, Sourced, chip, untrusted
 from app.data.weather import get_weather_for_circuit
 
 logger = structlog.get_logger()
@@ -135,6 +135,6 @@ def perform_web_search(query: str) -> str:
             return "No search results found."
         text = "\n\n".join(f"Source: {r['title']}\nSnippet: {r['content']}\nURL: {r['url']}" for r in results)
         hosts = dict.fromkeys(urlparse(r["url"]).netloc.removeprefix("www.") for r in results)
-        return Sourced(text, Provenance(sources=tuple(hosts)))
+        return Sourced(untrusted("web", text), Provenance(sources=tuple(hosts)))
     except Exception as e:
         return f"Search failed: {tool_error_text('tool.perform_web_search.failed', e)}"

@@ -296,6 +296,23 @@ def test_glance_failure_keeps_the_card_shape_and_adds_an_error_id(client, monkey
 
 
 @pytest.mark.unit
+def test_race_pace_returns_the_service_payload(client, monkeypatch):
+    monkeypatch.setattr(rc_router, "build_race_pace", lambda year, rnd: {"drivers": [rnd]})
+
+    assert client.get("/race-control/debrief/2026/19/pace").json() == {"drivers": [19]}
+
+
+@pytest.mark.unit
+def test_race_pace_failure_carries_the_round_and_an_error_id(client, monkeypatch):
+    monkeypatch.setattr(rc_router, "build_race_pace", _boom)
+
+    body = client.get("/race-control/debrief/2026/19/pace").json()
+
+    assert (body["year"], body["round"]) == (2026, 19)
+    assert "error_id" in body
+
+
+@pytest.mark.unit
 def test_health_reports_the_service_name_and_a_utc_timestamp(client):
     body = client.get("/race-control/health").json()
 

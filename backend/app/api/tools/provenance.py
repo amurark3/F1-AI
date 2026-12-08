@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, Self
 
 from app.data.f1db_source import installed_version
+from app.data.fence import escape_fence
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -83,3 +84,9 @@ def classification_chips(sources: Iterable[dict], *, final: bool) -> tuple[str, 
         )
         for source in sources
     )
+
+
+def untrusted(source: str, text: str) -> str:
+    """Fence third-party text as quoted data; a ``Sourced`` stays a ``Sourced``."""
+    fenced = f'<untrusted source="{source}">\n{escape_fence(text, "untrusted")}\n</untrusted>'
+    return Sourced(fenced, text.provenance) if isinstance(text, Sourced) else fenced

@@ -27,13 +27,6 @@ describe("TrackMap", () => {
     expect(map.querySelector("text")).toBeNull();
   });
 
-  it("dashes the segments a second encoding picks out", () => {
-    const map = renderMap({ dashedAt: (index) => index === 0 });
-    const lines = map.querySelectorAll("g[mask] line");
-    expect(lines[0]).toHaveAttribute("stroke-dasharray");
-    expect(lines[1]).not.toHaveAttribute("stroke-dasharray");
-  });
-
   it("numbers the corners, with a leader line when the number is moved off its apex", () => {
     // Ten numbers on one apex cannot all sit beside it.
     const corners = Array.from({ length: 10 }, (_, index) => ({

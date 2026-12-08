@@ -61,6 +61,19 @@ function tableRows(name: string): string[][] {
     .map((row) => [...row.children].map((cell) => cell.textContent));
 }
 
+it("uses the teammate dash for a classified car without changing its finish label", () => {
+  const { container } = render(
+    <SlopeChart
+      items={[{ ...MEXICO[0], dashed: true }]}
+      label="Grid against finish"
+      startLabel="Grid"
+      endLabel="Finish"
+    />,
+  );
+  expect(container.querySelector(`g[data-line="${MEXICO[0].id}"] path`)).toHaveAttribute("stroke-dasharray", "6 4");
+  expect(screen.getByRole("table")).not.toHaveTextContent("DNF");
+});
+
 describe("SlopeChart", () => {
   it("draws a line per entity across the frame, hidden from assistive tech, under the column heads", () => {
     render(<SlopeChart items={MEXICO} label="Grid against finish" startLabel="Grid" endLabel="Finish" />);

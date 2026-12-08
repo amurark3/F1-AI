@@ -24,6 +24,11 @@ export function debriefHref(round: number | null, year?: number): string {
   return query.size === 0 ? "/race-control/debriefs" : `/race-control/debriefs?${query}`;
 }
 
+/** The corrected race pace of a round's debrief. */
+export function racePaceHref(round: number, year?: number): string {
+  return `${debriefHref(round, year)}#race-pace`;
+}
+
 /** A round of the Grand Prix Hub, opened on a given tab. */
 export function grandPrixHref(round: number, tab?: GrandPrixTab, year?: number): string {
   const query = new URLSearchParams({ round: String(round) });

@@ -22,7 +22,7 @@ export function HeadToHeadCard({
   children: ReactNode;
 }) {
   return (
-    <Panel as="section" className={`p-5 ${wide ? "lg:col-span-2" : ""}`}>
+    <Panel as="section" className={`min-w-0 p-5 ${wide ? "lg:col-span-2" : ""}`}>
       <PanelHeading as="h2" eyebrow={eyebrow} title={title} sub={sub} className="!mb-3" />
       {children}
     </Panel>

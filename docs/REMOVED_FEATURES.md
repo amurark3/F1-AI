@@ -5,6 +5,49 @@ find one of these described in the old `.planning/` folder (deleted 2026-11-13; 
 lives on in git history before that date), an old README or a commit message, it is
 **not** a current feature. Don't go looking for it in the code.
 
+## Title-odds what-if (removed 2026-12-06)
+
+**What it was.** A panel under the Title odds chart on the standings page (feature 2C of
+`docs/plans/season-and-beyond/`). You picked a driver and a finish (P1…PN or DNF) for
+the Grand Prix after the selected round, and it showed each contender's title odds
+before and with that result, simulated with the same draws as the served odds.
+
+**Why it went.** The user found it confusing. It was built and merged (`3dd595a`) on
+2026-12-06 and removed the same day.
+
+**What was removed.**
+
+| Area     | Removed |
+| -------- | ------- |
+| Backend  | `backend/app/data/title_odds_what_if.py`, the `GET /api/standings/{year}/title-odds/what-if` route in `routers/title_odds.py`, the fixed-result option on `Scenario` (`fix_result`) in `app/ml/season_odds.py`, and their tests |
+| Frontend | `standings/WhatIf.tsx`, `whatIfModel.ts`, `EntrantName.tsx` (folded back into `TitleOdds.tsx`), `useWhatIf`, the `what-if-2026` fixture, the e2e checks, and `DeltaChip`'s `neutral` tone and `unit` prop |
+
+**What still works.** Title odds themselves (the chart, the round slider and the side
+panel) are unchanged.
+
+## Pit window calculator (removed 2026-12-06)
+
+**What it was.** A panel in the Grand Prix hub's Weekend tab (plan task U3 of
+`docs/plans/trust-and-insight/`). The backend served pit-lane loss (median green-flag
+stop from the previous edition here), per-compound tyre wear rates (from this
+weekend's practice long runs, or last year's race) and the race length; the browser
+then modelled an undercut for two chosen cars from typed-in lap, gap, tyre age and
+compound values. Where an input could not be read it asked for a manual value.
+
+**Why it went.** The user did not want the feature. It was built and merged
+(`436b210`) on 2026-12-06 and removed the same day.
+
+**What was removed.**
+
+| Area     | Removed |
+| -------- | ------- |
+| Backend  | `backend/app/services/pit_window.py`, the `GET /api/race-control/pit-window/{year}/{round}` route in `routers/race_control.py`, and their tests |
+| Frontend | `grand-prix/PitWindow.tsx`, `PitInputs.tsx`, `PitChart.tsx`, `pitWindowModel.ts`, `pitWindowScenario.ts` and their tests; the panel's mount in `WeekendPanels.tsx` |
+
+**What still works.** The older strategy features that talk about pit windows are
+unrelated and stay: undercut/overcut detection in `app/data/strategy/analysis.py`,
+the battles advice, and the risk register's street-circuit note.
+
 ## Live AI race commentary (removed 2026-09-29)
 
 **What it was.** During a live session, the backend compared successive timing

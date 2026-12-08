@@ -294,7 +294,7 @@ def test_a_driver_with_no_result_yet_comes_from_the_entry_list(profiles_f1db):
     assert season["driver"]["number"] == 11
     assert season["driver"]["team_id"] == "cadillac"
     assert season["teams"] == [
-        {"id": "cadillac", "name": "Cadillac", "color": "#E0D4B8", "rounds": [], "rounds_label": ""}
+        {"id": "cadillac", "name": "Cadillac", "color": "#DFCEA5", "rounds": [], "rounds_label": ""}
     ]
     assert season["standing"] == {"position": None, "points": 0}
     assert season["stats"]["best_finish"] is None

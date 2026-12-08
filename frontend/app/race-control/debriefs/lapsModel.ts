@@ -15,10 +15,11 @@ export interface LeaderRun {
 }
 
 /** Consecutive laps led by the same car (or by nobody), lap 1 first. */
-export function leaderRuns(leaders: ReadonlyArray<string | null>): LeaderRun[] {
+export function leaderRuns(leaders: ReadonlyArray<string | null>, splitAfter: number | null = null): LeaderRun[] {
   return leaders.reduce<LeaderRun[]>((runs, code, index) => {
     const last = runs.at(-1);
-    if (last?.code === code) return [...runs.slice(0, -1), { ...last, endLap: index + 1 }];
+    if (last?.code === code && last.endLap !== splitAfter)
+      return [...runs.slice(0, -1), { ...last, endLap: index + 1 }];
     return [...runs, { code, startLap: index + 1, endLap: index + 1 }];
   }, []);
 }
@@ -49,7 +50,7 @@ export function stripSub(laps: DebriefLaps, directory?: NameDirectory): string {
     .sort((a, b) => b[1] - a[1])
     .map(([code, n]) => `${nameOf(laps.drivers, code, "last", directory)} ${n}`);
   const untimed = laps.leaders.filter((code) => code === null).length;
-  const base = `Each block is one lap, coloured by who led it at the line · ${counts.join(", ")} laps`;
+  const base = `Consecutive laps led by the same driver form one block · ${counts.join(", ")} laps`;
   return untimed > 0 ? `${base} · ${untimed} ${untimed === 1 ? "lap" : "laps"} without timing` : base;
 }
 

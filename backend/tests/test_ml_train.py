@@ -24,7 +24,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from app.data import f1db_standings as standings_module
 from app.ml import train as train_module
+from app.ml.digest import matches_digest
 from app.ml.features import (
     CIRCUIT_FALLBACK,
     FEATURES,
@@ -91,8 +93,8 @@ def _install_f1db(monkeypatch: pytest.MonkeyPatch, seasons: dict[int, dict[int, 
     monkeypatch.setattr(train_module, "race_results", lambda year, rnd: _round(year, rnd).get("race", {}))
     monkeypatch.setattr(train_module, "sprint_positions", lambda year, rnd: _round(year, rnd).get("sprint", {}))
     monkeypatch.setattr(train_module, "driver_teams", lambda year, rnd: _round(year, rnd).get("teams", {}))
-    monkeypatch.setattr(train_module, "driver_standings_after_round", lambda year, rnd: {})
-    monkeypatch.setattr(train_module, "constructor_standings_after_round", lambda year, rnd: [])
+    monkeypatch.setattr(train_module, "driver_standings_before_round", lambda year, rnd: {})
+    monkeypatch.setattr(train_module, "constructor_standings_before_round", lambda year, rnd: [])
     monkeypatch.setattr(train_module, "TRAIN_YEARS", sorted(seasons))
 
 
@@ -166,47 +168,39 @@ def test_the_schedule_is_reshaped_into_the_columns_the_collector_reads(monkeypat
 def test_standings_going_into_a_race_are_those_after_the_previous_round(monkeypatch):
     # The leak this prevents: standings *after* the race already encode its
     # result, so the model would be told who won before predicting it.
-    seen: list[int] = []
-    monkeypatch.setattr(train_module, "driver_standings_after_round", lambda year, rnd: seen.append(rnd) or {"VER": 1})
-
-    _get_driver_standings(2024, 7)
-
-    assert seen == [6]
-
-
-@pytest.mark.unit
-def test_standings_for_the_opening_round_fall_back_to_round_one(monkeypatch):
-    # There is no round 0; clamping avoids asking f1db for one.
-    seen: list[int] = []
-    monkeypatch.setattr(train_module, "driver_standings_after_round", lambda year, rnd: seen.append(rnd) or {})
-
-    _get_driver_standings(2024, 1)
-
-    assert seen == [1]
-
-
-@pytest.mark.unit
-def test_constructor_standings_are_keyed_by_team_name(monkeypatch):
+    seen: list[tuple[int, int]] = []
+    monkeypatch.setattr(standings_module, "_round_before", lambda y, r: r - 1)
     monkeypatch.setattr(
-        train_module,
-        "constructor_standings_after_round",
-        lambda year, rnd: [
-            {"constructor_name": "Red Bull", "position": 1},
-            {"constructor_name": "Ferrari", "position": 2},
-        ],
+        standings_module, "driver_standings_after_round", lambda y, r: seen.append((y, r)) or {"VER": 1}
     )
 
-    assert _get_constructor_standings(2024, 5) == {"Red Bull": 1, "Ferrari": 2}
+    assert _get_driver_standings(2024, 7) == {"VER": 1}
+    assert seen == [(2024, 6)]
 
 
 @pytest.mark.unit
-def test_constructor_standings_also_read_the_previous_round(monkeypatch):
-    seen: list[int] = []
-    monkeypatch.setattr(train_module, "constructor_standings_after_round", lambda year, rnd: seen.append(rnd) or [])
+def test_opening_round_standings_are_last_seasons_final_table(monkeypatch):
+    # Round 1 used to read round 1 of the same season: the race itself.
+    monkeypatch.setattr(standings_module, "current_driver_standings", lambda y: {"VER": 1} if y == 2023 else {})
+    monkeypatch.setattr(
+        standings_module,
+        "current_constructor_standings",
+        lambda y: [{"constructor_name": "Red Bull", "position": 1}] if y == 2023 else [],
+    )
 
-    _get_constructor_standings(2024, 9)
+    assert _get_driver_standings(2024, 1) == {"VER": 1}
+    assert _get_constructor_standings(2024, 1) == {"Red Bull": 1}
 
-    assert seen == [8]
+
+@pytest.mark.unit
+def test_constructor_standings_are_keyed_by_team_name_and_read_the_previous_round(monkeypatch):
+    seen: list[tuple[int, int]] = []
+    rows = [{"constructor_name": "Red Bull", "position": 1}, {"constructor_name": "Ferrari", "position": 2}]
+    monkeypatch.setattr(standings_module, "_round_before", lambda y, r: r - 1)
+    monkeypatch.setattr(standings_module, "constructor_standings_after_round", lambda y, r: seen.append((y, r)) or rows)
+
+    assert _get_constructor_standings(2024, 5) == {"Red Bull": 1, "Ferrari": 2}
+    assert seen == [(2024, 4)]
 
 
 # ---------------------------------------------------------------------------
@@ -369,7 +363,7 @@ def test_a_drivers_team_standing_comes_from_the_constructor_table(monkeypatch):
     )
     monkeypatch.setattr(
         train_module,
-        "constructor_standings_after_round",
+        "constructor_standings_before_round",
         lambda year, rnd: [{"constructor_name": "Red Bull", "position": 1}],
     )
 
@@ -705,6 +699,7 @@ def test_training_writes_the_model_artifact(model_path, capsys):
     train(_training_frame())
 
     assert model_path.exists()
+    assert matches_digest(model_path)
     assert "Model saved to" in capsys.readouterr().out
 
 
@@ -874,3 +869,16 @@ def test_a_model_as_of_a_race_skips_rows_with_a_missing_input(monkeypatch):
     train_module.fit_as_of(frame, 2023, 1)
 
     assert spy.rows == [(11, 11)]
+
+
+@pytest.mark.integration
+def test_a_calibration_is_saved_beside_the_model(model_path, capsys):
+    from app.ml.calibration import TARGETS, Calibration
+
+    metrics = {t: {"brier": 0.05, "log_loss": 0.2, "ece": 0.01, "reliability": []} for t in TARGETS}
+    cal = Calibration(2.5, {}, 1, [2024], 1, metrics, dict.fromkeys(TARGETS, 0.06), 0.8, 0.8, 0.8, {}, {}, "now", "v")
+
+    train(_training_frame(), cal)
+
+    assert (model_path.parent / "calibration.json").exists()
+    assert "Calibration saved to" in capsys.readouterr().out

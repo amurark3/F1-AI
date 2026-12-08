@@ -6,9 +6,12 @@ import secrets
 import threading
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi.responses import JSONResponse
 import structlog
 
 from app.api.errors import client_error
+from app.api.path_types import Round, Year
+from app.api.rate_limit import limit_heavy
 from app.api.single_flight import SingleFlight
 from app.config import FASTF1_TIMEOUT_SECONDS, PREDICTIONS_ADMIN_KEY
 from app.data.predictions import (
@@ -18,6 +21,7 @@ from app.data.predictions import (
     get_prediction_review,
     normalise_phase,
 )
+from app.ml.calibration import TARGETS, load_calibration
 from app.services.predictions import (
     compute_and_store_race_prediction,
     get_cached_race_prediction,
@@ -34,6 +38,9 @@ model_runs: SingleFlight[dict] = SingleFlight("predictions")
 # worker out of memory.
 _model_lock = threading.Lock()
 AUTO_PHASE_RUN = "auto"
+# One post-mortem LLM run per race, however many visitors ask for it at once.
+postmortem_runs: SingleFlight[dict | None] = SingleFlight("postmortem")
+POSTMORTEM_WAIT_SECONDS = 30.0
 STILL_RUNNING_MESSAGE = "The model is still running. Try again in a minute."
 
 # How long a request waits for a post-race result load before serving the
@@ -53,7 +60,7 @@ def _missing_snapshot_message(phase: str | None) -> str:
     return _MISSING_SNAPSHOT_BY_PHASE.get(phase or "", "No stored prediction snapshot. Run the model to create one.")
 
 
-def _compute_one_at_a_time(year: int, round_num: int, reason: str, phase: str | None) -> dict:
+def _compute_one_at_a_time(year: Year, round_num: Round, reason: str, phase: str | None) -> dict:
     """Run the model with no other run beside it, on any race or phase."""
     with _model_lock:
         return compute_and_store_race_prediction(year, round_num, reason=reason, phase=phase)
@@ -113,10 +120,36 @@ async def _with_scored_review(result: dict) -> dict:
         return result
 
 
+def _percent_bins(reliability: list[dict]) -> list[dict]:
+    return [{"pred": b["pred"] * 100, "obs": b["obs"] * 100, "n": b["n"]} for b in reliability]
+
+
+@router.get("/predictions/calibration", response_model=None, dependencies=[Depends(limit_heavy)])
+def get_calibration() -> dict | JSONResponse:
+    """How often the model's chances come true, from the shipped calibration artifact (percent)."""
+    calibration = load_calibration()
+    if calibration is None:
+        return JSONResponse(status_code=404, content={"error": "No calibration yet"})
+    return {
+        "targets": {
+            t: {
+                "brier": calibration.metrics[t]["brier"],
+                "grid_baseline_brier": calibration.grid_baseline_brier[t],
+                "calls": calibration.calls,
+                "reliability": _percent_bins(calibration.metrics[t]["reliability"]),
+            }
+            for t in TARGETS
+        },
+        "races": calibration.races,
+        "seasons": [calibration.seasons[0], calibration.seasons[-1]],
+        "generated_at": calibration.generated_at,
+    }
+
+
 @router.get("/predictions/{year}/{round_num}/snapshot")
 async def get_prediction_snapshot(
-    year: int,
-    round_num: int,
+    year: Year,
+    round_num: Round,
     phase: str | None = Query(None),
 ) -> dict:
     """Return a stored prediction snapshot without generating a new one.
@@ -147,8 +180,8 @@ async def get_prediction_snapshot(
     }
 
 
-@router.get("/predictions/{year}/{round_num}/postmortem")
-async def get_prediction_postmortem(year: int, round_num: int) -> dict:
+@router.get("/predictions/{year}/{round_num}/postmortem", dependencies=[Depends(limit_heavy)])
+async def get_prediction_postmortem(year: Year, round_num: Round) -> dict:
     """Return the LLM post-mortem for a completed race, generating it on demand."""
     from app.services.self_improvement import generate_miss_postmortem, get_postmortem
 
@@ -156,7 +189,9 @@ async def get_prediction_postmortem(year: int, round_num: int) -> dict:
     if existing:
         return existing
 
-    result = await asyncio.to_thread(generate_miss_postmortem, year, round_num)
+    result = await postmortem_runs.run(
+        (year, round_num), partial(generate_miss_postmortem, year, round_num), POSTMORTEM_WAIT_SECONDS
+    )
     if result:
         return result
     return {
@@ -169,14 +204,16 @@ async def get_prediction_postmortem(year: int, round_num: int) -> dict:
 
 def require_admin_key(x_admin_key: str = Header("")) -> None:
     """Refuse a compute unless it carries the owner's key; no key configured refuses all."""
-    if not PREDICTIONS_ADMIN_KEY or not secrets.compare_digest(x_admin_key, PREDICTIONS_ADMIN_KEY):
+    # compare_digest raises on non-ASCII str, so compare utf-8 bytes
+    sent, expected = x_admin_key.encode(), PREDICTIONS_ADMIN_KEY.encode()
+    if not PREDICTIONS_ADMIN_KEY or not secrets.compare_digest(sent, expected):
         raise HTTPException(status_code=403, detail="Predictions are computed by the site owner only.")
 
 
 @router.post("/predictions/{year}/{round_num}/compute", dependencies=[Depends(require_admin_key)])
 async def compute_predictions(
-    year: int,
-    round_num: int,
+    year: Year,
+    round_num: Round,
     reason: str = Query("manual_compute"),
     phase: str | None = Query(None),
 ) -> dict:

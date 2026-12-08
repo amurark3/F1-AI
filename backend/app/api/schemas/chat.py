@@ -19,6 +19,7 @@ class AssistantTurn(BaseModel):
 
     role: Literal["assistant"]
     content: str = Field(max_length=MAX_ANSWER_CHARS)
+    sig: str | None = Field(None, max_length=128)
 
 
 Turn = Annotated[UserTurn | AssistantTurn, Field(discriminator="role")]
@@ -27,12 +28,19 @@ Turn = Annotated[UserTurn | AssistantTurn, Field(discriminator="role")]
 class ChatRequest(BaseModel):
     """Payload expected by POST /api/chat.
 
-    ``user_id`` and ``thread_id`` are optional: when supplied (e.g. a stable id
-    the client keeps in localStorage) the assistant personalises replies and
+    ``user_token`` and ``thread_id`` are optional: when supplied (the signed token
+    the server issued, kept in localStorage) the assistant personalises replies and
     remembers the conversation across sessions. Omitting them preserves the
     original stateless behaviour.
     """
 
     messages: list[Turn] = Field(min_length=1, max_length=MAX_TURNS)
-    user_id: str | None = Field(None, max_length=64)
+    user_token: str | None = Field(None, max_length=128)
     thread_id: str | None = Field(None, max_length=64)
+
+
+class DeleteThreadRequest(BaseModel):
+    """Body of DELETE /api/chat/thread/{thread_id}: the signed token, and optionally one message to delete."""
+
+    user_token: str | None = Field(None, max_length=128)
+    message_id: int | None = Field(None, ge=1)

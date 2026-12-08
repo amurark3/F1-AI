@@ -10,7 +10,7 @@ from langchain_core.tools import tool
 import structlog
 
 from app.api.errors import tool_error_text
-from app.api.tools.provenance import Provenance, Sourced, f1db_chip
+from app.api.tools.provenance import Provenance, Sourced, f1db_chip, untrusted
 from app.api.tools.tallies import tally_lines
 from app.config import RULEBOOK_TOP_K
 from app.data.f1db_query import (
@@ -84,7 +84,7 @@ def consult_rulebook(query: str, year: int | None = None) -> str:
             f"Found {len(results)} relevant passage(s) in the {year} FIA regulations. "
             f"Cite the Source line(s) in your answer.\n"
         )
-        return header + "\n\n".join(results)
+        return header + untrusted("fia-regulations", "\n\n".join(results))
 
     except Exception as e:
         return f"Rulebook lookup failed: {tool_error_text('tool.consult_rulebook.failed', e)}"

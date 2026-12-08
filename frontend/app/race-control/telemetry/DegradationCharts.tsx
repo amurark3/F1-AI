@@ -13,7 +13,9 @@ import {
   YAxis,
 } from "recharts";
 
+import { getTeamColor } from "@/app/lib/teamColors";
 import { chartTheme } from "@/app/ui/chartTheme";
+import { driverLineStyles, MAX_DRIVER_COLOURS, TEAMMATE_DASH } from "@/app/ui/driverLineStyle";
 import { Legend } from "@/app/ui/Legend";
 import { f1, rc } from "@/app/ui/tokens";
 import { useChartAnimation } from "@/app/ui/useChartAnimation";
@@ -28,7 +30,6 @@ import type { AnalysisDriver } from "./telemetryModel";
 
 /** Neutralised stretches are shaded grey; only a red flag takes the brand red. */
 const BAND: Record<string, string> = { red: f1.red };
-const PACE_DASH = "6 4";
 const MARGIN = { top: 8, right: 16, bottom: 20, left: 4 };
 const AXIS_LABEL = { fill: rc.ink3, fontSize: 11 };
 
@@ -158,13 +159,12 @@ export function PaceTooltip({ active, label, payload }: PaceTooltipProps) {
 }
 
 /** Each driver's line: team colour, dashed for the second car of a team so team-mates stay apart. */
-export function paceStyles(drivers: AnalysisDriver[]): Array<{ driver: AnalysisDriver; dashed: boolean }> {
-  const teams = new Set<string>();
-  return drivers.map((driver) => {
-    const dashed = teams.has(driver.team);
-    teams.add(driver.team);
-    return { driver, dashed };
-  });
+export function paceStyles(drivers: AnalysisDriver[]) {
+  return driverLineStyles(drivers, (driver) => driver.team).map(({ entry: driver, dashed }, index) => ({
+    driver,
+    dashed,
+    colour: index < MAX_DRIVER_COLOURS ? getTeamColor(driver.team, driver.colour) : rc.dim,
+  }));
 }
 
 /** Lap time through the race per driver, with neutralised laps shaded. */
@@ -186,9 +186,9 @@ export function RacePaceChart({
       <Legend
         className="mb-3"
         label="Drivers"
-        items={styles.map(({ driver, dashed }) => ({
+        items={styles.map(({ driver, dashed, colour }) => ({
           label: dashed ? `${driver.code} (dashed)` : driver.code,
-          color: driver.colour,
+          color: colour,
         }))}
       />
       <ResponsiveContainer width="100%" height={300}>
@@ -221,14 +221,14 @@ export function RacePaceChart({
             />
           ))}
           <Tooltip {...chartTheme.tooltip} content={<PaceTooltip />} />
-          {styles.map(({ driver, dashed }) => (
+          {styles.map(({ driver, dashed, colour }) => (
             <Line
               key={driver.code}
               type="linear"
               dataKey={driver.code}
-              stroke={driver.colour}
+              stroke={colour}
               strokeWidth={2}
-              strokeDasharray={dashed ? PACE_DASH : undefined}
+              strokeDasharray={dashed ? TEAMMATE_DASH : undefined}
               dot={false}
               connectNulls={false}
               {...series}

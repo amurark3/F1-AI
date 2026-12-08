@@ -1,6 +1,7 @@
 /** Geometry of the race trace, kept apart from the markup. */
 
 import { getTeamColor } from "@/app/lib/teamColors";
+import { driverLineStyles } from "@/app/ui/driverLineStyle";
 import { spreadLabels } from "@/app/ui/slopeLayout";
 import { rc } from "@/app/ui/tokens";
 
@@ -31,6 +32,7 @@ export interface TraceLine {
   width: number;
   /** Not on the podium: drawn in the dim tone. */
   quiet: boolean;
+  dashed: boolean;
   d: string;
   labelY: number;
 }
@@ -73,11 +75,15 @@ export function traceGeometry(laps: DebriefLaps): TraceGeometry {
     LABEL_GAP,
     [TRACE_FRAME.top, TRACE_FRAME.bottom],
   );
+  const podium = laps.trace.filter((car) => car.position <= PODIUM).toSorted((a, b) => a.position - b.position);
+  const styles = driverLineStyles(podium, (car) => teamOf(car.driver_code));
+  const dashed = new Set(styles.filter((style) => style.dashed).map(({ entry }) => entry.driver_code));
   const lines = laps.trace.map<TraceLine>((car, index) => ({
     code: car.driver_code,
     color: car.position <= PODIUM ? getTeamColor(teamOf(car.driver_code)) : rc.dim,
     width: car.position <= PODIUM ? 2.5 : 1.5,
     quiet: car.position > PODIUM,
+    dashed: dashed.has(car.driver_code),
     d: linePath(car.gaps, (i) => lapX(i + 1, total), gapY),
     labelY: labelYs[index],
   }));

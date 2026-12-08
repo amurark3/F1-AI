@@ -129,6 +129,24 @@ describe("RankBars", () => {
     expect(fillOf(second)).toHaveStyle({ width: "80%" });
   });
 
+  it("RankBars draws the marker tick", () => {
+    const items: RankBarItem[] = [
+      { id: "a", label: "A", value: 40, marker: 80, color: "#111111" },
+      { id: "b", label: "B", value: 60, marker: 0, color: "#222222" },
+      { id: "c", label: "C", value: 20, marker: Number.NaN, color: "#333333" },
+      { id: "d", label: "D", value: 10, color: "#444444" },
+    ];
+    render(<RankBars items={items} label="Marker" />);
+
+    const [first, second, third, fourth] = rows("Marker");
+    expect(first.querySelector("[data-marker]")).toHaveStyle({ left: "100%" });
+    expect(first.querySelector("[data-marker]")).toHaveClass("bg-rc-ink-3");
+    expect(second.querySelector("[data-marker]")).toHaveStyle({ left: "0%" });
+    expect(third.querySelector("[data-marker]")).toBeNull();
+    expect(fourth.querySelector("[data-marker]")).toBeNull();
+    expect(fillOf(first)).toHaveStyle({ width: "50%" });
+  });
+
   it("scales against a caller's maximum", () => {
     render(<RankBars items={RISK} label="Risk" max={40} />);
     expect(fillOf(rows("Risk")[0])).toHaveStyle({ width: "90%" });

@@ -24,6 +24,8 @@ from typing import TYPE_CHECKING
 
 import httpx
 
+from app.data.f1db_results import race_schedule
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -84,6 +86,11 @@ class Pacer:
 PACER = Pacer()
 
 
+def _path(year: int, round_num: int, kind: str) -> str:
+    """``{year}/{round}/{kind}``; the numbers go through ``int`` so nothing but digits reaches the URL from a request."""
+    return f"{int(year)}/{int(round_num)}/{kind}"
+
+
 def _get(path: str, params: dict | None = None) -> dict:
     """One paced request; the answer's ``MRData`` object."""
     PACER.wait()
@@ -101,9 +108,11 @@ def _get(path: str, params: dict | None = None) -> dict:
 
 def _race_rows(year: int, round_num: int, kind: str, key: str) -> list[dict]:
     """The ``key`` rows of one race's ``kind`` table (empty before it is published); every page, or an error."""
+    if round_num not in {event["round"] for event in race_schedule(year)}:
+        return []  # not on the f1db calendar: nothing to ask Jolpica, and no request budget to spend on it
     rows: list[dict] = []
     while True:
-        data = _get(f"{year}/{round_num}/{kind}", {"limit": PAGE_LIMIT, "offset": len(rows)})
+        data = _get(_path(year, round_num, kind), {"limit": PAGE_LIMIT, "offset": len(rows)})
         races = data["RaceTable"]["Races"] if "RaceTable" in data else None
         if races is None:
             raise JolpicaUnavailableError(f"{kind}: not a race table")
@@ -177,7 +186,7 @@ def provisional_grid(year: int, round_num: int) -> list[dict]:
 
 
 def _standings(year: int, round_num: int, kind: str, key: str) -> list[dict]:
-    data = _get(f"{year}/{round_num}/{kind}", {"limit": PAGE_LIMIT})
+    data = _get(_path(year, round_num, kind), {"limit": PAGE_LIMIT})
     try:
         lists = data["StandingsTable"]["StandingsLists"]
         return lists[0][key] if lists else []
@@ -205,3 +214,39 @@ def constructor_standings(year: int, round_num: int) -> list[dict]:
         ]
     except (KeyError, TypeError, ValueError) as exc:
         raise JolpicaUnavailableError(f"constructorstandings: unreadable row ({exc})") from exc
+
+
+_SESSION_KEYS = (
+    "FirstPractice",
+    "SecondPractice",
+    "ThirdPractice",
+    "SprintQualifying",
+    "SprintShootout",
+    "Sprint",
+    "Qualifying",
+)
+
+
+def _start(race: dict) -> str | None:
+    """The weekend's earliest session start, ``YYYY-MM-DDTHH:MM:SSZ``; ``None`` when no session has a time."""
+    parts = [race, *(race.get(key, {}) for key in _SESSION_KEYS)]
+    starts = [f"{part['date']}T{part['time']}" for part in parts if part.get("date") and part.get("time")]
+    return min(starts, default=None)
+
+
+def schedule(year: int) -> list[dict]:
+    """The season's calendar: ``round``, ``name``, ``date``, ``start`` (UTC or ``None``) and ``sprint``; empty if unpublished."""
+    data = _get(f"{int(year)}/races", {"limit": PAGE_LIMIT})
+    try:
+        return [
+            {
+                "round": int(race["round"]),
+                "name": race["raceName"],
+                "date": race["date"],
+                "start": _start(race),
+                "sprint": "Sprint" in race,
+            }
+            for race in data["RaceTable"]["Races"]
+        ]
+    except (KeyError, TypeError, ValueError) as exc:
+        raise JolpicaUnavailableError(f"races: unreadable row ({exc})") from exc

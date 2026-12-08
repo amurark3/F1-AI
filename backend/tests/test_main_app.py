@@ -24,6 +24,8 @@ import asyncio
 from datetime import UTC, datetime
 import importlib
 import os
+from pathlib import Path
+import re
 import time
 
 from fastapi.testclient import TestClient
@@ -272,14 +274,26 @@ async def test_lifespan_runs_every_background_task_and_cancels_them_on_shutdown(
     monkeypatch.setattr(main, "run_warmup", _make("warmup"))
     monkeypatch.setattr(main, "_self_improvement_loop", _make("self_improvement"))
     monkeypatch.setattr(main, "_refresh_f1db_dataset", _make("f1db_refresh"))
+    monkeypatch.setattr(main, "_purge_old_chats", _make("purge"))
 
     async with main.lifespan(main.app):
         await asyncio.sleep(0)  # hand control to the freshly created tasks
-        assert events == ["logging.configured", "warmup.started", "self_improvement.started", "f1db_refresh.started"]
+        assert events == [
+            "logging.configured",
+            "warmup.started",
+            "self_improvement.started",
+            "f1db_refresh.started",
+            "purge.started",
+        ]
 
     # Shutdown must reach every task: a surviving loop keeps the worker busy
     # long after the server has stopped answering.
-    assert events[-3:] == ["warmup.cancelled", "self_improvement.cancelled", "f1db_refresh.cancelled"]
+    assert events[-4:] == [
+        "warmup.cancelled",
+        "self_improvement.cancelled",
+        "f1db_refresh.cancelled",
+        "purge.cancelled",
+    ]
 
 
 @pytest.mark.integration
@@ -293,11 +307,12 @@ def test_serving_through_the_asgi_lifespan_does_not_start_the_real_loops(monkeyp
     monkeypatch.setattr(main, "run_warmup", _noop)
     monkeypatch.setattr(main, "_self_improvement_loop", _noop)
     monkeypatch.setattr(main, "_refresh_f1db_dataset", _noop)
+    monkeypatch.setattr(main, "_purge_old_chats", _noop)
 
     with TestClient(main.app) as client:
         assert client.get("/").status_code == 200
 
-    assert started == ["called", "called", "called"]
+    assert started == ["called"] * 4
 
 
 # ---------------------------------------------------------------------------
@@ -384,7 +399,7 @@ def test_cors_defaults_to_the_local_frontend_origin(client):
     stranger = client.get("/api/health", headers={"Origin": "https://evil.example"})
 
     assert allowed.headers["access-control-allow-origin"] == "http://localhost:3000"
-    assert allowed.headers["access-control-allow-credentials"] == "true"
+    assert "access-control-allow-credentials" not in allowed.headers
     assert "access-control-allow-origin" not in stranger.headers
 
 
@@ -407,3 +422,42 @@ def test_allowed_origins_is_a_comma_separated_environment_list(monkeypatch, relo
     assert module.ALLOWED_ORIGINS == ["https://f1.example", "https://staging.f1.example"]
     response = TestClient(module.app).get("/api/health", headers={"Origin": "https://staging.f1.example"})
     assert response.headers["access-control-allow-origin"] == "https://staging.f1.example"
+
+
+@pytest.mark.unit
+async def test_the_purge_loop_runs_daily_and_survives_a_failure(monkeypatch, sleep_stub):
+    results = iter([RuntimeError("db down"), 4])
+
+    def _purge():
+        result = next(results)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr(main, "purge_old_messages", _purge)
+    delays = sleep_stub(stop_after=2)
+
+    with pytest.raises(_LoopEscape):
+        await main._purge_old_chats()
+
+    assert delays == [main.CHAT_PURGE_INTERVAL_SECONDS] * 2
+
+
+_README = Path(__file__).resolve().parents[2] / "README.md"
+
+
+def _api_paths() -> set[str]:
+    return {path for path in mounted_paths(main.app.routes) if path.startswith("/api")}
+
+
+@pytest.mark.integration
+def test_the_readme_documents_every_mounted_api_route():
+    # Docs ship with the change: a new route lands with its README row (CLAUDE.md "Documentation").
+    readme = _README.read_text(encoding="utf-8")
+    assert sorted(path for path in _api_paths() if f"`{path}`" not in readme) == []
+
+
+@pytest.mark.integration
+def test_the_readme_lists_no_api_route_that_is_gone():
+    documented = set(re.findall(r"`(/api/[^`\s]*)`", _README.read_text(encoding="utf-8")))
+    assert sorted(documented - _api_paths()) == []

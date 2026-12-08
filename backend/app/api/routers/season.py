@@ -12,6 +12,7 @@ import structlog
 
 from app.api.circuits import get_circuit_info
 from app.api.errors import client_error
+from app.api.path_types import Year
 from app.data.f1db_calendar import season_schedule
 from app.data.f1db_standings import (
     constructor_standings_detailed,
@@ -24,7 +25,7 @@ router = APIRouter(tags=["season"])
 
 
 @router.get("/schedule/{year}")
-async def get_schedule(year: int) -> list[dict] | dict:
+async def get_schedule(year: Year) -> list[dict] | dict:
     """Returns the full season schedule for `year` with UTC timestamps, from f1db's calendar."""
 
     try:
@@ -79,7 +80,7 @@ def build_schedule_event(row: pd.Series) -> dict:
 
 
 @router.get("/standings/drivers/{year}")
-async def get_driver_standings(year: int) -> list[dict]:
+async def get_driver_standings(year: Year) -> list[dict]:
     """Returns World Drivers' Championship standings for `year`."""
 
     # f1db: no rate limits, and it carries the current season.
@@ -100,7 +101,7 @@ async def get_driver_standings(year: int) -> list[dict]:
 
 
 @router.get("/standings/constructors/{year}")
-async def get_constructor_standings(year: int) -> list[dict]:
+async def get_constructor_standings(year: Year) -> list[dict]:
     """Returns World Constructors' Championship standings for `year`."""
 
     # f1db: no rate limits, and it carries the current season.

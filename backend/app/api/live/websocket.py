@@ -15,6 +15,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 import structlog
 
 from app.api.live.connections import ConnectionManager
+from app.api.rate_limit import client_ip
 from app.config import (
     SESSION_LOOKUP_INTERVAL,
     WS_IDLE_POLL_INTERVAL,
@@ -34,10 +35,14 @@ from app.utils.ttl_cache import TtlCache
 logger = structlog.get_logger()
 
 _lookup_cache: TtlCache[tuple[int, int], SessionLookup] = TtlCache()
+_lookup_lock = asyncio.Lock()
 
 router = APIRouter()
 
 manager = ConnectionManager()
+
+WS_POLICY_VIOLATION = 1008
+WS_TRY_AGAIN_LATER = 1013
 
 
 @router.websocket("/live/{year}/{round_num}")
@@ -49,7 +54,21 @@ async def live_timing(websocket: WebSocket, year: int, round_num: int) -> None:
     honestly between sessions rather than replaying finished classifications.
     """
     room = f"{year}-{round_num}"
-    await manager.connect(room, websocket)
+    origin = websocket.headers.get("origin")
+    if origin is not None and origin not in websocket.app.state.allowed_origins:
+        await websocket.close(code=WS_POLICY_VIOLATION)
+        return
+    ip = client_ip(websocket)
+    if not manager.reserve(ip):
+        logger.warning("security.socket_refused", room=room)
+        await websocket.accept()
+        await websocket.close(code=WS_TRY_AGAIN_LATER)
+        return
+    try:
+        await manager.connect(room, websocket)
+    except BaseException:
+        manager.release(ip)
+        raise
     heartbeat_task = asyncio.create_task(manager.heartbeat(websocket))
 
     try:
@@ -63,6 +82,7 @@ async def live_timing(websocket: WebSocket, year: int, round_num: int) -> None:
     finally:
         heartbeat_task.cancel()
         manager.disconnect(room, websocket)
+        manager.release(ip)
 
 
 async def _run_live_loop(websocket: WebSocket, room: str, year: int, round_num: int) -> None:
@@ -114,17 +134,18 @@ async def _shared_lookup(year: int, round_num: int, now: datetime) -> SessionLoo
     the active one plus its grace.
     """
     key = (year, round_num)
-    cached = _lookup_cache.get(key)
-    if cached is not None:
-        return cached
-    lookup = await resolve_session_window(year, round_num, now=now)
-    expiry = lookup.active.date_end + SESSION_END_GRACE if lookup.active else lookup.next_start
-    lifetime = (
-        SESSION_LOOKUP_INTERVAL if expiry is None else min(SESSION_LOOKUP_INTERVAL, (expiry - now).total_seconds())
-    )
-    if lifetime > 0:
-        _lookup_cache.put(key, lookup, lifetime)
-    return lookup
+    async with _lookup_lock:
+        cached = _lookup_cache.get(key)
+        if cached is not None:
+            return cached
+        lookup = await resolve_session_window(year, round_num, now=now)
+        expiry = lookup.active.date_end + SESSION_END_GRACE if lookup.active else lookup.next_start
+        lifetime = (
+            SESSION_LOOKUP_INTERVAL if expiry is None else min(SESSION_LOOKUP_INTERVAL, (expiry - now).total_seconds())
+        )
+        if lifetime > 0:
+            _lookup_cache.put(key, lookup, lifetime)
+        return lookup
 
 
 def _needs_resolution(

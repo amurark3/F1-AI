@@ -13,14 +13,35 @@ from app.services.predictions import get_cached_race_prediction
 logger = structlog.get_logger()
 
 
+def _probability_lines(predictions: list[dict], probabilities: dict | None) -> list[str]:
+    """Calibrated chances per driver, with the method stated so the model never calls them a certainty."""
+    if probabilities is None:
+        return ["#### Probabilities", "Probabilities are not available: the model has no calibration yet.", ""]
+    races = probabilities["calibrated_on_races"]
+    lines = [
+        "#### Probabilities",
+        f"Simulated finishes calibrated against {races} past races, not a certainty.",
+    ]
+    for p in predictions:
+        if p.get("win_pct") is None:
+            lines.append(f"- {p['driver_name']}: no calibrated probabilities")
+            continue
+        lines.append(
+            f"- {p['driver_name']}: {p['win_pct']:g}% win, {p['podium_pct']:g}% podium, "
+            f"likely P{p['finish_p10']}\u2013P{p['finish_p90']} (calibrated over {races} races)"
+        )
+    lines.append("")
+    return lines
+
+
 @tool
 def get_race_predictions(year: int, round_num: int) -> str:
-    """Predicts race finishing order with confidence ranges and reasoning.
+    """Predicts race finishing order with calibrated chances and reasoning.
 
     Use for predictions, who will win, or expected finishing order.
     """
     # Returns a full briefing: narrative reasoning, driver-by-driver analysis
-    # for the top 5, a summary table for 6-20, confidence ranges and accuracy
+    # for the top 5, a summary table for 6-20, calibrated chances and accuracy
     # stats. Kept out of the docstring — the model picks the tool on intent, and
     # the description is re-sent on every turn of the agent loop.
     logger.info("tool.race_predictions", year=year, round_num=round_num)
@@ -52,8 +73,7 @@ def get_race_predictions(year: int, round_num: int) -> str:
             top3_names = ", ".join(p["driver_name"] for p in top3)
             lines.append(
                 f"Based on my analysis of qualifying pace and recent form, "
-                f"**{top1['driver_name']}** ({top1['team']}) is my top pick "
-                f"for the win with {top1['confidence_low']}-{top1['confidence_high']}% confidence."
+                f"**{top1['driver_name']}** ({top1['team']}) is my top pick for the win."
             )
             lines.append(f"Predicted podium: {top3_names}")
             lines.append("")
@@ -63,23 +83,18 @@ def get_race_predictions(year: int, round_num: int) -> str:
         lines.append("")
         for p in predictions[:5]:
             factors_str = "; ".join(p.get("factors", []))
-            lines.append(
-                f"**P{p['position']}. {p['driver_name']}** ({p['team']}) "
-                f"[{p['confidence_low']}-{p['confidence_high']}% confidence]"
-            )
+            lines.append(f"**P{p['position']}. {p['driver_name']}** ({p['team']})")
             lines.append(f"  Key factors: {factors_str}")
             lines.append("")
+
+        lines.extend(_probability_lines(predictions[:10], result.get("probabilities")))
 
         # Positions 6-20 summary table
         if len(predictions) > 5:
             lines.append("#### Positions 6-20")
-            lines.append("| Pos | Driver | Team | Confidence |")
-            lines.append("| :-- | :----- | :--- | :--------- |")
-            lines.extend(
-                f"| P{p['position']} | {p['driver_name']} | {p['team']} "
-                f"| {p['confidence_low']}-{p['confidence_high']}% |"
-                for p in predictions[5:]
-            )
+            lines.append("| Pos | Driver | Team |")
+            lines.append("| :-- | :----- | :--- |")
+            lines.extend(f"| P{p['position']} | {p['driver_name']} | {p['team']} |" for p in predictions[5:])
             lines.append("")
 
         # Data sources and accuracy

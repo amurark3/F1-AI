@@ -29,11 +29,18 @@ import pandas as pd
 import pytest
 
 from app.data.driver_availability import WeekendAvailability
-from app.data.predictions import compute as module, history as history_module, sessions as sessions_module
+from app.data.f1db_calendar import CalendarUnavailableError
+from app.data.predictions import (
+    compute as module,
+    history as history_module,
+    probabilities as probabilities_module,
+    sessions as sessions_module,
+)
 from app.data.predictions.driver_score import DriverScore
 from app.data.predictions.form import CircuitEditions
 from app.data.session_entries import UNAVAILABLE, EntryListDriver, WeekendEntryList
-from app.data.weekend_grid import GridRoster
+from app.data.weekend_grid import GridRoster, resolve_grid, roster_violation
+from app.ml.calibration import Calibration
 from app.services.race_control import weather_impact
 
 # ---------------------------------------------------------------------------
@@ -53,6 +60,27 @@ def _entry_list(*codes: str, session: str = "Practice 1") -> WeekendEntryList:
     )
 
 
+def _calibration() -> Calibration:
+    """An identity calibration: the simulator's own frequencies pass through unchanged."""
+    identity = {"x": [0.0, 1.0], "y": [0.0, 1.0]}
+    return Calibration(
+        tau=1.0,
+        calibrators=dict.fromkeys(("win", "podium", "points", "dnf"), identity),
+        races=135,
+        seasons=[2024],
+        calls=0,
+        metrics={},
+        grid_baseline_brier={},
+        interval_coverage=0.0,
+        interval_coverage_inclusive=0.0,
+        interval_coverage_self_inclusive=0.0,
+        per_race_podium_brier={},
+        segments={},
+        generated_at="2026-12-01T00:00:00+00:00",
+        model_version="test-v1",
+    )
+
+
 def _quali(code: str, position: int, *, team: str = "Red Bull") -> dict:
     return {
         "driver_code": code,
@@ -68,8 +96,6 @@ def _scored(code: str, score: float, *, team: str = "Red Bull", factors: list[st
         "driver_name": f"{code} Driver",
         "team": team,
         "score": score,
-        "confidence_low": max(1, int(score) - 2),
-        "confidence_high": int(score) + 2,
         "factors": factors or [],
         "model_attribution": None,
     }
@@ -107,7 +133,10 @@ def pipeline(monkeypatch: pytest.MonkeyPatch) -> dict:
         "availability": WeekendAvailability(),
         "grid": None,
         "grid_calls": [],
-        "risk_predictions": [{"driver_code": "VER", "dnf_risk": 0.1}],
+        "risk_predictions": lambda predictions: [
+            {"driver_code": p["driver_code"], "dnf_risk_pct": 10} for p in predictions
+        ],
+        "calibration": _calibration(),
         "accuracy": {"total": 3},
         "review": {"status": "ok"},
         # The call each review was handed, if any.
@@ -165,7 +194,7 @@ def pipeline(monkeypatch: pytest.MonkeyPatch) -> dict:
     monkeypatch.setattr(
         module,
         "_compute_risk_predictions",
-        lambda predictions, by_code, year, rnd: _resolve("risk_predictions"),
+        lambda predictions, by_code, year, rnd: _resolve("risk_predictions", predictions),
     )
 
     def _score_driver(driver, signals):
@@ -188,6 +217,7 @@ def pipeline(monkeypatch: pytest.MonkeyPatch) -> dict:
         state["weather_rows"].append(event_row)
         return _resolve("weather_impact")
 
+    monkeypatch.setattr(probabilities_module, "load_calibration", lambda: _resolve("calibration"))
     monkeypatch.setattr(module, "score_driver", _score_driver)
     monkeypatch.setattr(module, "_race_weather_impact", _weather)
     return state
@@ -621,7 +651,7 @@ def test_a_healthy_weekend_predicts_the_full_grid_and_reviews_that_call(pipeline
     assert result["prediction_review"] == {"status": "ok", "phase": "post_qualifying"}
     assert [row["driver_code"] for row in result["predictions"]] == ["VER", "NOR"]
     assert result["prediction_phase"] == "post_qualifying"
-    assert result["risk_predictions"] == pipeline["risk_predictions"]
+    assert [row["driver_code"] for row in result["risk_predictions"]] == ["VER", "NOR"]
     assert result["weather_impact"] == "mixed"
     assert "wet_scenario" not in result
     assert result["warnings"] is None
@@ -798,7 +828,7 @@ def test_risk_predictions_receive_the_ranked_grid_keyed_by_driver(pipeline, monk
 
     def _risk(predictions, by_code, year, round_num):
         seen.update({"predictions": predictions, "by_code": by_code, "year": year, "round": round_num})
-        return []
+        return [{"driver_code": row["driver_code"], "dnf_risk_pct": 10} for row in predictions]
 
     monkeypatch.setattr(module, "_compute_risk_predictions", _risk)
 
@@ -859,3 +889,234 @@ def test_a_confirmed_seat_says_so(pipeline):
     [row] = module.compute_race_predictions(2026, 20)["predictions"]
 
     assert (row["seat_tbc"], row["seat_tbc_reason"]) == (False, None)
+
+
+_PROBABILITY_FIELDS = ("win_pct", "podium_pct", "points_pct", "dnf_pct", "finish_p10", "finish_p50", "finish_p90")
+
+
+@pytest.mark.unit
+def test_each_driver_gets_calibrated_probabilities(pipeline):
+    result = module.compute_race_predictions(2024, 5)
+
+    for row in result["predictions"]:
+        assert all(row[field] is not None for field in _PROBABILITY_FIELDS)
+        assert row["finish_p10"] <= row["finish_p50"] <= row["finish_p90"]
+        assert round(row["win_pct"], 1) == row["win_pct"]
+    # VER is scored ahead of NOR, so is likelier to win.
+    assert result["predictions"][0]["win_pct"] > result["predictions"][1]["win_pct"]
+    assert result["probabilities"] == {
+        "simulations": 10_000,
+        "calibrated_on_races": 135,
+        "method": "plackett-luce+isotonic",
+        "calibration_generated_at": "2026-12-01T00:00:00+00:00",
+    }
+    assert result["warnings"] is None
+
+
+@pytest.mark.unit
+def test_win_percentages_sum_to_about_100(pipeline):
+    result = module.compute_race_predictions(2024, 5)
+
+    assert sum(row["win_pct"] for row in result["predictions"]) == pytest.approx(100, abs=2)
+
+
+@pytest.mark.unit
+def test_the_same_round_gives_the_same_numbers_on_reload(pipeline):
+    first = module.compute_race_predictions(2024, 5)
+    second = module.compute_race_predictions(2024, 5)
+
+    assert first["predictions"] == second["predictions"]
+
+
+@pytest.mark.unit
+def test_predictions_no_longer_carry_confidence_fields(pipeline):
+    result = module.compute_race_predictions(2024, 5)
+
+    assert all("confidence_low" not in row and "confidence_high" not in row for row in result["predictions"])
+    assert "average_top3_confidence" not in (result.get("model_summary") or {})
+
+
+@pytest.mark.unit
+def test_without_calibration_fields_are_null_and_a_warning_is_shown(pipeline):
+    pipeline["calibration"] = None
+
+    result = module.compute_race_predictions(2024, 5)
+
+    assert result["probabilities"] is None
+    assert all(row[field] is None for row in result["predictions"] for field in _PROBABILITY_FIELDS)
+    assert result["warnings"] == ["Probabilities unavailable: the model has no calibration yet."]
+    assert "confidence_low" not in result["predictions"][0]
+
+
+@pytest.mark.unit
+def test_a_driver_who_never_finishes_has_no_finish_range(pipeline):
+    pipeline["risk_predictions"] = [
+        {"driver_code": "VER", "dnf_risk_pct": 100},
+        {"driver_code": "NOR", "dnf_risk_pct": 5},
+    ]
+
+    ver = module.compute_race_predictions(2024, 5)["predictions"][0]
+
+    assert (ver["finish_p10"], ver["finish_p50"], ver["finish_p90"]) == (None, None, None)
+    assert ver["dnf_pct"] == 100.0
+
+
+# ---------------------------------------------------------------------------
+# a new season's round 1: remote calendar and last season's lineup
+# ---------------------------------------------------------------------------
+
+_BAHRAIN = {"round": 1, "name": "Bahrain Grand Prix", "date": "2027-03-07", "start": "2027-03-05T11:30:00Z"}
+
+
+@pytest.fixture
+def new_season(pipeline, monkeypatch: pytest.MonkeyPatch) -> dict:
+    """2027 round 1: f1db has no 2027 calendar, no standings, no seats; 2026 is complete."""
+    asked: list[int] = []
+
+    def season_schedule(year):
+        asked.append(year)
+        if year == 2027:
+            raise CalendarUnavailableError("f1db has no calendar for 2027 yet")
+        return _schedule(
+            [
+                {
+                    "RoundNumber": 23,
+                    "EventName": "Abu Dhabi Grand Prix",
+                    "Location": "Yas Island",
+                    "CircuitId": "yas-marina",
+                },
+                {"RoundNumber": 22, "EventName": "Qatar Grand Prix", "Location": "Lusail", "CircuitId": "lusail"},
+            ]
+        )
+
+    pipeline["schedule_years"] = asked
+    pipeline["remote"] = ("openf1", _BAHRAIN)
+    monkeypatch.setattr(module, "season_schedule", season_schedule)
+    monkeypatch.setattr(module, "remote_round", lambda year, rnd: pipeline["remote"])
+    pipeline["roster"] = []
+    pipeline["seats"] = ()
+    pipeline["driver_standings"] = {}
+    pipeline["constructor_standings"] = []
+    pipeline["qualifying"] = []
+    pipeline["weekend_started"] = False
+    pipeline["qualifying_has_occurred"] = False
+    pipeline["entry_lists"] = {(2026, 23): _entry_list("VER", "NOR", session="Race")}
+    monkeypatch.setattr(
+        module, "load_weekend_entry_list", lambda year, rnd: pipeline["entry_lists"].get((year, rnd), UNAVAILABLE)
+    )
+    return pipeline
+
+
+@pytest.mark.unit
+def test_without_an_f1db_calendar_the_round_comes_from_the_remote_calendar(new_season):
+    context = module._load_event_context(2027, 1)
+
+    assert (context.gp_name, context.circuit_key) == ("Bahrain Grand Prix", "bahrain")
+    assert context.event_row["EventDate"] == pd.Timestamp("2027-03-07")
+    assert context.schedule is None
+    assert context.warnings == ["f1db has no calendar for 2027 yet; the round comes from the openf1 calendar"]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "remote", [None, ("jolpica", {**_BAHRAIN, "name": "Atlantis Grand Prix"})], ids=["not listed", "unmapped name"]
+)
+def test_a_round_the_remote_calendar_cannot_name_stays_unavailable(new_season, remote):
+    new_season["remote"] = remote
+
+    context = module._load_event_context(2027, 1)
+
+    assert (context.gp_name, context.circuit_key, context.event_row) == ("Round 1", "round_1", None)
+    assert context.warnings == ["Could not load event schedule: f1db has no calendar for 2027 yet"]
+
+
+@pytest.mark.unit
+def test_a_season_without_seats_starts_from_last_seasons_final_weekend(new_season):
+    event = module._load_event_context(2027, 1)
+
+    roster = module._build_roster(2027, 1, event, _session_data(started=False))
+
+    [call] = new_season["grid_calls"]
+    assert call["entry_lists"].previous == replace(
+        _entry_list("VER", "NOR", session="Race"), event="Abu Dhabi Grand Prix"
+    )
+    reason = "line-up from 2026 Abu Dhabi Grand Prix; 2027 seats not confirmed"
+    assert roster.warnings == [f"2027 has no seats yet: {reason}"]
+
+
+@pytest.mark.unit
+def test_every_carried_over_row_names_where_the_lineup_came_from(new_season, monkeypatch):
+    monkeypatch.setattr(module, "resolve_grid", resolve_grid)
+    monkeypatch.setattr(module, "roster_violation", roster_violation)
+    event = module._load_event_context(2027, 1)
+
+    roster = module._build_roster(2027, 1, event, _session_data(started=False))
+
+    assert {d["driver_code"] for d in roster.drivers} == {"VER", "NOR"}
+    assert {d["seat_tbc_reason"] for d in roster.drivers} == {
+        "line-up from 2026 Abu Dhabi Grand Prix; 2027 seats not confirmed"
+    }
+    assert all(d["seat_tbc"] for d in roster.drivers)
+
+
+@pytest.mark.unit
+def test_the_weekend_entry_list_overrides_the_carried_over_lineup(new_season):
+    new_season["entry_lists"][(2027, 1)] = _entry_list("PIA", session="Qualifying")
+    event = module._load_event_context(2027, 1)
+
+    roster = module._build_roster(2027, 1, event, _session_data(started=True))
+
+    [call] = new_season["grid_calls"]
+    assert call["entry_lists"].current.codes == {"PIA"}
+    assert call["entry_lists"].previous == UNAVAILABLE
+    assert roster.warnings == []
+
+
+@pytest.mark.unit
+def test_a_season_with_a_championship_roster_does_not_borrow_last_seasons(new_season):
+    new_season["roster"] = [{"code": "VER", "name": "Max Verstappen", "team": "Red Bull", "position": 1}]
+    event = module._load_event_context(2027, 1)
+
+    module._build_roster(2027, 1, event, _session_data(started=False))
+
+    assert new_season["grid_calls"][0]["entry_lists"].previous == UNAVAILABLE
+
+
+@pytest.mark.unit
+def test_a_previous_season_with_no_calendar_or_list_leaves_the_grid_empty(new_season, monkeypatch):
+    monkeypatch.setattr(module, "season_schedule", lambda year: (_ for _ in ()).throw(CalendarUnavailableError("none")))
+    event = module.EventContext(gp_name="Round 1", circuit_key="round_1")
+
+    roster = module._build_roster(2027, 1, event, _session_data(started=False))
+
+    assert new_season["grid_calls"][0]["entry_lists"].previous == UNAVAILABLE
+    assert roster.warnings == []
+
+    monkeypatch.setattr(module, "season_schedule", lambda year: _schedule([{"RoundNumber": 23, "EventName": "A"}]))
+    new_season["entry_lists"] = {}
+    module._build_roster(2027, 1, event, _session_data(started=False))
+    assert new_season["grid_calls"][1]["entry_lists"].previous == UNAVAILABLE
+
+
+@pytest.mark.unit
+def test_round_one_of_a_new_season_is_predicted_from_last_seasons_lineup(new_season, monkeypatch):
+    """The dry run: stubbed loaders, a remote Bahrain round, 22 cars from the 2026 finale, all labelled."""
+    codes = [f"D{n:02d}" for n in range(22)]
+    teams = [f"Team {n // 2}" for n in range(22)]
+    new_season["entry_lists"][(2026, 23)] = WeekendEntryList(
+        entries=tuple(EntryListDriver(code=c, name=f"{c} Driver", team=t) for c, t in zip(codes, teams, strict=True)),
+        session="Race",
+    )
+    monkeypatch.setattr(module, "resolve_grid", resolve_grid)
+
+    result = module.compute_race_predictions(2027, 1)
+
+    assert result["grand_prix"] == "Bahrain Grand Prix"
+    assert [row["driver_code"] for row in result["predictions"]] == codes
+    assert {row["seat_tbc_reason"] for row in result["predictions"]} == {
+        "line-up from 2026 Abu Dhabi Grand Prix; 2027 seats not confirmed"
+    }
+    assert (
+        "2027 has no seats yet: line-up from 2026 Abu Dhabi Grand Prix; 2027 seats not confirmed" in result["warnings"]
+    )
+    assert "error" not in result

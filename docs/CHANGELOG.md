@@ -12,7 +12,7 @@ line under today's date heading (create it if missing) and don't reorder other l
 ## 2026-12-07
 
 - MCP server now serves the AI Engineer's 16 tools (f1db SQL, predictions, pit strategy, power units …) with
-  their source lines; the 10 old FastF1/Ergast tools and the MCP health check are gone. Local stdio only.
+  their source lines; the 10 old FastF1/Ergast tools and the MCP health check are gone. Local stdio only (d575744).
 - Race picker: the season rail spans the full width under the round controls, with one row of winner codes
   directly above the bars (all codes once the rail is ≥ 1050 px, otherwise the selected round's); the colour key
   sits beside "All races".

@@ -24,6 +24,8 @@ import asyncio
 from datetime import UTC, datetime
 import importlib
 import os
+from pathlib import Path
+import re
 import time
 
 from fastapi.testclient import TestClient
@@ -439,3 +441,23 @@ async def test_the_purge_loop_runs_daily_and_survives_a_failure(monkeypatch, sle
         await main._purge_old_chats()
 
     assert delays == [main.CHAT_PURGE_INTERVAL_SECONDS] * 2
+
+
+_README = Path(__file__).resolve().parents[2] / "README.md"
+
+
+def _api_paths() -> set[str]:
+    return {path for path in mounted_paths(main.app.routes) if path.startswith("/api")}
+
+
+@pytest.mark.integration
+def test_the_readme_documents_every_mounted_api_route():
+    # Docs ship with the change: a new route lands with its README row (CLAUDE.md "Documentation").
+    readme = _README.read_text(encoding="utf-8")
+    assert sorted(path for path in _api_paths() if f"`{path}`" not in readme) == []
+
+
+@pytest.mark.integration
+def test_the_readme_lists_no_api_route_that_is_gone():
+    documented = set(re.findall(r"`(/api/[^`\s]*)`", _README.read_text(encoding="utf-8")))
+    assert sorted(documented - _api_paths()) == []

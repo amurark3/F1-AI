@@ -117,8 +117,8 @@ sums, same-row matches), so the model doesn't have to add up rows itself.
 ### Personalization & memory (optional)
 
 When `DATABASE_URL` is set, the backend persists every chat turn to Postgres,
-keyed by an anonymous id stored in the browser (there are no memory API
-routes; recall happens inside `/api/chat`). Past conversation is embedded with the same
+keyed by an anonymous id stored in the browser (recall happens inside
+`/api/chat`; `DELETE /api/chat/thread/{thread_id}` removes a thread). Past conversation is embedded with the same
 sentence-transformers model as the rulebook and recalled semantically via
 **pgvector** cosine search, so briefings are tailored to the person on the pit
 wall. Semantic recall needs `ENABLE_LOCAL_MODELS=true` (see below); without it,
@@ -221,6 +221,7 @@ All endpoints are mounted under `/api`.
 | Method | Path                                      | Description                                                  |
 | ------ | ----------------------------------------- | ------------------------------------------------------------ |
 | `POST` | `/api/chat`                               | Streaming agentic AI chat with tool orchestration            |
+| `DELETE` | `/api/chat/thread/{thread_id}`          | Delete the caller's stored messages for a thread (signed user token in the body) |
 | `GET`  | `/api/schedule/{year}`                    | Season calendar with UTC session times                       |
 | `GET`  | `/api/standings/drivers/{year}`           | WDC standings (f1db, Ergast fallback)                        |
 | `GET`  | `/api/standings/constructors/{year}`      | WCC standings                                                |
@@ -234,7 +235,7 @@ All endpoints are mounted under `/api`.
 
 | Method | Path                                             | Description                       |
 | ------ | ------------------------------------------------ | --------------------------------- |
-| `GET`  | `/api/predictions/{year}/{round_num}`            | Race outcome predictions          |
+| `GET`  | `/api/predictions/calibration`                   | How often the model's chances came true (shipped calibration artifact) |
 | `GET`  | `/api/predictions/{year}/{round_num}/snapshot`   | Persisted pre-race snapshot       |
 | `GET`  | `/api/predictions/{year}/{round_num}/postmortem` | Prediction vs. actual post-mortem |
 | `POST` | `/api/predictions/{year}/{round_num}/compute`    | Force (re)computation             |
@@ -245,6 +246,7 @@ All endpoints are mounted under `/api`.
 | ------ | ----------------------- | ----------------------------------------------------- |
 | `GET`  | `/api/champions`        | Every season's driver + constructor champions (1950→) |
 | `GET`  | `/api/champions/stats`  | Aggregate title leaderboards                          |
+| `GET`  | `/api/champions/latest` | Newest decided drivers' champion and the records the title sets |
 | `GET`  | `/api/champions/{year}` | Champions + every race winner for a season            |
 | `GET`  | `/api/champions/{year}/awards`       | The season's eight computed superlatives (Grands Prix only)    |
 | `GET`  | `/api/champions/{year}/results-grid` | Every driver's Grand Prix result per round, championship order |
@@ -278,6 +280,8 @@ All endpoints are mounted under `/api`.
 | `GET`  | `/api/race-control/forecast/{year}`                   | Championship forecast                                                                            |
 | `GET`  | `/api/race-control/battle/{year}/{driver1}/{driver2}` | Driver battle                                                                                    |
 | `GET`  | `/api/race-control/debrief/{year}/{round_num}`        | Post-race debrief                                                                                |
+| `GET`  | `/api/race-control/debrief/{year}/{round_num}/laps`, `/api/race-control/debrief/{year}/{round_num}/pace`, `/api/race-control/debrief/{year}/{round_num}/penalties`, `/api/race-control/debrief/{year}/{round_num}/overtakes`, `/api/race-control/debrief/{year}/{round_num}/radio` | Debrief sections fetched on their own: lap chart, race pace, penalties, overtakes, team radio moments |
+| `GET`  | `/api/race-control/health`                            | Race Control router liveness                                                                     |
 | `POST` | `/api/race-control/rulebook/search`                   | Regulation semantic search                                                                       |
 | `GET`  | `/api/race-control/intel/{team_slug}`                 | Team championship picture                                                                        |
 | `GET`  | `/api/race-control/glance/{year}/{round_num}`         | Last edition's winner and pole, this round's PU penalty decisions                                |
@@ -298,6 +302,7 @@ All endpoints are mounted under `/api`.
 | Method | Path                                       | Description                                                         |
 | ------ | ------------------------------------------ | ------------------------------------------------------------------- |
 | `GET`  | `/api/profiles/{year}/directory`           | Every driver and team of the season, by f1db id (with team aliases) |
+| `GET`  | `/api/profiles/{year}/teams`               | Every team in championship order, with its drivers' points          |
 | `GET`  | `/api/profiles/{year}/teams/{team_id}`     | Line-up, wins, results per round, cumulative points, power units    |
 | `GET`  | `/api/profiles/{year}/drivers/{driver_id}` | Every round's result, wins, stats, and the PU of each car raced     |
 

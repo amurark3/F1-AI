@@ -165,7 +165,7 @@ The load assumed: one free Render instance (512 MB, one process), a few visitors
 
 ## Season and beyond (2026-12-06 to 2026-12-07)
 
-Off-season features after the 2026 finale. Plan and per-task evidence: [`plans/season-and-beyond/`](plans/season-and-beyond/) (`PLAN.md`, `STATUS.md`, mockups, `model-2027-findings.md`); colour and panel fit: [`plans/teammate-colour/PLAN.md`](plans/teammate-colour/PLAN.md).
+Off-season features after the 2026 finale. Plan and per-task evidence: `git show 122138e:docs/plans/season-and-beyond/PLAN.md` (also `STATUS.md`, mockups, `model-2027-findings.md`); colour and panel fit: `git show 855578d:docs/plans/teammate-colour/PLAN.md` (see [Archived plans](#archived-plans)).
 
 | Decision | Why |
 | --- | --- |
@@ -182,3 +182,22 @@ Off-season features after the 2026 finale. Plan and per-task evidence: [`plans/s
 | **Panel fit: scroll, stack or shrink**, chosen per section from the row counts (`FitAside` kit part), not stack by default. | Short lists beside long tables left large empty panels. |
 | **Docs ship with the change** (user, 2026-12-07): every change adds a `docs/CHANGELOG.md` line and updates the docs it affects in the same commit; Claude updates its memory at the end of each task. Enforced by the `commit-msg` hook, the README↔routes tests and a post-commit reminder hook. | The README had drifted weeks behind and needed a manual catch-up; the user wants no more of those. |
 | **Season rail: one row of winner codes, on a full-width rail** (user, 2026-12-07, option B of three; a wins legend and team lanes were offered): each code sits directly above its bar; the rail moves under the round controls; codes show only on a rail ≥ 1050 px (container query), narrower only the selected round's. | Two staggered code rows floating up to 40 px above the bars could not be paired with them. Back-to-back races are 7 days apart, so 1050 px is the narrowest rail where neighbouring codes don't touch. |
+
+## Archived plans
+
+Plans whose work has all shipped are deleted from `docs/plans/` (user, 2026-12-07); their decisions are in the sections above. Read them in git at the commit named in each row:
+
+| Plan | What shipped | Read it |
+| --- | --- | --- |
+| Circuit zones and tyre allocation (2026-11-30) | Straight-mode zones, overtake points, sectors and the tyre allocation in the Grand Prix hub | `git show 855578d:docs/plans/circuit-zones/PLAN.md` (+ `mockup.html`) |
+| Trust and insight (2026-12-05 to 2026-12-06, PR #127) | Chat security (S1–S11), observability (O1–O4), evals (E1–E4), calibrated probabilities (M1–M3), analysis UI (U1, U2, U5, U6); pit window removed | `git show 855578d:docs/plans/trust-and-insight/PLAN.md`, `STATUS.md` (per-task evidence), `1-security.md` … `5-analysis-ui.md`, `mockup.html` |
+| Season and beyond (2026-12-06 to 2026-12-07) | Season review, title odds, off-season Race Control, 2027 model fixes, energy view, ghost-lap replay, MCP server, panel fit; what-if removed. The picks game (feature 4) was never started: its design is `docs/superpowers/specs/2026-11-24-picks-game-design.md`, awaiting approval | `git show 122138e:docs/plans/season-and-beyond/PLAN.md`, `STATUS.md`, `model-2027-findings.md`, `*mockup.html` |
+| Teammate colour and panel fit (2026-12-06) | Colour tags a team, B turns white or magenta; real liveries first; `FitAside` panel fit | `git show 855578d:docs/plans/teammate-colour/PLAN.md` (+ `mockup.html`) |
+
+Follow-ups still open from trust and insight:
+
+- `run._ask` in `app/evals/run.py` duplicates `ask_anonymously`: dedupe it.
+- Regenerating a chat answer can't delete the replaced row yet (the client has no row ids).
+- `OrderPanels` podium view still has hard-coded hex colours.
+- Race pace (U5): corrected pace has no per-compound offset, so a soft-tyre runner can look faster than a hard-tyre runner. Needs the user's decision.
+- Owner: set up the Sentry alerts in `docs/OBSERVABILITY.md`; measure the rulebook recall baseline against the production index; run the first live golden eval.

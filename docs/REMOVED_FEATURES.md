@@ -21,7 +21,7 @@ tool reports its own source failures.
 ## Title-odds what-if (removed 2026-12-06)
 
 **What it was.** A panel under the Title odds chart on the standings page (feature 2C of
-`docs/plans/season-and-beyond/`). You picked a driver and a finish (P1…PN or DNF) for
+season and beyond, archived: `git show 122138e:docs/plans/season-and-beyond/PLAN.md`). You picked a driver and a finish (P1…PN or DNF) for
 the Grand Prix after the selected round, and it showed each contender's title odds
 before and with that result, simulated with the same draws as the served odds.
 
@@ -41,7 +41,7 @@ panel) are unchanged.
 ## Pit window calculator (removed 2026-12-06)
 
 **What it was.** A panel in the Grand Prix hub's Weekend tab (plan task U3 of
-`docs/plans/trust-and-insight/`). The backend served pit-lane loss (median green-flag
+trust and insight, archived: `git show 855578d:docs/plans/trust-and-insight/PLAN.md`). The backend served pit-lane loss (median green-flag
 stop from the previous edition here), per-compound tyre wear rates (from this
 weekend's practice long runs, or last year's race) and the race length; the browser
 then modelled an undercut for two chosen cars from typed-in lap, gap, tyre age and

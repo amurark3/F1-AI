@@ -204,7 +204,7 @@
  *
  * Title odds (Feature 2):
  *
- * - `title-odds-2026.json`: the `GET /api/standings/2026/title-odds?kind=drivers` contract filled with the prototype model's odds (rounds 1-19, `docs/plans/season-and-beyond/odds-mockup.html`). Not a backend capture: replace it with one once the endpoint ships.
+ * - `title-odds-2026.json`: the `GET /api/standings/2026/title-odds?kind=drivers` contract filled with the prototype model's odds (rounds 1-19, `git show 122138e:docs/plans/season-and-beyond/odds-mockup.html`). Not a backend capture: replace it with one once the endpoint ships.
  *
  * Re-capture rather than hand-edit: a fixture is evidence of what the backend
  * sends, never an invented case.

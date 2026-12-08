@@ -2,7 +2,7 @@ import type { ReviewDriver, SeasonAwards, SeasonResultsGrid, SeasonTeammates } f
 
 /**
  * Hand-built season-review payloads in the shape of the contract
- * (docs/plans/season-and-beyond/PLAN.md, Feature 1), for a provisional 2026:
+ * (season-and-beyond plan, Feature 1: `git show 122138e:docs/plans/season-and-beyond/PLAN.md`), for a provisional 2026:
  * 3 of 4 rounds run, one driver who missed a round, one retirement.
  */
 const driver = (id: string, name: string, code: string, team: string): ReviewDriver => ({

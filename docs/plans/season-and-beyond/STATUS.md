@@ -19,5 +19,5 @@ Coordinator: session `f1-ai-d3` (took over from `f1-ai-7a` 2026-12-06). Executor
 | 8 Ghost-lap replay | done | 7b5dd7f + ring fix + sectors | rendered on real Monza 2026 (ANT L53 vs VER L37) with energy; start/finish line, sector ends + S1–S3 table (user request); B drawn as a ring so cars metres apart stay readable; lint/typecheck/113 e2e |
 | Teammate colour + panel fit (user request) | done | cb48492 | plan in docs/plans/teammate-colour/; real liveries first (only Audi, Haas, Cadillac moved); Playwright heights in the plan |
 | Off-season calendar "Not in <last season>" tag | removed | 91d653d | OpenF1 location names change between years; f1db new/returning flags stay |
-| 7 MCP server | todo | | after trust-and-insight S9 |
+| 7 MCP server | done | (this commit) | AI Engineer TOOL_LIST over local stdio (user, 2026-12-07); legacy tools replaced; stdio smoke: 16 tools listed, f1db SQL answered, logs on stderr |
 | 4 Picks game | todo | | design a7bd6ab awaits approval |

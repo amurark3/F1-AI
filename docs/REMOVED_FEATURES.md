@@ -5,6 +5,19 @@ find one of these described in the old `.planning/` folder (deleted 2026-11-13; 
 lives on in git history before that date), an old README or a commit message, it is
 **not** a current feature. Don't go looking for it in the code.
 
+## Legacy MCP tools (removed 2026-12-07)
+
+`backend/mcp_server.py` had its own copies of 10 tools on FastF1 and Ergast (schedule, race, qualifying, sprint,
+sprint qualifying results, driver comparison, both standings, rulebook, web search) plus `health_check`. They
+duplicated the AI Engineer's tools under the same names, read sources that now fail (Ergast is gone, the F1
+livetiming archive 401s), and gave answers without source lines. The server now registers the AI Engineer's
+`TOOL_LIST` instead. `health_check` has no replacement: the MCP client shows whether the server started, and each
+tool reports its own source failures.
+
+| Area    | Removed |
+| ------- | ------- |
+| Backend | the 10 tool bodies and `health_check` in `backend/mcp_server.py`, their FastF1/Ergast mocks in `tests/test_mcp_server.py`, the `mcp_server.py` argument-count allowance in `ruff.toml` |
+
 ## Title-odds what-if (removed 2026-12-06)
 
 **What it was.** A panel under the Title odds chart on the standings page (feature 2C of

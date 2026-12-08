@@ -374,9 +374,17 @@ heuristic, 1 = pure model; default 0.80) and `PREDICTION_ADAPTIVE_WEIGHT`
 
 ## MCP Server (Claude Desktop / Cursor)
 
-Exposes 10 F1 tools (schedule, race/qualifying/sprint results, driver
-comparison, standings, rulebook, web search) plus a health check, so Claude
-Desktop or Cursor can call them directly.
+Exposes the AI Engineer's 16 tools (`app/api/tools/TOOL_LIST`: schedule,
+race/qualifying/sprint results, driver comparison, standings, read-only SQL over
+f1db, stored predictions, pit strategy, anomalies, weather, power units,
+rulebook, web search) to Claude Desktop, Claude Code or Cursor. Same names,
+descriptions and code as the web chat, so answers carry the same source lines.
+Local stdio only: there is no hosted MCP endpoint.
+
+`f1db` (`backend/data/f1db.db`) must already be downloaded (run the backend once,
+or `python -m app.data.f1db_source`). The rulebook and stored predictions need
+`DATABASE_URL`, web search needs `TAVILY_API_KEY`; the server reads `backend/.env`
+itself, so the config below needs no `env` unless you want to override it.
 
 Add to your Claude Desktop config
 (`~/Library/Application Support/Claude/claude_desktop_config.json`):
@@ -386,10 +394,7 @@ Add to your Claude Desktop config
   "mcpServers": {
     "f1-race-engineer": {
       "command": "/absolute/path/to/backend/.venv/bin/python",
-      "args": ["/absolute/path/to/backend/mcp_server.py"],
-      "env": {
-        "TAVILY_API_KEY": "your_key"
-      }
+      "args": ["/absolute/path/to/backend/mcp_server.py"]
     }
   }
 }
@@ -398,7 +403,7 @@ Add to your Claude Desktop config
 Test it starts cleanly:
 
 ```bash
-cd backend && source .venv/bin/activate && python mcp_server.py
+cd backend && .venv/bin/python mcp_server.py   # waits on stdin; logs go to stderr
 ```
 
 ---
@@ -408,7 +413,7 @@ cd backend && source .venv/bin/activate && python mcp_server.py
 ```
 backend/
 ├── main.py                   FastAPI entry point + CORS + warm-up + self-improvement loop
-├── mcp_server.py             MCP server for Claude Desktop / Cursor
+├── mcp_server.py             MCP server: the AI Engineer's tools over stdio
 ├── requirements*.txt         runtime, ingest, dev (tests/lint), train
 ├── app/
 │   ├── config.py             all env-configurable constants (LLM, timeouts, weights)

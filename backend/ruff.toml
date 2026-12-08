@@ -230,21 +230,14 @@ ban-relative-imports = "all"
     "PLR0915",  # a scenario test is one long linear arrangement
     # A test's parameter list is pytest's injection mechanism, not an API it is
     # offering anyone — fixtures and `parametrize` columns both arrive that way.
-    # Same reasoning as the `mcp_server.py` allowance below: the budget exists to
-    # keep call sites designable, and here there is no call site to design.
+    # The budget exists to keep call sites designable, and here there is no
+    # call site to design.
     "PLR0913", "PLR0917",
     "DTZ",      # frozen naive timestamps make fixtures deterministic
     # Every test is `(fixtures...) -> None`. Annotating that adds no information
     # a reader or checker did not already have.
     "ANN",
 ]
-
-# MCP tool definitions. A tool's parameter list *is* its public schema — it is
-# what the model sees and fills in — so the argument budget cannot apply: folding
-# `driver1, driver2` into an object would change the advertised tool contract,
-# and `ctx: Context` is injected by the framework rather than chosen. Every other
-# budget (complexity, nesting, statements) still applies to the bodies.
-"mcp_server.py" = ["PLR0913", "PLR0917"]
 
 # One-shot operational scripts: printing to stdout is their user interface.
 "scripts/**/*.py" = ["T20"]

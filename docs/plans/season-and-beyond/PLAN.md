@@ -459,3 +459,13 @@ Two dots run the two selected laps on the circuit map, both starting at the line
 - `ghostModel.ts` (pure: time curves, inverse, position, gaps), `GhostReplay.tsx` and `useReplayClock.ts` (rAF clock; testable with fake timers).
 - TDD covers: equal laps keep a gap of 0, scaling to official times, the inverse at both ends, different lap lengths, reduced motion, pause/resume, end of lap, and unmount cancelling rAF. Plus a Playwright check: press Play, the clock advances, Pause stops it, and the scrubber moves the dots.
 - Gates: lint, typecheck, touched files at 100 %, full Playwright.
+
+---
+
+## Feature 7: MCP server
+
+User decisions (2026-12-07): **local stdio only** (no hosted endpoint: it would publish the SQL tool and need auth and rate limits) and **replace** the old FastF1/Ergast tools rather than keep both.
+
+- `backend/mcp_server.py` registers every tool in `app.api.tools.TOOL_LIST` with FastMCP: same name, same description (the f1db schema travels with `query_f1_database`), same function. Adding a chat tool adds it to MCP.
+- `main()` changes into `backend/` (f1db and the caches use relative paths, and clients start servers elsewhere), loads `backend/.env`, sets logging up on stderr, and only then imports the tools: importing them logs, and stdout is the protocol channel.
+- No chat-router extras: no tool timeout, single-flight or per-IP rate limit. The client is the owner's own machine.

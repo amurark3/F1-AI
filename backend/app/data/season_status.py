@@ -200,7 +200,7 @@ def _next_block(year: int, found: tuple[str | None, list[str], list[dict], dict 
 
 
 def season_status(now: datetime | None = None) -> dict:
-    """The ``/season-status`` payload (see ``docs/plans/season-and-beyond/PLAN.md``)."""
+    """The ``/season-status`` payload (see ``git show 122138e:docs/plans/season-and-beyond/PLAN.md``)."""
     now = now or datetime.now(UTC)
     with connect() as conn:
         record, complete = season_of_record(conn)

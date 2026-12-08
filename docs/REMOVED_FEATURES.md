@@ -21,7 +21,7 @@ tool reports its own source failures.
 ## Title-odds what-if (removed 2026-12-06)
 
 **What it was.** A panel under the Title odds chart on the standings page (feature 2C of
-`docs/plans/season-and-beyond/`). You picked a driver and a finish (P1…PN or DNF) for
+season and beyond, archived: `git show 122138e:docs/plans/season-and-beyond/PLAN.md`). You picked a driver and a finish (P1…PN or DNF) for
 the Grand Prix after the selected round, and it showed each contender's title odds
 before and with that result, simulated with the same draws as the served odds.
 

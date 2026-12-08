@@ -2,7 +2,7 @@ import type { NextSeason, NextVenue, SeasonStatus } from "@/app/lib/server/seaso
 
 /**
  * Hand-built `GET /api/race-control/season-status` payloads in the shape of the contract
- * (docs/plans/season-and-beyond/PLAN.md, Off-season Race Control), modelled on the real
+ * (season-and-beyond plan, Off-season Race Control: `git show 122138e:docs/plans/season-and-beyond/PLAN.md`), modelled on the real
  * response of 2026-12-06: 2027 published by OpenF1 (24 rounds from Bahrain to Abu Dhabi, testing
  * in Sakhir) and, as the fallback, unpublished. The in-between dates and sprint rounds are stand-ins.
  */

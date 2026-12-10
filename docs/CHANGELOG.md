@@ -12,7 +12,7 @@ line under today's date heading (create it if missing) and don't reorder other l
 ## 2026-12-09
 
 - The top bar's race status chip hides once the season is over, instead of reading the last round's
-  "R23 · Post-race" all winter; a failed season status still shows it.
+  "R23 · Post-race" all winter; a failed season status still shows it (463d365).
 
 ## 2026-12-07
 

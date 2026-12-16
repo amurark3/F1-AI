@@ -9,6 +9,11 @@ Every change a reader or operator would notice, newest first, one line each with
 `.gitattributes` merges this file with `merge=union`, so parallel branches never conflict here: add your
 line under today's date heading (create it if missing) and don't reorder other lines.
 
+## 2026-12-15
+
+- The weekly "Retrain race predictor" Action runs again: its lean install now includes `httpx`, which
+  the promotion gate's import chain (`risk_model` → `jolpica`) needs; it had failed since 2026-12-08.
+
 ## 2026-12-09
 
 - The top bar's race status chip hides once the season is over, instead of reading the last round's

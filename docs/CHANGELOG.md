@@ -9,6 +9,16 @@ Every change a reader or operator would notice, newest first, one line each with
 `.gitattributes` merges this file with `merge=union`, so parallel branches never conflict here: add your
 line under today's date heading (create it if missing) and don't reorder other lines.
 
+## 2026-12-15
+
+- The weekly "Retrain race predictor" Action runs again: its lean install now includes `httpx`, which
+  the promotion gate's import chain (`risk_model` → `jolpica`) needs; it had failed since 2026-12-08 (11d509c).
+
+## 2026-12-09
+
+- The top bar's race status chip hides once the season is over, instead of reading the last round's
+  "R23 · Post-race" all winter; a failed season status still shows it (463d365).
+
 ## 2026-12-07
 
 - MCP server now serves the AI Engineer's 16 tools (f1db SQL, predictions, pit strategy, power units …) with

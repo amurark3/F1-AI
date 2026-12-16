@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useServerStatus, type ServerState } from "@/app/hooks/useServerStatus";
 import { SAO_PAULO_2026 } from "@/test/fixtures";
+import { OFF_SEASON_PUBLISHED, SEASON_MODE } from "@/test/fixtures/seasonStatus";
 import { apiUrl, server } from "@/test/msw/server";
 import { renderWithProviders } from "@/test/render";
 
@@ -12,6 +13,7 @@ import { RaceStatusChip } from "./RaceStatusChip";
 vi.mock("@/app/hooks/useServerStatus", () => ({ useServerStatus: vi.fn() }));
 
 const SHELL_URL = apiUrl("/api/race-control/overview/2026/shell");
+const STATUS_URL = apiUrl("/api/race-control/season-status");
 
 /** Pins the wall clock; timers stay real, so the shared clock still ticks and requests still land. */
 function at(iso: string): void {
@@ -26,6 +28,7 @@ const chip = (name: RegExp) => screen.findByRole("button", { name });
 
 beforeEach(() => {
   vi.mocked(useServerStatus).mockReturnValue({ status: "ready" } as ServerState);
+  server.use(http.get(STATUS_URL, () => HttpResponse.json(SEASON_MODE)));
 });
 
 afterEach(() => {
@@ -104,5 +107,30 @@ describe("RaceStatusChip", () => {
     const quiet = renderWithProviders(<RaceStatusChip />);
     await waitFor(() => expect(answered).toBe(true));
     expect(quiet.container).toBeEmptyDOMElement();
+  });
+
+  it("hides once the season is over, so the last round never reads as current", async () => {
+    at("2026-12-09T12:00:00Z");
+    let asked = false;
+    serveShell({ year: 2026, race: { ...SAO_PAULO_2026.race, round: 23, name: "Abu Dhabi Grand Prix" } });
+    server.use(
+      http.get(STATUS_URL, () => {
+        asked = true;
+        return HttpResponse.json(OFF_SEASON_PUBLISHED);
+      }),
+    );
+    const { container } = renderWithProviders(<RaceStatusChip />);
+
+    await waitFor(() => expect(asked).toBe(true));
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("still shows the weekend when the season status fails", async () => {
+    at("2026-11-03T13:15:30Z");
+    serveShell({ year: 2026, race: SAO_PAULO_2026.race });
+    server.use(http.get(STATUS_URL, () => new HttpResponse(null, { status: 500 })));
+    renderWithProviders(<RaceStatusChip />);
+
+    expect(await chip(/^R20 · Pre-race$/)).toBeInTheDocument();
   });
 });

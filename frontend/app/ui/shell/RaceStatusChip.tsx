@@ -1,6 +1,7 @@
 "use client";
 
 import { API_BASE } from "@/app/constants/api";
+import { useSeasonStatus } from "@/app/race-control/offseason/useSeasonStatus";
 
 import { useSection } from "../section/useSection";
 import { Tooltip } from "../Tooltip";
@@ -31,7 +32,10 @@ const DOT: Record<RacePhase, string> = {
  * It reads the Command Center's shell segment (schedule and standings, no
  * telemetry) and the page's one shared clock, so the phase turns live at the
  * scheduled start without a refetch. It renders nothing until both are in, and
- * nothing when the segment fails: the bar never shows a broken status.
+ * nothing when the segment fails: the bar never shows a broken status. Once
+ * the season is over it hides, as the Command Center does its weekend view: the
+ * last round's "Post-race" is not news in December. A failed season status
+ * shows the weekend, as the Command Center falls back to it too.
  */
 export function RaceStatusChip() {
   const now = useClock();
@@ -39,8 +43,9 @@ export function RaceStatusChip() {
   const { data } = useSection<ShellSegment>(`${API_BASE}/api/race-control/overview/${year}/shell`, {
     config: SHELL_SWR,
   });
+  const season = useSeasonStatus(null);
   const race = data?.race;
-  if (now === null || !race) return null;
+  if (now === null || !race || season.status === "pending" || season.data?.mode === "off_season") return null;
 
   const status = raceStatus(race, now);
   return (

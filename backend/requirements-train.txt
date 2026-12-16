@@ -13,4 +13,5 @@ scikit-learn==1.7.2
 scipy==1.15.3
 joblib==1.5.3
 requests==2.34.2
+httpx==0.28.1
 structlog==26.1.0

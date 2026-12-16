@@ -12,7 +12,7 @@ line under today's date heading (create it if missing) and don't reorder other l
 ## 2026-12-15
 
 - The weekly "Retrain race predictor" Action runs again: its lean install now includes `httpx`, which
-  the promotion gate's import chain (`risk_model` → `jolpica`) needs; it had failed since 2026-12-08.
+  the promotion gate's import chain (`risk_model` → `jolpica`) needs; it had failed since 2026-12-08 (11d509c).
 
 ## 2026-12-09
 

@@ -12,7 +12,7 @@ line under today's date heading (create it if missing) and don't reorder other l
 ## 2026-12-18
 
 - Production scripts run locally take their secrets from 1Password: `op run --env-file=.env.op -- …`
-  (`backend/.env.op` holds `op://` pointers only); plaintext `.env.production` keeps no secrets.
+  (`backend/.env.op` holds `op://` pointers only); plaintext `.env.production` keeps no secrets (759332b).
 
 ## 2026-12-15
 

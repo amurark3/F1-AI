@@ -11,7 +11,7 @@ The redesign, data platform and backend hardening finished 2026-11-23; what was 
 - **Navigation:** one top bar: Race Control, then menus Races, Season, Reference, with AI Engineer on the right; race pages share a "This race" switcher.
 - **Frontend gates:** `npm run lint` (clean, never `eslint-disable`), `typecheck`, `test:coverage` (literal 100 % per file across `app/**`, no coverage-ignore; delete dead code), `build`, `npx playwright test`. Prettier only on changed files.
 - **Backend gates:** `.venv/bin/python -m pytest -q` (100 %), Ruff lint/format. Build `.venv` from `requirements-ingest.txt` + `requirements-dev.txt`; keep `requests==2.33.1`; one FastF1 lock (`app/utils/fastf1_lock.py`).
-- **Local runs:** `backend/.env` holds no production credentials; opt into the untracked `backend/.env.production` with `.venv/bin/dotenv -f .env.production run -- …`. Delete the untracked `frontend/AGENTS.md` that `next dev` writes.
+- **Local runs:** `backend/.env` holds no production credentials. Production secrets live only in 1Password (vault "F1 AI"); `backend/.env.op` holds `op://` pointers, so run `op run --env-file=.env.op -- .venv/bin/dotenv -f .env.production run --no-override -- …`. Never `op read`, print or `sed`/`cat` a secret; compare values by hash or length only. Delete the untracked `frontend/AGENTS.md` that `next dev` writes.
 - **TDD:** failing test first for every model, hook, parser and resolver.
 
 ## Documentation

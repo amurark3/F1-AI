@@ -9,6 +9,11 @@ Every change a reader or operator would notice, newest first, one line each with
 `.gitattributes` merges this file with `merge=union`, so parallel branches never conflict here: add your
 line under today's date heading (create it if missing) and don't reorder other lines.
 
+## 2026-12-18
+
+- Production scripts run locally take their secrets from 1Password: `op run --env-file=.env.op -- …`
+  (`backend/.env.op` holds `op://` pointers only); plaintext `.env.production` keeps no secrets.
+
 ## 2026-12-15
 
 - The weekly "Retrain race predictor" Action runs again: its lean install now includes `httpx`, which

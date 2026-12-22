@@ -14,7 +14,7 @@ line under today's date heading (create it if missing) and don't reorder other l
 - AI Engineer: a correct refusal no longer counts as a prompt leak (both refusal lines were quoted in the
   persona, so every one logged `security.prompt_leak`, showed as `leak_blocked` and failed the golden eval);
   markdown images in answers are reduced to their alt text on the server; the weekly golden eval reads the
-  rulebook database instead of answering rules questions from memory (commit pending).
+  rulebook database instead of answering rules questions from memory (72f3454).
 
 ## 2026-12-18
 

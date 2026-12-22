@@ -6,6 +6,7 @@ name: Evals
 # - schedule (Mondays) and workflow_dispatch: the full golden suite against Token Lab only.
 #   GOOGLE_API_KEY is deliberately absent so the 20-a-day Gemini tier is never spent on evals.
 #   Token Lab is a beta whose access expires, so this job doubles as the expiry alarm.
+#   It reads the production rulebook index (DATABASE_URL): keyword search only, with no Gemini key.
 on:
   pull_request:
     paths:
@@ -110,6 +111,9 @@ jobs:
       - name: Run the golden eval
         env:
           TOKENLAB_API_KEY: ${{ secrets.TOKENLAB_API_KEY }}
+          # The rulebook index lives in Postgres: without it every rules answer comes from memory.
+          # Read-only here: anonymous eval turns save no history, and no chat tool writes.
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SMOKE: ${{ inputs.smoke && '--smoke' || '' }}
         run: |
           set -o pipefail

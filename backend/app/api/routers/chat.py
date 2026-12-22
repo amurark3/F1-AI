@@ -48,6 +48,8 @@ TOOL_CAP_MESSAGE = "Tool budget for this question is spent; answer from what you
 
 # Every marker the stream carries besides the answer itself.
 STREAM_MARKER = re.compile(r"\[(TOOL_START|TOOL_END|ANSWER_DATA|TURN_SIG|USER_TOKEN)\].*?\[/\1\]", re.DOTALL)
+# A markdown image loads its URL on render: an injected one can carry chat text off-site.
+MARKDOWN_IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
 
 
 # The chat model is built lazily on first use, not at import. Constructing it
@@ -297,6 +299,15 @@ def _without_markers(text: str) -> str:
     return text.strip()
 
 
+def _safe_answer(text: str) -> str:
+    """Model text with our markers stripped and every markdown image reduced to its alt text."""
+    text = _without_markers(text)
+    # Fixed point again: an image nested in another image's alt text survives one pass.
+    while (stripped := MARKDOWN_IMAGE.sub(r"\1", text)) != text:
+        text = stripped
+    return text
+
+
 async def _finalise(
     messages: list[BaseMessage],
     provider: LLMProvider,
@@ -309,9 +320,9 @@ async def _finalise(
     repair request (app/api/answer_repair.py) on the same engine, so the user
     and their saved history both get the corrected text.
     """
-    # Model text never carries our markers: stripped before the check, and again after a repair.
-    clean = _without_markers(answer)
-    checked = _without_markers(await checked_answer(messages, clean, partial(_answer_or_none, provider)))
+    # Model text never carries our markers or images: stripped before the check, and again after a repair.
+    clean = _safe_answer(answer)
+    checked = _safe_answer(await checked_answer(messages, clean, partial(_answer_or_none, provider)))
     await _save_reply(conversation, checked)
     return checked
 

@@ -9,6 +9,15 @@ Every change a reader or operator would notice, newest first, one line each with
 `.gitattributes` merges this file with `merge=union`, so parallel branches never conflict here: add your
 line under today's date heading (create it if missing) and don't reorder other lines.
 
+## 2026-12-22
+
+- Dependencies: dev picks up main's pypdf 7.2.0 and es-toolkit 1.54.0 security bumps, parse5 moves to 8.1.1
+  (jsdom DoS advisory), and pip-audit tolerates the unfixed Pillow ImageMath advisory CVE-2026-137940 (ef6183f).
+- AI Engineer: a correct refusal no longer counts as a prompt leak (both refusal lines were quoted in the
+  persona, so every one logged `security.prompt_leak`, showed as `leak_blocked` and failed the golden eval);
+  markdown images in answers are reduced to their alt text on the server; the weekly golden eval reads the
+  rulebook database instead of answering rules questions from memory (72f3454).
+
 ## 2026-12-18
 
 - Production scripts run locally take their secrets from 1Password: `op run --env-file=.env.op -- …`

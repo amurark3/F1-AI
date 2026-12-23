@@ -74,8 +74,13 @@ jobs:
       # in requirements.txt but is 2.34.2 in the FastF1-free training set. A
       # single `-r ingest -r train` resolve is unsatisfiable and fails before
       # auditing anything.
+      #
+      # Tolerated, no published fix: CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9),
+      # Pillow ImageMath division crash. Pillow only arrives via fastf1 ->
+      # matplotlib and no backend code imports PIL or ImageMath. Delete the
+      # flag once a fixed Pillow ships and the pin in requirements.txt moves.
       - name: pip-audit (runtime + ingest)
-        run: pip-audit --progress-spinner off -r requirements-ingest.txt
+        run: pip-audit --progress-spinner off -r requirements-ingest.txt --ignore-vuln CVE-2026-137940
       # Run even if the step above found something, so both manifests report.
       - name: pip-audit (training)
         if: ${{ !cancelled() }}

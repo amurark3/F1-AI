@@ -184,6 +184,13 @@ Off-season features after the 2026 finale. Plan and per-task evidence: `git show
 | **Docs ship with the change** (user, 2026-12-07): every change adds a `docs/CHANGELOG.md` line and updates the docs it affects in the same commit; Claude updates its memory at the end of each task. Enforced by the `commit-msg` hook, the README↔routes tests and a post-commit reminder hook. | The README had drifted weeks behind and needed a manual catch-up; the user wants no more of those. |
 | **Season rail: one row of winner codes, on a full-width rail** (user, 2026-12-07, option B of three; a wins legend and team lanes were offered): each code sits directly above its bar; the rail moves under the round controls; codes show only on a rail ≥ 1050 px (container query), narrower only the selected round's. | Two staggered code rows floating up to 40 px above the bars could not be paired with them. Back-to-back races are 7 days apart, so 1050 px is the narrowest rail where neighbouring codes don't touch. |
 
+## Dependency audit exceptions (2026-12-22)
+
+- pip-audit ignores CVE-2026-137940 (Pillow 13.0.0, ImageMath integer division crash, medium) because no
+  fixed Pillow exists yet. Pillow is transitive (fastf1 -> matplotlib) and no backend code imports PIL or
+  ImageMath, so the crash is unreachable; a red gate on every PR would hide real new findings. The flag sits
+  in `.github/workflows/dependency-audit.yml` and goes once a fixed Pillow ships.
+
 ## Archived plans
 
 Plans whose work has all shipped are deleted from `docs/plans/` (user, 2026-12-07); their decisions are in the sections above. Read them in git at the commit named in each row:

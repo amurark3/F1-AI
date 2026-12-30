@@ -32,7 +32,7 @@ test("the homepage carries the security headers and a strict policy", async ({ p
   expect(policy).not.toMatch(/(^|[ ;])\*(\s|;|$)/);
 });
 
-for (const path of ["/", ...NAV_LINKS.map((link) => link.href)]) {
+for (const path of ["/", "/privacy", ...NAV_LINKS.map((link) => link.href)]) {
   test(`${path} raises no CSP violation`, async ({ page }) => {
     const consoleErrors: string[] = [];
     page.on("console", (message) => {

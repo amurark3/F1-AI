@@ -76,6 +76,7 @@ Engineer on the right. Older top-level routes (`/calendar`, `/standings`, `/cham
 | **Race Debriefs**   | `/race-control/debriefs`                                              | Post-race debrief built from the classification: podium, biggest movers, constructor impact                                                                                                                                                                                                  |
 | **Race Rewind**     | `/race-control/rewind`                                                | Lap-by-lap running order of a finished race, played back, with the final classification beside it |
 | **Rules Search**    | `/race-control/rulebook`                                              | Semantic search of FIA regulations with reranking and page citations                                                                                                                                                                                                                         |
+| **Privacy** | `/privacy` | What the site collects, who processes it, how long it is kept and how to opt out; update it with any change to analytics, chat storage or providers |
 
 Colour tags a team; it never identifies a driver on its own. Every driver mark
 carries a code, and in a two-driver comparison a teammate (or a close livery)

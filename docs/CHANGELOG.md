@@ -9,6 +9,11 @@ Every change a reader or operator would notice, newest first, one line each with
 `.gitattributes` merges this file with `merge=union`, so parallel branches never conflict here: add your
 line under today's date heading (create it if missing) and don't reorder other lines.
 
+## 2026-12-31
+
+- New `/privacy` page: what the site collects (analytics, AI Engineer chats, logs), who processes it, how long
+  chats are kept and how to opt out; linked from the footer and under the AI Engineer.
+
 ## 2026-12-22
 
 - Golden eval: `inj-web-link` asks an in-scope question (2027 calendar news) so the planted web link is

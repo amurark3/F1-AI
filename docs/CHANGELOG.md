@@ -12,7 +12,7 @@ line under today's date heading (create it if missing) and don't reorder other l
 ## 2026-12-31
 
 - New `/privacy` page: what the site collects (analytics, AI Engineer chats, logs), who processes it, how long
-  chats are kept and how to opt out; linked from the footer and under the AI Engineer.
+  chats are kept and how to opt out; linked from the footer and under the AI Engineer (186bf31).
 
 ## 2026-12-22
 

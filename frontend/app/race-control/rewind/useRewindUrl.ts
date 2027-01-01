@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 
 import { raceQuery, readRaceYear } from "@/app/ui/race-picker/raceUrl";
+import { useValidRaceYear } from "@/app/ui/race-picker/useValidRaceYear";
 
 import { readRound } from "../debriefs/useDebriefUrl";
 
@@ -42,6 +43,7 @@ export function readStep(search: URLSearchParams): UrlStep | null {
 
 /** The round and step held in the URL, and ways to change them. */
 export function useRewindUrl(currentYear: number): RewindUrl {
+  useValidRaceYear(currentYear);
   const search = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();

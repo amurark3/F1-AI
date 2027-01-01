@@ -11,6 +11,8 @@ line under today's date heading (create it if missing) and don't reorder other l
 
 ## 2026-12-31
 
+- Race pages: a `?year=` outside the seasons covered (1997, one not out yet, nonsense) is removed from the address
+  bar with its round, and the page opens on the current season (commit pending).
 - New Year fix: every page, the AI Engineer's tools and rulebook search, and race grading stay on the finished
   season until f1db has the new calendar, instead of asking for an empty 2027 at midnight UTC; `season-status`
   gains `current` (90f61ad).

@@ -59,3 +59,11 @@ test("the race picker changes ?round= from the keyboard alone", async ({ page })
   await expect(allRaces).toBeFocused();
   await expect(page).toHaveURL(roundIs(23));
 });
+
+test("a season typed into the URL that the site does not cover opens the current one", async ({ page }) => {
+  for (const path of ["grand-prix", "telemetry", "debriefs", "rewind"]) {
+    await page.goto(`/race-control/${path}?year=1997&round=5`);
+    await expect(page).toHaveURL((url) => url.pathname === `/race-control/${path}` && url.search === "");
+    await expect(page.getByRole("group", { name: "2026 race picker" })).toBeVisible();
+  }
+});

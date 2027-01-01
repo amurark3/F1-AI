@@ -11,9 +11,9 @@ const PHONE = { width: 390, height: 844 };
 const region = (page: Page) => page.getByRole("status", { name: "Server status" });
 const litLamps = (page: Page) => page.locator("header i.bg-f1-red");
 
-/** Nothing is blocked: no inert subtree, no scroll lock, no dialog, and the page takes a click. */
+/** Nothing is blocked: no inert subtree (bar the homepage's off-screen chapters), no scroll lock, no dialog, and the page takes a click. */
 async function expectInteractive(page: Page): Promise<void> {
-  await expect(page.locator("[inert]")).toHaveCount(0);
+  await expect(page.locator("[inert]:not(#home-circuit section)")).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).not.toBe("hidden");
   await page.getByRole("link", { name: "F1 AI home" }).focus();

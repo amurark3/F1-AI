@@ -201,6 +201,13 @@ Off-season features after the 2026 finale. Plan and per-task evidence: `git show
 - Open: GoatCounter for history past Vercel's 30 days, waiting on the user's site code. It needs its hosts in the
   CSP (`next.config.ts`), a count on each client-side route change, and a line on `/privacy`.
 
+## Homepage circuit (2026-12-31)
+
+The car follows the native scroll position. It slows near each chapter so the text stays readable, then
+speeds up between chapters. This keeps the pull near each screen without delaying input or continuing
+to move after scrolling stops. The page prerenders all chapters and keeps them in normal document
+flow for reduced motion, short screens and browsers without canvas support.
+
 ## Archived plans
 
 Plans whose work has all shipped are deleted from `docs/plans/` (user, 2026-12-07); their decisions are in the sections above. Read them in git at the commit named in each row:

@@ -1,20 +1,13 @@
+import { HomeCircuit } from "./home/HomeCircuit";
 import { HomeHero } from "./home/HomeHero";
 import { HomeSections } from "./home/HomeSections";
 
-/**
- * The landing page.
- *
- * Static by decision (PLAN, Locked decisions: Homepage): it fetches nothing,
- * not even at build time, and shows no live or baked-in data, so `next build`
- * prerenders it (○) and it paints at once whatever the backend is doing. The
- * readiness probe in the root layout is the only API call on this route.
- * Adding a data dependency here would undo that.
- */
+/** Prerender every chapter. Only the shell's readiness probe contacts the backend. */
 export default function HomePage() {
   return (
-    <>
+    <HomeCircuit>
       <HomeHero />
       <HomeSections />
-    </>
+    </HomeCircuit>
   );
 }

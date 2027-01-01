@@ -38,7 +38,8 @@ test("the readiness probe is the homepage's only call to the backend", async ({ 
   expect(calls.filter((path) => path !== READINESS_PATH)).toEqual([]);
 });
 
-test("every link on the homepage opens a real screen", async ({ page }) => {
+test("reduced motion presents all chapters and links to every screen", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const hrefs = await page
     .locator("#main")
@@ -61,6 +62,7 @@ test("the hero's calls to action open Race Control and the AI Engineer", async (
   const mainNav = page.getByRole("banner").getByRole("navigation", { name: "Main" });
 
   await page.goto("/");
+  await page.getByRole("button", { name: "Explore Race Control" }).click();
   await page.getByRole("link", { name: /^Enter Race Control/ }).click();
   await expect(page).toHaveURL(/\/race-control$/);
   await expect(mainNav.getByRole("link", { name: "Race Control", exact: true })).toHaveAttribute(
@@ -69,6 +71,7 @@ test("the hero's calls to action open Race Control and the AI Engineer", async (
   );
 
   await page.goto("/");
+  await page.getByRole("button", { name: "Ask the AI Engineer" }).click();
   await page.getByRole("link", { name: /^Ask the AI Engineer/ }).click();
   await expect(page).toHaveURL(/\/race-control\/engineer$/);
   await expect(mainNav.getByRole("link", { name: "AI Engineer" })).toHaveAttribute("aria-current", "page");
@@ -79,7 +82,10 @@ test.describe("on a phone", () => {
 
   test("the homepage fits the screen with no sideways scroll", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("link", { name: /^Enter Race Control/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Explore Race Control" })).toBeVisible();
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Season" }).click();
+    await expect(page.getByRole("region", { name: "Season" })).toBeVisible();
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);

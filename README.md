@@ -205,7 +205,7 @@ cd frontend
 npm install
 cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:8000
 npm run dev
-# App available at http://localhost:3000  (static landing page; the app is /race-control)
+# App available at http://localhost:3000  (scroll through the circuit or go straight to /race-control)
 ```
 
 `npm run lint` must be clean before committing; CI runs it on every PR.
@@ -470,7 +470,7 @@ backend/
 └── f1_cache/                 FastF1 disk cache
 
 frontend/app/
-├── page.tsx                  static landing page (fetches nothing); home/ holds its sections
+├── page.tsx                  prerendered homepage with a scroll-driven circuit and reduced-motion layout in home/
 ├── race-control/             Command Center (weekend/ holds its showcase panels),
 │                             offseason (between seasons), engineer, grand-prix,
 │                             telemetry (incl. energy view + ghost replay), standings

@@ -22,6 +22,8 @@ line under today's date heading (create it if missing) and don't reorder other l
 - Golden eval: an answer lost to an engine outage (503) is retried like a rate limit before it is scored (90f61ad).
 - New `/privacy` page: what the site collects (analytics, AI Engineer chats, logs), who processes it, how long
   chats are kept and how to opt out; linked from the footer and under the AI Engineer (186bf31).
+- Dependencies: js-yaml (used only by ESLint) moves to 4.3.3, clearing the high advisory GHSA-2xrw-5p2q-h55j that
+  fails the npm audit check.
 
 ## 2026-12-22
 

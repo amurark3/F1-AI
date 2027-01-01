@@ -44,6 +44,10 @@ class IngestError(RuntimeError):
     """The FIA site did not offer what a run needs to proceed."""
 
 
+class SeasonNotListedError(IngestError):
+    """The index lists the season before the one asked for: the FIA has not opened this one yet."""
+
+
 def now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
@@ -51,13 +55,16 @@ def now() -> str:
 def season_listing(fetcher: PoliteFetcher, year: int) -> tuple[tuple[EventPage, ...], str | None]:
     """The season's events and the one the FIA marks as current.
 
-    Raises :class:`IngestError` when the index lists no such season or the
-    season page links no events, and :class:`FetchError` when either page
+    Raises :class:`SeasonNotListedError` when the index stops at the season
+    before, :class:`IngestError` when it lists neither or the season page links
+    no events, and :class:`FetchError` when either page
     cannot be fetched.
     """
-    season_url = season_page_url(fetcher.page(DOCUMENTS_INDEX_URL), year)
+    index = fetcher.page(DOCUMENTS_INDEX_URL)
+    season_url = season_page_url(index, year)
     if season_url is None:
-        raise IngestError(f"the FIA documents index lists no {year} season")
+        error = SeasonNotListedError if season_page_url(index, year - 1) else IngestError
+        raise error(f"the FIA documents index lists no {year} season")
     season_html = fetcher.page(season_url)
     events = season_events(season_html)
     if not events:

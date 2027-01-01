@@ -6,9 +6,16 @@ import type { TeamsResponse } from "@/app/race-control/standings/teamsModel";
 
 import { fetchFromBackend } from "./backend";
 import { REVALIDATE } from "./revalidate";
+import { getSeasonStatus } from "./seasonStatus";
 
-/** The season every Race Control surface reports on. */
-export const currentSeason = (): number => new Date().getFullYear();
+/**
+ * The season every Race Control surface reports on: the backend's call, because
+ * on 1 January the calendar year has no races until f1db publishes them. The
+ * clock answers only when the backend does not.
+ */
+export async function currentSeason(): Promise<number> {
+  return (await getSeasonStatus())?.current ?? new Date().getUTCFullYear();
+}
 
 /**
  * The race calendar.

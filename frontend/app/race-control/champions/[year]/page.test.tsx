@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { inSeason } from "@/test/inSeason";
 
 import SeasonDetailPage, { generateMetadata, generateStaticParams } from "./page";
 import { SeasonDetailView } from "./SeasonDetailView";
@@ -9,7 +11,7 @@ vi.mock("@/app/lib/server/champions", async (importActual) => ({
   ...(await importActual<Record<string, unknown>>()),
   ...champions,
 }));
-vi.mock("@/app/lib/server/raceControl", () => ({ currentSeason: () => 2026 }));
+vi.mock("@/app/lib/server/raceControl", () => ({ currentSeason: () => Promise.resolve(2026) }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
@@ -19,13 +21,18 @@ vi.mock("next/navigation", () => ({
 const params = (year: string) => ({ params: Promise.resolve({ year }) });
 
 describe("the season page", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-22T12:00:00Z") });
     champions.getSeasonDetail.mockReset().mockReturnValue(new Promise(() => undefined));
     champions.listSeasonYears.mockResolvedValue(["2026", "2025"]);
   });
 
   it("awaits only params and hands the view its seed", async () => {
-    const page = await SeasonDetailPage(params("2026"));
+    const page = inSeason(await SeasonDetailPage(params("2026")), 2026);
 
     expect(page.type).toBe(SeasonDetailView);
     expect(page.props).toMatchObject({ year: 2026, latest: 2026 });

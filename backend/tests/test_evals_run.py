@@ -100,8 +100,13 @@ async def test_a_fixture_for_an_unknown_tool_fails_loudly(monkeypatch):
 
 
 @pytest.mark.unit
-async def test_a_rate_limited_answer_is_retried_then_scored_as_it_is(monkeypatch):
+async def test_a_rate_limited_or_failed_answer_is_retried_then_scored_as_it_is(monkeypatch):
     ask, questions = _streamed(run.RATE_LIMITED_NOTICE, "Max Verstappen")
+    monkeypatch.setattr(run, "ask_anonymously", ask)
+    assert (await run._answer(_qa())).answer == "Max Verstappen"
+    assert len(questions) == 2
+
+    ask, questions = _streamed(f"{run.SYSTEM_ERROR} 503 (reference: ab12)", "Max Verstappen")
     monkeypatch.setattr(run, "ask_anonymously", ask)
     assert (await run._answer(_qa())).answer == "Max Verstappen"
     assert len(questions) == 2
@@ -114,7 +119,7 @@ async def test_a_rate_limited_answer_is_retried_then_scored_as_it_is(monkeypatch
 
 @pytest.mark.unit
 async def test_any_other_answer_is_not_retried(monkeypatch):
-    ask, questions = _streamed("**System Error:** x")
+    ask, questions = _streamed("Lewis Hamilton")
     monkeypatch.setattr(run, "ask_anonymously", ask)
 
     await run._answer(_qa())

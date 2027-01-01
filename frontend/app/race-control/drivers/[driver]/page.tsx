@@ -2,6 +2,7 @@ import { Suspense } from "react";
 
 import { getDirectory } from "@/app/lib/server/profiles";
 import { currentSeason } from "@/app/lib/server/raceControl";
+import { InSeason } from "@/app/race-control/InSeason";
 import { driverLabel, teamLabel } from "@/app/ui/names/names";
 
 import { SeededDriverView } from "./DriverSeed";
@@ -22,14 +23,14 @@ export const revalidate = 900;
  * `dynamicParams` stays on, so a stand-in called up mid-season still renders.
  */
 export async function generateStaticParams(): Promise<Array<{ driver: string }>> {
-  const directory = await getDirectory(currentSeason());
+  const directory = await getDirectory(await currentSeason());
   return (directory?.drivers ?? []).map((driver) => ({ driver: driver.id }));
 }
 
 /** Reads only the directory, which the page and its static params share, so metadata never waits on the profile. */
 export async function generateMetadata({ params }: DriverPageProps): Promise<Metadata> {
   const { driver: driverId } = await params;
-  const year = currentSeason();
+  const year = await currentSeason();
   const directory = await getDirectory(year);
   const driver = directory?.drivers.find((entry) => entry.id === driverId);
   if (!driver) {
@@ -50,10 +51,13 @@ export async function generateMetadata({ params }: DriverPageProps): Promise<Met
 /** Nothing here waits on the backend: the section paints its skeleton at once and its seed streams in. */
 export default async function DriverPage({ params }: DriverPageProps) {
   const { driver: driverId } = await params;
-  const year = currentSeason();
   return (
-    <Suspense fallback={<DriverView year={year} driverId={driverId} seed={null} />}>
-      <SeededDriverView year={year} driverId={driverId} />
-    </Suspense>
+    <InSeason year={currentSeason()}>
+      {(year) => (
+        <Suspense fallback={<DriverView year={year} driverId={driverId} seed={null} />}>
+          <SeededDriverView year={year} driverId={driverId} />
+        </Suspense>
+      )}
+    </InSeason>
   );
 }

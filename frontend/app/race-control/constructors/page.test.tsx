@@ -3,6 +3,7 @@ import { Suspense, isValidElement, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PROFILE_PAGES_2026 } from "@/test/fixtures";
+import { inSeason } from "@/test/inSeason";
 
 import ConstructorsPage, { metadata, revalidate } from "./page";
 import { TeamsIndexSeed } from "./TeamsIndexSeed";
@@ -11,7 +12,7 @@ import { TeamsIndexView } from "./TeamsIndexView";
 const server = vi.hoisted(() => ({ getTeamsIndex: vi.fn() }));
 
 vi.mock("@/app/lib/server/profiles", () => server);
-vi.mock("@/app/lib/server/raceControl", () => ({ currentSeason: () => 2026 }));
+vi.mock("@/app/lib/server/raceControl", () => ({ currentSeason: () => Promise.resolve(2026) }));
 vi.mock("./TeamsIndexView", () => ({
   TeamsIndexView: ({ year, seed }: { year: number; seed: unknown }) => (
     <p>{`view ${year} ${seed ? "seeded" : "unseeded"}`}</p>
@@ -24,7 +25,10 @@ beforeEach(() => {
 
 describe("ConstructorsPage", () => {
   it("returns a Suspense boundary whose fallback is the unseeded view, without awaiting the backend", () => {
-    const tree = ConstructorsPage() as ReactElement<{ fallback: ReactElement; children: ReactElement }>;
+    const tree = inSeason<{
+      fallback: ReactElement;
+      children: ReactElement;
+    }>(ConstructorsPage(), 2026);
 
     expect(tree.type).toBe(Suspense);
     expect(tree.props.fallback.type).toBe(TeamsIndexView);

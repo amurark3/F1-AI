@@ -1,4 +1,5 @@
 import { currentSeason, getSchedule } from "@/app/lib/server/raceControl";
+import { InSeason } from "@/app/race-control/InSeason";
 
 import { TelemetryLab } from "./TelemetryLab";
 
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default function TelemetryLabPage() {
-  const year = currentSeason();
-  return <TelemetryLab year={year} schedule={getSchedule(year)} />;
+  return (
+    <InSeason year={currentSeason()}>{(year) => <TelemetryLab year={year} schedule={getSchedule(year)} />}</InSeason>
+  );
 }

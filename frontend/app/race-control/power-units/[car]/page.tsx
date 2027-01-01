@@ -1,4 +1,5 @@
 import { currentSeason, getPowerUnits } from "@/app/lib/server/raceControl";
+import { InSeason } from "@/app/race-control/InSeason";
 import { driverLabel, teamLabel } from "@/app/ui/names/names";
 
 import { findCar, type PowerUnitsResponse } from "../powerUnitsModel";
@@ -23,13 +24,13 @@ const FALLBACK_TITLE = "Power Unit Tracker | F1 AI";
  * number, or a car added mid-season — still renders on demand.
  */
 export async function generateStaticParams(): Promise<Array<{ car: string }>> {
-  const data = await getPowerUnits<PowerUnitsResponse>(currentSeason());
+  const data = await getPowerUnits<PowerUnitsResponse>(await currentSeason());
   return (data?.cars ?? []).map((car) => ({ car: String(car.car_number) }));
 }
 
 export async function generateMetadata({ params }: CarPageProps): Promise<Metadata> {
   const { car: segment } = await params;
-  const data = await getPowerUnits<PowerUnitsResponse>(currentSeason());
+  const data = await getPowerUnits<PowerUnitsResponse>(await currentSeason());
   const car = data ? findCar(data.cars, segment) : undefined;
   if (!car) {
     // A loaded payload without the car proves the URL wrong; no payload proves nothing.
@@ -46,6 +47,9 @@ export async function generateMetadata({ params }: CarPageProps): Promise<Metada
 /** Awaits only `params`: the payload goes to the sections as a promise, so no section waits for another. */
 export default async function CarPage({ params }: CarPageProps) {
   const { car: segment } = await params;
-  const year = currentSeason();
-  return <CarView year={year} segment={segment} seed={getPowerUnits<PowerUnitsResponse>(year)} />;
+  return (
+    <InSeason year={currentSeason()}>
+      {(year) => <CarView year={year} segment={segment} seed={getPowerUnits<PowerUnitsResponse>(year)} />}
+    </InSeason>
+  );
 }

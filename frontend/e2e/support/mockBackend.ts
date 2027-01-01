@@ -10,13 +10,14 @@ import {
   WEEKEND_FEED_2026_R19,
   WEEKEND_SESSIONS_2026,
 } from "../../test/fixtures";
+import { SEASON_MODE } from "../../test/fixtures/seasonStatus";
 
 import type { Page, Route } from "@playwright/test";
 
 /**
  * The backend origin the e2e build is pointed at.
  *
- * Nothing listens here. Server renders fail fast and the pages render unseeded,
+ * Only `seasonServer.mjs` listens here. Other server renders fail fast and the pages render unseeded,
  * and every browser request is answered by `mockBackend` from the captured
  * fixtures, so a run sees the same data whether or not a backend is running
  * on this machine, and CI needs no Python.
@@ -43,7 +44,7 @@ export function fulfillJson(route: Route, body: unknown, status = 200): Promise<
 export async function mockBackend(page: Page, { readiness = READY }: { readiness?: unknown } = {}): Promise<void> {
   await page.route(`${E2E_API_ORIGIN}/**`, (route) => fulfillJson(route, { detail: "Not Found" }, NOT_FOUND));
   await page.route(`${E2E_API_ORIGIN}/api/ready`, (route) => fulfillJson(route, readiness));
-  // Pages ask for the calendar year's season; the fixture is 2026's table.
+  await page.route(`${E2E_API_ORIGIN}/api/race-control/season-status`, (route) => fulfillJson(route, SEASON_MODE));
   await page.route(`${E2E_API_ORIGIN}/api/weekend/*/*/feed`, (route) => fulfillJson(route, WEEKEND_FEED_2026_R19));
   await page.route(`${E2E_API_ORIGIN}/api/race-control/teams/*`, (route) => fulfillJson(route, TEAMS_2026));
   await page.route(`${E2E_API_ORIGIN}/api/profiles/*/directory`, (route) => fulfillJson(route, DIRECTORY_2026));

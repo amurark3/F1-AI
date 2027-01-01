@@ -194,6 +194,27 @@ def test_after_new_year_without_f1db_calendar_waits_for_it(db, monkeypatch):
     assert (status["mode"], status["switch_waits_for"]) == ("season", None)
 
 
+@pytest.mark.parametrize(
+    ("now", "published", "expected"),
+    [
+        (datetime(2026, 12, 31, 23, 59, 59, tzinfo=UTC), True, 2026),
+        (datetime(2027, 1, 1, tzinfo=UTC), False, 2026),  # the clock has moved on, f1db has not
+        (datetime(2027, 1, 1, tzinfo=UTC), True, 2027),
+    ],
+)
+def test_the_current_season_waits_for_its_calendar(db, monkeypatch, now, published, expected):
+    no_jolpica(monkeypatch)
+    if published:
+        edit(db, publish_2027)
+    assert ss.current_season(now) == expected
+    assert ss.season_status(now)["current"] == expected
+
+
+def test_the_current_season_is_the_clock_year_when_f1db_is_empty(db):
+    edit(db, lambda c: c.execute("DELETE FROM race"))
+    assert ss.current_season(NOW) == 2026
+
+
 def test_published_by_jolpica_has_no_flags(db, monkeypatch):
     rows = [
         {

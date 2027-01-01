@@ -2,6 +2,7 @@
 
 import { API_BASE } from "@/app/constants/api";
 import type { OverviewShell } from "@/app/race-control/components/CommandCenterPanels";
+import { useCurrentSeason } from "@/app/race-control/offseason/useSeasonStatus";
 import { useSection } from "@/app/ui/section/useSection";
 import { EYEBROW } from "@/app/ui/typography";
 
@@ -22,10 +23,13 @@ interface StarterPromptsProps {
  * failed, only the rules question shows: the prompts are a convenience.
  */
 export function StarterPrompts({ isLoading, onAsk }: StarterPromptsProps) {
-  const year = new Date().getFullYear();
-  const { data } = useSection<OverviewShell>(`${API_BASE}/api/race-control/overview/${year}/shell`, {
-    config: SHELL_SWR,
-  });
+  const year = useCurrentSeason();
+  const { data } = useSection<OverviewShell>(
+    year === undefined ? null : `${API_BASE}/api/race-control/overview/${year}/shell`,
+    {
+      config: SHELL_SWR,
+    },
+  );
   const { prompts, sources } = starterPrompts(data);
 
   return (

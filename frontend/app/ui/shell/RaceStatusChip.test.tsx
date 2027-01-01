@@ -76,8 +76,9 @@ describe("RaceStatusChip", () => {
     expect(screen.getByRole("tooltip", { hidden: true }).children).toHaveLength(1);
   });
 
-  it("asks for the calendar year's season", async () => {
+  it("asks for the season the site is on", async () => {
     at("2027-03-01T00:00:00Z");
+    server.use(http.get(STATUS_URL, () => HttpResponse.json({ ...SEASON_MODE, current: 2027 })));
     server.use(
       http.get(apiUrl("/api/race-control/overview/2027/shell"), () =>
         HttpResponse.json({ year: 2027, race: { ...SAO_PAULO_2026.race, round: 1, name: "Australian Grand Prix" } }),

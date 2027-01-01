@@ -1,6 +1,6 @@
 "use client";
 
-import { directorySeason, useSeasonDirectory } from "@/app/race-control/profiles/EntityLinks";
+import { useSeasonDirectory } from "@/app/race-control/profiles/EntityLinks";
 
 import { driverCode, driverLabel, driverSurname, type DriverIdentity, type DriverNameVariant } from "./names";
 
@@ -14,10 +14,8 @@ function lacks(text: string | null | undefined): boolean {
   return !text?.trim();
 }
 
-/** Whether the variant needs a part the payload did not send, and this season's directory could have it. */
+/** Whether the variant needs a part the payload did not send. */
 function readsDirectory(identity: DriverIdentity, variant: DriverNameVariant): boolean {
-  const thisSeason = identity.year === undefined || identity.year === null || identity.year === directorySeason();
-  if (!thisSeason) return false;
   if (variant === "last") return lacks(identity.lastName);
   if (variant === "code") return lacks(identity.code);
   return variant === "codeLast" && (lacks(identity.lastName) || lacks(identity.code));
@@ -29,7 +27,7 @@ function readsDirectory(identity: DriverIdentity, variant: DriverNameVariant): b
  * A shortened name carries the full one as its tooltip.
  */
 export function DriverName({ variant = "full", className, ...identity }: DriverNameProps) {
-  const directory = useSeasonDirectory(readsDirectory(identity, variant));
+  const directory = useSeasonDirectory(readsDirectory(identity, variant), identity.year);
   const title = (shown: string) => (shown === identity.name ? undefined : identity.name);
 
   if (variant !== "codeLast") {

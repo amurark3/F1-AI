@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RaceEvent } from "@/app/race-control/grand-prix/predictionModel";
+import { OFF_SEASON_PUBLISHED } from "@/test/fixtures/seasonStatus";
 
 import { fetchFromBackend } from "./backend";
 import {
@@ -92,10 +93,18 @@ describe("currentSeason", () => {
     vi.useRealTimers();
   });
 
-  it("is the calendar year", () => {
-    vi.useFakeTimers({ now: new Date("2027-01-02T00:00:00Z") });
+  it("is the season the backend is on, not the calendar year, on 1 January", async () => {
+    vi.useFakeTimers({ now: new Date("2027-01-01T00:00:00Z") });
+    fetchMock.mockResolvedValue(OFF_SEASON_PUBLISHED);
 
-    expect(currentSeason()).toBe(2027);
+    expect(await currentSeason()).toBe(2026);
+  });
+
+  it("is the calendar year when the backend does not answer", async () => {
+    vi.useFakeTimers({ now: new Date("2027-01-01T00:00:00Z") });
+    fetchMock.mockResolvedValue(null);
+
+    expect(await currentSeason()).toBe(2027);
   });
 });
 

@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-
 from langchain_core.tools import tool
 import structlog
 
 from app.api.tools.provenance import Provenance, Sourced, untrusted
 from app.data.fia_documents.text import compact
+from app.data.season_status import current_season
 from app.services.power_units import build_power_units
 
 logger = structlog.get_logger()
@@ -144,9 +143,9 @@ def get_power_unit_usage(driver: str | None = None, year: int | None = None) -> 
         driver: Driver name, code or car number, e.g. "Hadjar", "HAD" or "6". Omit for every car.
         year: Season, e.g. 2026. Defaults to the current season.
     """
-    season = year or datetime.now(UTC).year
-    logger.info("tool.power_unit_usage", driver=driver, year=season)
+    logger.info("tool.power_unit_usage", driver=driver, year=year)
     try:
+        season = year or current_season()
         payload = build_power_units(season)
     except Exception as exc:
         # The store's error text can name the database host; the model gets none of it.

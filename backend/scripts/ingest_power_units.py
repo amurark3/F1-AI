@@ -29,7 +29,8 @@ job. With the flag, a missing URL — or Supabase's direct host, which is
 IPv6-only and unreachable from GitHub's runners — stops the run before it
 touches fia.com.
 
-Exit status: 0 when every document was collected and read; 1 when any could
+Exit status: 0 when every document was collected and read, or the FIA has not
+opened this calendar year's season yet; 1 when any could
 not be (they are kept, and listed as unread on the screen); 2 when the store
 or the FIA site could not be reached, in which case nothing was written; 3
 when ``--require-database`` finds no usable database.
@@ -47,7 +48,7 @@ from dotenv import load_dotenv
 # its backend from ``DATABASE_URL`` at import time.
 load_dotenv()
 
-from app.data.fia_documents.listing import IngestError
+from app.data.fia_documents.listing import IngestError, SeasonNotListedError
 from app.data.fia_documents.site import FetchError, PoliteFetcher
 from app.data.power_units.ingest import IngestReport, ingest_season
 from app.data.power_units.sources import SourcesUnavailableError
@@ -80,7 +81,7 @@ DIRECT_HOST = (
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Collect the FIA's power-unit documents into the store.")
-    parser.add_argument("--year", type=int, default=datetime.now(UTC).year)
+    parser.add_argument("--year", type=int, default=None, help="default: this calendar year")
     parser.add_argument("--all-events", action="store_true", help="re-walk every event page of the season")
     parser.add_argument("--cache-dir", type=Path, default=None, help="serve PDFs already downloaded to this folder")
     parser.add_argument(
@@ -136,18 +137,23 @@ def main(argv: list[str] | None = None) -> int:
     if problem:
         print(f"Ingest refused: {problem}")
         return EXIT_NO_DATABASE
+    year = args.year or datetime.now(UTC).year
     fetcher = PoliteFetcher(cache_dir=args.cache_dir)
     started = datetime.now(UTC).isoformat(timespec="seconds")
     try:
-        report = ingest_season(args.year, fetcher, all_events=args.all_events)
+        report = ingest_season(year, fetcher, all_events=args.all_events)
     except SourcesUnavailableError as exc:
         # The store itself is down, so there is nowhere to record the run either.
         print(f"Ingest aborted, nothing written: {exc}")
         return EXIT_UNREACHABLE
+    except SeasonNotListedError as exc:
+        # Every New Year until the FIA opens the season's page. A year asked for by name still fails.
+        print(f"Nothing to collect yet: {exc}")
+        return EXIT_UNREACHABLE if args.year else EXIT_OK
     except (IngestError, FetchError) as exc:
         print(f"Ingest aborted, nothing written: {exc}")
         _record(
-            IngestStatus(args.year, started, OUTCOME_ABORTED, error=f"fia.com could not be read: {exc}"),
+            IngestStatus(year, started, OUTCOME_ABORTED, error=f"fia.com could not be read: {exc}"),
             changed=False,
         )
         return EXIT_UNREACHABLE
@@ -155,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  {fetcher.requests_made} request(s) to fia.com")
     _record(
         IngestStatus(
-            args.year,
+            year,
             started,
             _outcome(report),
             added=len(report.added),

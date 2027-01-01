@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POWER_UNITS_2026 } from "@/test/fixtures";
+import { inSeason } from "@/test/inSeason";
 
 import CarPage, { generateMetadata, generateStaticParams, revalidate } from "./page";
 
 const raceControl = vi.hoisted(() => ({ getPowerUnits: vi.fn() }));
 
-vi.mock("@/app/lib/server/raceControl", () => ({ ...raceControl, currentSeason: () => 2026 }));
+vi.mock("@/app/lib/server/raceControl", () => ({ ...raceControl, currentSeason: () => Promise.resolve(2026) }));
 
 const params = (car: string) => ({ params: Promise.resolve({ car }) });
 
@@ -18,7 +19,7 @@ describe("the car page", () => {
   it("awaits only its params: a payload that never arrives does not hold it", async () => {
     raceControl.getPowerUnits.mockReturnValue(new Promise(() => undefined));
 
-    const element = await CarPage(params("6"));
+    const element = inSeason(await CarPage(params("6")), 2026);
 
     expect(element.props).toMatchObject({ year: 2026, segment: "6" });
     expect(raceControl.getPowerUnits).toHaveBeenCalledWith(2026);

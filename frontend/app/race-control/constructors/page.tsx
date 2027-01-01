@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { currentSeason } from "@/app/lib/server/raceControl";
+import { InSeason } from "@/app/race-control/InSeason";
 
 import { TeamsIndexSeed } from "./TeamsIndexSeed";
 import { TeamsIndexView } from "./TeamsIndexView";
@@ -18,10 +19,13 @@ export const metadata: Metadata = {
 
 /** Nothing here waits on the backend: the view paints its skeleton and the seed streams in. */
 export default function ConstructorsPage() {
-  const year = currentSeason();
   return (
-    <Suspense fallback={<TeamsIndexView year={year} seed={null} />}>
-      <TeamsIndexSeed year={year} />
-    </Suspense>
+    <InSeason year={currentSeason()}>
+      {(year) => (
+        <Suspense fallback={<TeamsIndexView year={year} seed={null} />}>
+          <TeamsIndexSeed year={year} />
+        </Suspense>
+      )}
+    </InSeason>
   );
 }

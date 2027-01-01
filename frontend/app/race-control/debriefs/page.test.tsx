@@ -22,7 +22,7 @@ vi.mock("@/app/hooks/useServerStatus", () => ({ useServerStatus: vi.fn() }));
 vi.mock("@/app/lib/server/raceControl", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ...raceControl,
-  currentSeason: () => 2026,
+  currentSeason: () => Promise.resolve(2026),
 }));
 
 describe("the Debriefs page", () => {

@@ -12,7 +12,7 @@ import pytest
 
 from app.data.fia_documents import listing
 from app.data.fia_documents.document import SourceDocument
-from app.data.fia_documents.listing import WITHDRAWN_UNLISTED, IngestError
+from app.data.fia_documents.listing import WITHDRAWN_UNLISTED, IngestError, SeasonNotListedError
 from app.data.fia_documents.site import DOCUMENTS_INDEX_URL, FetchError
 from app.data.fia_documents.text import DocumentParseError
 from app.data.power_units import sources
@@ -298,6 +298,14 @@ def test_an_event_page_that_lists_nothing_withdraws_nothing(store_dir, text_pdfs
 def test_a_season_the_index_does_not_list_is_an_error(store_dir, text_pdfs):
     with pytest.raises(IngestError, match="lists no 2031 season"):
         ingest_season(2031, FakeFetcher())
+
+
+def test_next_season_not_listed_yet_is_told_apart_from_a_broken_index(store_dir, text_pdfs):
+    with pytest.raises(SeasonNotListedError, match="lists no 2027 season"):
+        ingest_season(2027, FakeFetcher())
+    with pytest.raises(IngestError) as broken:
+        ingest_season(2031, FakeFetcher())
+    assert not isinstance(broken.value, SeasonNotListedError)
 
 
 def test_a_season_page_without_events_is_an_error(store_dir, text_pdfs):

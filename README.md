@@ -277,7 +277,7 @@ All endpoints are mounted under `/api`.
 | `GET`  | `/api/race-control/grid/{year}/{round_num}`           | Starting grid and the grid penalties applied to it                                               |
 | `GET`  | `/api/race-control/sessions/{year}/{round_num}`       | Every session the weekend ran                                                                    |
 | `GET`  | `/api/race-control/stints/{year}/{round_num}`         | Race tyre stints and pit stops                                                                   |
-| `GET`  | `/api/race-control/season-status`                     | In season or off-season, the season just finished and the next season's calendar                |
+| `GET`  | `/api/race-control/season-status`                     | The season the site is on, in or off-season, the one just finished and the next calendar                |
 | `GET`  | `/api/race-control/standings/{year}/progression`      | Every round's tables and the round each title was clinched                                       |
 | `GET`  | `/api/race-control/standings/{year}/clinch`           | What each title hangs on: decided (where) or what the leader must do next                        |
 | `GET`  | `/api/race-control/rewind/{year}/{round_num}`         | Lap-by-lap running order for Race Rewind                                                         |

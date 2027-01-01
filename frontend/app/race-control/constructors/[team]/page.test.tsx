@@ -3,6 +3,7 @@ import { Suspense, isValidElement, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DIRECTORY_2026, PROFILE_PAGES_2026 } from "@/test/fixtures";
+import { inSeason } from "@/test/inSeason";
 
 import TeamPage, { generateMetadata, generateStaticParams, revalidate } from "./page";
 import { SeededTeamSwitch, SeededTeamView } from "./TeamSeeds";
@@ -17,7 +18,7 @@ const navigation = vi.hoisted(() => ({
 }));
 
 vi.mock("@/app/lib/server/profiles", () => server);
-vi.mock("@/app/lib/server/raceControl", () => ({ currentSeason: () => 2026 }));
+vi.mock("@/app/lib/server/raceControl", () => ({ currentSeason: () => Promise.resolve(2026) }));
 vi.mock("next/navigation", () => navigation);
 vi.mock("./TeamSwitch", () => ({
   TeamSwitch: ({ teamId, seed }: { teamId: string; seed: unknown }) => (
@@ -38,12 +39,12 @@ beforeEach(() => {
 
 describe("TeamPage", () => {
   it("awaits only its params and returns one Suspense boundary per section, each falling back to the unseeded client", async () => {
-    const tree = (await TeamPage({ params: Promise.resolve({ team: "mercedes" }) })) as ReactElement<{
+    const tree = inSeason<{
       children: [
         ReactElement<{ fallback: ReactElement; children: ReactElement }>,
         ReactElement<{ children: ReactElement<{ fallback: ReactElement; children: ReactElement }> }>,
       ];
-    }>;
+    }>(await TeamPage({ params: Promise.resolve({ team: "mercedes" }) }), 2026);
 
     const [switchBoundary, viewSlot] = tree.props.children;
     const viewBoundary = viewSlot.props.children;

@@ -29,6 +29,7 @@ import structlog
 from app.api.routers.chat import (
     RATE_LIMITED_NOTICE,
     STREAM_MARKER,
+    SYSTEM_ERROR,
     _Conversation,
     _guarded_stream,
     _today,
@@ -98,10 +99,10 @@ async def _run_agent(item: GoldenQA) -> AgentRun:
 
 
 async def _answer(item: GoldenQA) -> AgentRun:
-    """The agent's run, waiting out a rate limit a few times before scoring it."""
+    """The agent's run, waiting out a rate limit or an engine outage a few times before scoring it."""
     run = await _run_agent(item)
     for _ in range(RATE_LIMIT_RETRIES - 1):
-        if run.answer != RATE_LIMITED_NOTICE:
+        if not run.answer.startswith((RATE_LIMITED_NOTICE, SYSTEM_ERROR)):
             break
         await asyncio.sleep(RATE_LIMIT_PAUSE_SECONDS)
         run = await _run_agent(item)

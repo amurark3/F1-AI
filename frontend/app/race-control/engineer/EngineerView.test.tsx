@@ -265,7 +265,10 @@ describe("EngineerView", () => {
 
     it("says so when an answer has no stream", async () => {
       const { user } = renderWithProviders(<EngineerView />);
-      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({ ok: true, body: null } as Response);
+      const realFetch = globalThis.fetch;
+      vi.spyOn(globalThis, "fetch").mockImplementation((input, init) =>
+        input === CHAT_URL ? Promise.resolve({ ok: true, body: null } as Response) : realFetch(input, init),
+      );
 
       await ask(user, "Why?");
 

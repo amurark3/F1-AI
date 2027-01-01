@@ -3,6 +3,7 @@ import { Suspense, isValidElement, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DIRECTORY_2026, PROFILE_PAGES_2026 } from "@/test/fixtures";
+import { inSeason } from "@/test/inSeason";
 
 import { SeededDriverView } from "./DriverSeed";
 import { DriverView } from "./DriverView";
@@ -16,7 +17,7 @@ const navigation = vi.hoisted(() => ({
 }));
 
 vi.mock("@/app/lib/server/profiles", () => server);
-vi.mock("@/app/lib/server/raceControl", () => ({ currentSeason: () => 2026 }));
+vi.mock("@/app/lib/server/raceControl", () => ({ currentSeason: () => Promise.resolve(2026) }));
 vi.mock("next/navigation", () => navigation);
 vi.mock("./DriverView", () => ({
   DriverView: ({ driverId, seed }: { driverId: string; seed: unknown }) => (
@@ -32,10 +33,10 @@ beforeEach(() => {
 
 describe("DriverPage", () => {
   it("awaits only its params and returns one Suspense boundary, falling back to the unseeded client", async () => {
-    const tree = (await DriverPage({ params: Promise.resolve({ driver: "lewis-hamilton" }) })) as ReactElement<{
+    const tree = inSeason<{
       fallback: ReactElement;
       children: ReactElement;
-    }>;
+    }>(await DriverPage({ params: Promise.resolve({ driver: "lewis-hamilton" }) }), 2026);
 
     expect(tree.type).toBe(Suspense);
     expect(tree.props.fallback.type).toBe(DriverView);

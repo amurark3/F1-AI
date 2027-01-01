@@ -385,6 +385,8 @@ RATE_LIMITED_NOTICE = (
     "**Box, box:** The engine is rate-limited right now (free tier). Give it a few seconds and try again."
 )
 
+SYSTEM_ERROR = "**System Error:**"
+
 
 def _failure_text(exc: Exception) -> str:
     """What the user sees when the loop dies — a quota gets its own message."""
@@ -396,7 +398,7 @@ def _failure_text(exc: Exception) -> str:
         chat_telemetry.record(lambda t: t.with_outcome("rate_limited"))
         return RATE_LIMITED_NOTICE
     chat_telemetry.record(lambda t: t.with_outcome("failed"))
-    return f"**System Error:** {client_error_text('agent.critical_error', exc)}"
+    return f"{SYSTEM_ERROR} {client_error_text('agent.critical_error', exc)}"
 
 
 def _fails_over(provider: LLMProvider, exc: Exception, *, is_last: bool) -> bool:

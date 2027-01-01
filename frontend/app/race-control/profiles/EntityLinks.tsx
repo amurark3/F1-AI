@@ -5,6 +5,7 @@ import useSWR from "swr";
 
 import { API_BASE } from "@/app/constants/api";
 import { driverHref, teamHref } from "@/app/lib/entityLinks";
+import { useCurrentSeason } from "@/app/race-control/offseason/useSeasonStatus";
 import { fetcher } from "@/app/utils/fetcher";
 
 import { profilesUrl, resolveDriverId, resolveTeamId, type DriverQuery, type SeasonDirectory } from "./profilesModel";
@@ -18,19 +19,16 @@ const DIRECTORY_SWR = {
   dedupingInterval: 3_600_000,
 } as const;
 
-/** The season the directory describes: the calendar year. */
-export function directorySeason(): number {
-  return new Date().getFullYear();
-}
-
 /**
  * This season's drivers and teams by f1db id, shared by every link and name on
  * a page. SWR dedupes the key, so a table of fifty links makes one request.
  * `enabled: false` reads nothing, for a caller whose payload already has what
- * it needs.
+ * it needs, and so does a `year` other than the current season.
  */
-export function useSeasonDirectory(enabled = true): SeasonDirectory | undefined {
-  const url = enabled ? profilesUrl(API_BASE, directorySeason(), "directory") : null;
+export function useSeasonDirectory(enabled = true, year?: number | null): SeasonDirectory | undefined {
+  const season = useCurrentSeason(enabled);
+  const wanted = season !== undefined && (year ?? season) === season;
+  const url = wanted ? profilesUrl(API_BASE, season, "directory") : null;
   const { data } = useSWR<SeasonDirectory, Error>(url, fetcher, DIRECTORY_SWR);
   return data;
 }

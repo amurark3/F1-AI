@@ -11,6 +11,12 @@ line under today's date heading (create it if missing) and don't reorder other l
 
 ## 2026-12-31
 
+- New Year fix: every page, the AI Engineer's tools and rulebook search, and race grading stay on the finished
+  season until f1db has the new calendar, instead of asking for an empty 2027 at midnight UTC; `season-status`
+  gains `current` (commit pending).
+- The FIA document and power-unit Actions pass quietly while the FIA has not opened the new season's page; a
+  broken index still fails them (commit pending).
+- Golden eval: an answer lost to an engine outage (503) is retried like a rate limit before it is scored (commit pending).
 - New `/privacy` page: what the site collects (analytics, AI Engineer chats, logs), who processes it, how long
   chats are kept and how to opt out; linked from the footer and under the AI Engineer (186bf31).
 

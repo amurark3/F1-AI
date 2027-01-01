@@ -22,7 +22,6 @@ load_dotenv()
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
 import os
 from urllib.parse import urlparse
 
@@ -60,9 +59,11 @@ async def _self_improvement_loop() -> None:
 
     while True:
         try:
+            from app.data.season_status import current_season
             from app.services.self_improvement import run_self_improvement_pass
 
-            await asyncio.to_thread(run_self_improvement_pass, datetime.now(UTC).year)
+            season = await asyncio.to_thread(current_season)
+            await asyncio.to_thread(run_self_improvement_pass, season)
         except Exception as e:
             logger.exception("self_improvement.loop_error", error=str(e))
 

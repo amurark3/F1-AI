@@ -95,6 +95,9 @@ def test_an_explicit_year_is_never_second_guessed():
         # Late December but nothing ingested yet: stay put rather than search
         # a corpus that does not exist.
         (datetime(2026, 12, 20, tzinfo=UTC), False, 2026),
+        # New year, next season's rules not in yet: the newest corpus held.
+        (datetime(2027, 1, 1, tzinfo=UTC), False, 2026),
+        (datetime(2027, 1, 1, tzinfo=UTC), True, 2027),
     ],
 )
 def test_year_rolls_forward_only_once_next_seasons_corpus_exists(
@@ -102,8 +105,9 @@ def test_year_rolls_forward_only_once_next_seasons_corpus_exists(
 ):
     _freeze_clock(monkeypatch, moment)
     monkeypatch.chdir(tmp_path)
+    (tmp_path / "data" / "raw" / "2026").mkdir(parents=True)
     if next_season_ingested:
-        (tmp_path / "data" / "raw" / "2027").mkdir(parents=True)
+        (tmp_path / "data" / "raw" / "2027").mkdir()
 
     assert rulebook.resolve_rulebook_year() == expected
 

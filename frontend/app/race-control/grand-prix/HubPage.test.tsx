@@ -44,7 +44,7 @@ vi.mock("@/app/hooks/useServerStatus", () => ({ useServerStatus: vi.fn() }));
 vi.mock("@/app/lib/server/raceControl", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ...raceControl,
-  currentSeason: () => 2026,
+  currentSeason: () => Promise.resolve(2026),
 }));
 
 /** The hub with its server seed already delivered, rendered inside `act` so the promise settles. */
@@ -237,15 +237,18 @@ describe("the Grand Prix hub", () => {
     expect(raceControl.getPredictionSnapshot).not.toHaveBeenCalled();
   });
 
-  it("still paints the hub while the calendar has not arrived", () => {
+  it("still paints the hub while the calendar has not arrived", async () => {
     raceControl.getSchedule.mockReturnValue(new Promise(NEVER));
     raceControl.getDrivers.mockReturnValue(new Promise(NEVER));
     NEVER();
     server.use(http.get(apiUrl("/api/schedule/2026"), () => new Promise(NEVER)));
 
-    renderWithProviders(GrandPrixHubPage());
+    await act(() => {
+      renderWithProviders(GrandPrixHubPage());
+      return Promise.resolve();
+    });
 
-    expect(screen.getByRole("tab", { name: "Predictions" })).toBeVisible();
+    expect(await screen.findByRole("tab", { name: "Predictions" })).toBeVisible();
     expect(document.querySelector("[class*='animate-pulse']")).toBeInTheDocument();
   });
 });

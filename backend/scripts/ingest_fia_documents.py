@@ -19,7 +19,8 @@ or one JSON file per season under ``FIA_DOCUMENTS_DIR`` when it is unset.
 ``--require-database`` refuses that fallback, as the power-unit job does (see
 ``scripts.ingest_power_units`` for why a runner's disk is a trap).
 
-Exit status: 0 when every document was collected and read; 1 when any could
+Exit status: 0 when every document was collected and read, or the FIA has not
+opened this calendar year's season yet; 1 when any could
 not be (they are kept without text and tried again later); 2 when the store or
 the FIA site could not be reached, in which case this event's work was not
 written; 3 when ``--require-database`` finds no usable database.
@@ -39,7 +40,7 @@ load_dotenv()
 
 from app.data.fia_documents.ingest import IngestReport, ingest_season
 from app.data.fia_documents.kinds import document_kind
-from app.data.fia_documents.listing import IngestError
+from app.data.fia_documents.listing import IngestError, SeasonNotListedError
 from app.data.fia_documents.site import FetchError, PoliteFetcher
 from app.data.fia_documents.store import FiaStoreError
 from scripts.ingest_power_units import (
@@ -53,7 +54,7 @@ from scripts.ingest_power_units import (
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Collect every FIA document of a season into the store.")
-    parser.add_argument("--year", type=int, default=datetime.now(UTC).year)
+    parser.add_argument("--year", type=int, default=None, help="default: this calendar year")
     parser.add_argument("--all-events", action="store_true", help="re-walk every event page of the season")
     parser.add_argument(
         "--max-new-events",
@@ -89,9 +90,14 @@ def main(argv: list[str] | None = None) -> int:
     if problem:
         print(f"Ingest refused: {problem}")
         return EXIT_NO_DATABASE
+    year = args.year or datetime.now(UTC).year
     fetcher = PoliteFetcher(cache_dir=args.cache_dir)
     try:
-        report = ingest_season(args.year, fetcher, all_events=args.all_events, max_new_events=args.max_new_events)
+        report = ingest_season(year, fetcher, all_events=args.all_events, max_new_events=args.max_new_events)
+    except SeasonNotListedError as exc:
+        # Every New Year until the FIA opens the season's page. A year asked for by name still fails.
+        print(f"Nothing to collect yet: {exc}")
+        return EXIT_UNREACHABLE if args.year else EXIT_OK
     except (FiaStoreError, IngestError, FetchError) as exc:
         print(f"Ingest aborted: {exc}")
         return EXIT_UNREACHABLE

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { FIRST_SEASON, getSeasonDetail, listSeasonYears } from "@/app/lib/server/champions";
 import { currentSeason } from "@/app/lib/server/raceControl";
+import { InSeason } from "@/app/race-control/InSeason";
 
 import { SeasonDetailView } from "./SeasonDetailView";
 
@@ -40,8 +41,11 @@ export async function generateMetadata({ params }: SeasonPageProps): Promise<Met
  */
 export default async function SeasonDetailPage({ params }: SeasonPageProps) {
   const { year } = await params;
-  const latest = currentSeason();
   const n = Number(year);
-  if (!/^\d{4}$/.test(year) || n < FIRST_SEASON || n > latest) notFound();
-  return <SeasonDetailView year={n} latest={latest} seed={getSeasonDetail(year)} />;
+  if (!/^\d{4}$/.test(year) || n < FIRST_SEASON || n > new Date().getUTCFullYear()) notFound();
+  return (
+    <InSeason year={currentSeason()}>
+      {(latest) => <SeasonDetailView year={n} latest={latest} seed={getSeasonDetail(year)} />}
+    </InSeason>
+  );
 }

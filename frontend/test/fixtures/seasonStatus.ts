@@ -81,7 +81,7 @@ const UNPUBLISHED: NextSeason = {
   venues: [],
 };
 
-const STATUS = { season: 2026, complete: true, switches_at: null, switch_waits_for: null };
+const STATUS = { current: 2026, season: 2026, complete: true, switches_at: null, switch_waits_for: null };
 
 export const OFF_SEASON_UNPUBLISHED: SeasonStatus = { ...STATUS, mode: "off_season", next: UNPUBLISHED };
 export const OFF_SEASON_PUBLISHED: SeasonStatus = {

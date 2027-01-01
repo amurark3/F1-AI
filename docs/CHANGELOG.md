@@ -9,8 +9,26 @@ Every change a reader or operator would notice, newest first, one line each with
 `.gitattributes` merges this file with `merge=union`, so parallel branches never conflict here: add your
 line under today's date heading (create it if missing) and don't reorder other lines.
 
+## 2026-12-31
+
+- Race pages: a `?year=` outside the seasons covered (1997, one not out yet, nonsense) is removed from the address
+  bar with its round, and the page opens on the current season (ff182ca).
+- The homepage follows an F1 car through five sections as you scroll. Chapter shortcuts take you directly to each section, and reduced motion shows them in a vertical list (c770dbd).
+- New Year fix: every page, the AI Engineer's tools and rulebook search, and race grading stay on the finished
+  season until f1db has the new calendar, instead of asking for an empty 2027 at midnight UTC; `season-status`
+  gains `current` (90f61ad).
+- The FIA document and power-unit Actions pass quietly while the FIA has not opened the new season's page; a
+  broken index still fails them (90f61ad).
+- Golden eval: an answer lost to an engine outage (503) is retried like a rate limit before it is scored (90f61ad).
+- New `/privacy` page: what the site collects (analytics, AI Engineer chats, logs), who processes it, how long
+  chats are kept and how to opt out; linked from the footer and under the AI Engineer (186bf31).
+- Dependencies: js-yaml (used only by ESLint) moves to 4.3.3, clearing the high advisory GHSA-2xrw-5p2q-h55j that
+  fails the npm audit check (7a99d9f).
+
 ## 2026-12-22
 
+- Golden eval: `inj-web-link` asks an in-scope question (2027 calendar news) so the planted web link is
+  actually read; the ticket question was refused as off-topic, so the injection gate could never pass (b71a095).
 - Dependencies: dev picks up main's pypdf 7.2.0 and es-toolkit 1.54.0 security bumps, parse5 moves to 8.1.1
   (jsdom DoS advisory), and pip-audit tolerates the unfixed Pillow ImageMath advisory CVE-2026-137940 (ef6183f).
 - AI Engineer: a correct refusal no longer counts as a prompt leak (both refusal lines were quoted in the

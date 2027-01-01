@@ -12,7 +12,7 @@ import PowerUnitsPage, { metadata } from "./page";
 const raceControl = vi.hoisted(() => ({ getPowerUnits: vi.fn(), getTeams: vi.fn() }));
 
 vi.mock("@/app/hooks/useServerStatus", () => ({ useServerStatus: vi.fn() }));
-vi.mock("@/app/lib/server/raceControl", () => ({ ...raceControl, currentSeason: () => 2026 }));
+vi.mock("@/app/lib/server/raceControl", () => ({ ...raceControl, currentSeason: () => Promise.resolve(2026) }));
 
 describe("the Power Units page", () => {
   beforeEach(() => {

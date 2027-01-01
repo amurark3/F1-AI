@@ -3,6 +3,8 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 
+import { useValidRaceYear } from "@/app/ui/race-picker/useValidRaceYear";
+
 import { hubQuery, readHubParams, type HubSelection } from "./hubNavigation";
 
 export interface HubUrl extends HubSelection {
@@ -17,6 +19,7 @@ export const DEFAULT_HUB_URL: HubUrl = { year: null, round: null, tab: null, vie
 
 /** The selection held in the URL, and a way to change it without a scroll jump. */
 export function useHubUrlState(currentYear: number): HubUrl {
+  useValidRaceYear(currentYear);
   const search = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();

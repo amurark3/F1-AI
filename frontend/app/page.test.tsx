@@ -26,16 +26,15 @@ describe("HomePage", () => {
     );
   });
 
-  it("orders the screens into the five sections of the mockup", () => {
+  it("keeps the five chapters and every tool in navigation order", () => {
     render(<HomePage />);
 
-    expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
-      "Race Control",
-      "Races",
-      "Season",
-      "Reference",
-      "AI Engineer",
-    ]);
+    expect(
+      screen
+        .getAllByRole("region")
+        .slice(1)
+        .map((section) => section.getAttribute("aria-label")),
+    ).toEqual(["Race Control", "Races", "Season", "Reference", "AI Engineer"]);
     for (const group of NAV_GROUPS) {
       const section = screen.getByRole("region", { name: group.label });
       expect(
@@ -59,7 +58,7 @@ describe("HomePage", () => {
     expect(new Set(hrefs)).toEqual(new Set(NAV_HREFS));
   });
 
-  it("offers the AI Engineer's kinds of question without a sample answer", () => {
+  it("offers an example question and routes to the engineer and Race Control", () => {
     render(<HomePage />);
 
     const raceControl = within(screen.getByRole("region", { name: "Race Control" }));
@@ -67,12 +66,7 @@ describe("HomePage", () => {
     expect(raceControl.getByRole("link")).toHaveAttribute("href", "/race-control");
     expect(engineer.getByRole("link")).toHaveAttribute("href", "/race-control/engineer");
 
-    const questions = engineer.getByRole("list", { name: "Questions to try" });
-    const asked = within(questions)
-      .getAllByRole("listitem")
-      .map((item) => item.textContent);
-    expect(asked).toHaveLength(3);
-    expect(asked.every((question) => question.endsWith("?"))).toBe(true);
+    expect(engineer.getByText(/Why do teams pit under a safety car/)).toBeInTheDocument();
   });
 
   it("renders synchronously and fetches nothing, so the route is static", () => {
@@ -88,15 +82,14 @@ describe("HomePage", () => {
   it("shows no live or baked-in data: the only figures are fixed facts", () => {
     const { container } = render(<HomePage />);
 
-    // "Formula 1", titles "since 1950" and car telemetry "since 2023" never go stale.
-    expect(new Set(readableText(container).match(/\d+/g))).toEqual(new Set(["1", "1950", "2023"]));
+    // "Formula 1", titles "since 1950" never go stale.
+    expect(new Set(readableText(container).match(/\d+/g))).toEqual(new Set(["1", "1950"]));
   });
 
-  it("draws its illustrations for the eye only, with the racing line clipping a red apex", () => {
+  it("leaves the decorative circuit and car out of the accessibility tree", () => {
     const { container } = render(<HomePage />);
-
-    const apex = container.querySelector("[data-apex]");
-    expect(apex?.closest('[aria-hidden="true"]')).not.toBeNull();
-    expect(apex).toHaveAttribute("fill", "#e10600");
+    const art = container.querySelectorAll("img,canvas");
+    expect(art).toHaveLength(3);
+    for (const node of art) expect(node).toHaveAttribute("aria-hidden", "true");
   });
 });

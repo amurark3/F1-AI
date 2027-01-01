@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-import os
 import sqlite3
 
 from langchain_core.tools import tool
@@ -21,6 +19,7 @@ from app.data.f1db_query import (
     run_readonly_query,
 )
 from app.rag.rerank import rerank
+from app.services.rulebook import resolve_rulebook_year
 
 logger = structlog.get_logger()
 
@@ -37,20 +36,7 @@ def consult_rulebook(query: str, year: int | None = None) -> str:
     # Regulations live as vector embeddings in Postgres (pgvector), populated by
     # `python -m app.rag.ingest`. The year default switches to next season's
     # regulations in late December once they are available.
-    # --- Year resolution logic ---
-    if year is None:
-        now = datetime.now(UTC)
-        current_year = now.year
-        # After mid-December the season is over; prefer next-year regs if present.
-        season_ended = now.month == 12 and now.day > 10
-
-        if season_ended and os.path.exists(f"data/raw/{current_year + 1}"):
-            year = current_year + 1
-            logger.info("rulebook.year_resolved", year=year, reason="season_over")
-        else:
-            year = current_year
-            logger.info("rulebook.year_resolved", year=year, reason="current_season")
-
+    year = resolve_rulebook_year(year)
     logger.info("tool.consult_rulebook", year=year, query=query)
 
     try:

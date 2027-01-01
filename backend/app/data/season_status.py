@@ -52,6 +52,7 @@ _ROUND_META = """
     WHERE r.year = ?
 """
 _HAS_CALENDAR = "SELECT COUNT(*) FROM race WHERE year = ?"
+_CURRENT = "SELECT MAX(year) FROM race WHERE year <= ?"
 _CODES = "SELECT full_name, abbreviation FROM grand_prix"
 
 
@@ -61,6 +62,17 @@ def season_of_record(conn: sqlite3.Connection) -> tuple[int | None, bool]:
     if year is None:
         return None, False
     return year, conn.execute(_UNCLASSIFIED, (year,)).fetchone()[0] == 0
+
+
+def current_season(now: datetime | None = None) -> int:
+    """The season every page and tool means by "this season".
+
+    The clock's year once f1db holds its calendar, until then the newest year f1db has:
+    on 1 January the clock names a season with no rounds, standings or drivers to show.
+    """
+    year = (now or datetime.now(UTC)).year
+    with connect() as conn:
+        return conn.execute(_CURRENT, (year,)).fetchone()[0] or year
 
 
 def _venue_flag(held: int, in_record: bool) -> str | None:
@@ -211,6 +223,7 @@ def season_status(now: datetime | None = None) -> dict:
     switches_at = datetime(record + 1, 1, 1, tzinfo=UTC) if complete and f1db_has else None
     flipped = switches_at is not None and now >= switches_at
     return {
+        "current": current_season(now),
         "mode": "off_season" if complete and not flipped else "season",
         "season": record,
         "complete": complete,

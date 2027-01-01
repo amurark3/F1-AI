@@ -19,7 +19,6 @@ computed:
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 import pytest
@@ -501,10 +500,11 @@ def test_intel_defaults_to_the_current_season_when_no_year_is_given(
     monkeypatch: pytest.MonkeyPatch,
 ):
     seen_years = _stub_snapshot(monkeypatch, constructors=[])
+    monkeypatch.setattr(module, "current_season", lambda: 2026)
 
     module.build_intel("mclaren")
 
-    assert seen_years == [datetime.now(UTC).year]
+    assert seen_years == [2026]
 
 
 @pytest.mark.unit

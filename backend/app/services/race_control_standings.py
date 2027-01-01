@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 import structlog
 
 from app.data.current_standings import current_standings
+from app.data.season_status import current_season
 from app.services.race_control.table_reach import constructors_reach
 from app.services.race_control_common import (
     format_points_value,
@@ -341,7 +342,7 @@ def _intel_opportunities(context: IntelContext) -> list[str]:
 
 def build_intel(team_slug_value: str, year: int | None = None) -> dict:
     """A team's place in the constructors' table and the rivals either side, as of ``current_standings``."""
-    resolved_year = year or datetime.now(UTC).year
+    resolved_year = year or current_season()
     standings = current_standings(resolved_year)
     drivers, constructors = standings.driver_rows(), standings.team_rows()
     table = {"year": resolved_year, "source": TEAMS_SOURCE, **standings.meta()}

@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { useMemo } from "react";
 
 import type { RaceEvent } from "@/app/race-control/grand-prix/predictionModel";
+import { useCurrentSeason } from "@/app/race-control/offseason/useSeasonStatus";
 
 import { DISPLAY } from "../typography";
 
@@ -33,8 +34,7 @@ export interface RacePickerProps {
 }
 
 /** Every season the race views cover, newest first. */
-function raceSeasons(): number[] {
-  const latest = new Date().getFullYear();
+function raceSeasons(latest: number): number[] {
   return Array.from({ length: latest - FIRST_RACE_SEASON + 1 }, (_, index) => latest - index);
 }
 
@@ -45,8 +45,9 @@ const SEASON_TEXT = "font-mono text-[10px] font-semibold uppercase leading-none 
  * their own wheel, and a way back to the current season from an old one.
  */
 function SeasonSelect({ year, onSelect }: { year: number; onSelect: (year: number) => void }) {
-  const seasons = raceSeasons();
-  const latest = seasons[0];
+  // Until the status lands, the page's own season is the newest known.
+  const latest = useCurrentSeason() ?? year;
+  const seasons = raceSeasons(latest);
   return (
     <div className="mb-3 flex items-center gap-3.5">
       <span className="relative inline-flex items-center">

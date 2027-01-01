@@ -238,7 +238,7 @@ describe("RacePicker", () => {
     const years = within(season)
       .getAllByRole("option")
       .map((option) => Number((option as HTMLOptionElement).value));
-    expect(years[0]).toBe(new Date().getFullYear());
+    expect(years[0]).toBe(2026);
     expect(years.at(-1)).toBe(FIRST_RACE_SEASON);
     expect(season).toHaveValue("2026");
     expect(screen.queryByRole("button", { name: /Back to/ })).not.toBeInTheDocument();
@@ -248,11 +248,10 @@ describe("RacePicker", () => {
 
   it("offers a way back to the current season from an old one", async () => {
     const onSelectYear = vi.fn();
-    const latest = new Date().getFullYear();
     const { user } = renderPicker({ year: 2024, races: [], selectedRound: null, onSelectYear });
 
-    await user.click(screen.getByRole("button", { name: `Back to ${latest} →` }));
-    expect(onSelectYear).toHaveBeenCalledWith(latest);
+    await user.click(await screen.findByRole("button", { name: "Back to 2026 →" }));
+    expect(onSelectYear).toHaveBeenCalledWith(2026);
   });
 
   it("asks for a round when the one asked for is not on the calendar", () => {

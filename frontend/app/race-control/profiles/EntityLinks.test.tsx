@@ -7,15 +7,15 @@ import { CHAMPION_STATS, DIRECTORY_2026, OPENF1_DRIVERS_MEXICO_2026 } from "@/te
 import { apiUrl, server } from "@/test/msw/server";
 import { renderWithProviders } from "@/test/render";
 
-import { DriverLink, TeamLink, directorySeason, useSeasonDirectory } from "./EntityLinks";
+import { DriverLink, TeamLink, useSeasonDirectory } from "./EntityLinks";
 
 import type { ReactNode } from "react";
 
-/** Serves the captured directory for the calendar year and counts the requests for it. */
+/** Serves the captured directory for the current season and counts the requests for it. */
 function serveDirectory(): { requests: () => number } {
   let count = 0;
   server.use(
-    http.get(apiUrl(`/api/profiles/${directorySeason()}/directory`), () => {
+    http.get(apiUrl("/api/profiles/2026/directory"), () => {
       count += 1;
       return HttpResponse.json(DIRECTORY_2026);
     }),
@@ -28,7 +28,7 @@ function freshCache({ children }: { children: ReactNode }) {
 }
 
 describe("useSeasonDirectory", () => {
-  it("reads the calendar year's directory once for every caller", async () => {
+  it("reads the current season's directory once for every caller", async () => {
     const directory = serveDirectory();
     const { result } = renderHook(
       () => {
@@ -39,7 +39,18 @@ describe("useSeasonDirectory", () => {
     );
 
     await waitFor(() => expect(result.current?.drivers).toHaveLength(24));
-    expect(directorySeason()).toBe(new Date().getFullYear());
+    expect(directory.requests()).toBe(1);
+  });
+
+  it("reads nothing for another season's name", async () => {
+    const directory = serveDirectory();
+    const { result } = renderHook(
+      () => ({ past: useSeasonDirectory(true, 2023), current: useSeasonDirectory(true, 2026) }),
+      { wrapper: freshCache },
+    );
+
+    await waitFor(() => expect(result.current.current?.drivers).toHaveLength(24));
+    expect(result.current.past).toBeUndefined();
     expect(directory.requests()).toBe(1);
   });
 

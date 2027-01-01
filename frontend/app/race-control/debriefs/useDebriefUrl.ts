@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 
 import { raceQuery, readRaceYear } from "@/app/ui/race-picker/raceUrl";
+import { useValidRaceYear } from "@/app/ui/race-picker/useValidRaceYear";
 
 export interface DebriefUrl {
   year: number | null;
@@ -30,6 +31,7 @@ export function readRound(search: URLSearchParams): number | null {
 
 /** The round held in the URL, and a way to change it without a scroll jump. */
 export function useDebriefUrl(currentYear: number): DebriefUrl {
+  useValidRaceYear(currentYear);
   const search = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();

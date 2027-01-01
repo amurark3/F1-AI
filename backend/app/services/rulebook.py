@@ -18,6 +18,7 @@ from app.services.rulebook_decisions import article_codes
 logger = structlog.get_logger()
 
 PAGE_EXCERPTS = 3
+FIRST_CORPUS = 2024
 _SECTION = re.compile(r"Section ([A-F]) \[([^\]]+)\]")
 
 
@@ -25,11 +26,11 @@ def resolve_rulebook_year(year: int | None = None) -> int:
     if year is not None:
         return year
 
+    # Next season's rules apply from mid-December. The newest corpus held stands in
+    # until they arrive, which can be well into the new year.
     now = datetime.now(UTC)
-    current_year = now.year
-    if now.month == 12 and now.day > 10 and os.path.exists(f"data/raw/{current_year + 1}"):
-        return current_year + 1
-    return current_year
+    latest = now.year + 1 if now.month == 12 and now.day > 10 else now.year
+    return next((y for y in range(latest, FIRST_CORPUS - 1, -1) if os.path.exists(f"data/raw/{y}")), now.year)
 
 
 def _source(metadata: dict) -> str:

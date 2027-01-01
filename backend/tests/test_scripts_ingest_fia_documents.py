@@ -15,7 +15,7 @@ os.environ.clear()
 os.environ.update(_ENV_BEFORE_IMPORT)
 
 from app.data.fia_documents.ingest import IngestReport  # noqa: E402
-from app.data.fia_documents.listing import IngestError  # noqa: E402
+from app.data.fia_documents.listing import IngestError, SeasonNotListedError  # noqa: E402
 from app.data.fia_documents.site import FetchError  # noqa: E402
 from app.data.fia_documents.store import FiaStoreError  # noqa: E402
 
@@ -100,3 +100,11 @@ def test_require_database_lets_a_usable_database_run(calls, monkeypatch):
 
     assert script.main(["--require-database"]) == script.EXIT_OK
     assert len(seen) == 1
+
+
+def test_a_season_the_fia_has_not_opened_yet_is_a_quiet_run(calls, capsys):
+    calls(SeasonNotListedError("the FIA documents index lists no 2027 season"))
+
+    assert script.main([]) == script.EXIT_OK
+    assert "Nothing to collect yet: the FIA documents index lists no 2027 season" in capsys.readouterr().out
+    assert script.main(["--year", "2027"]) == script.EXIT_UNREACHABLE

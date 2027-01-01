@@ -215,6 +215,6 @@ def run_self_improvement_pass(year: int) -> dict:
 
 
 if __name__ == "__main__":
-    from datetime import datetime
+    from app.data.season_status import current_season
 
-    print(run_self_improvement_pass(datetime.now(UTC).year))
+    print(run_self_improvement_pass(current_season()))

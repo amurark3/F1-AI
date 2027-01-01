@@ -20,7 +20,7 @@ from scripts import ingest_power_units as script  # noqa: E402
 os.environ.clear()
 os.environ.update(_ENV_BEFORE_IMPORT)
 
-from app.data.fia_documents.listing import IngestError  # noqa: E402
+from app.data.fia_documents.listing import IngestError, SeasonNotListedError  # noqa: E402
 from app.data.fia_documents.site import FetchError  # noqa: E402
 from app.data.power_units.ingest import IngestReport  # noqa: E402
 from app.data.power_units.sources import SourcesUnavailableError  # noqa: E402
@@ -200,3 +200,12 @@ def test_without_the_flag_a_local_file_run_is_allowed(calls, monkeypatch):
     store_health(monkeypatch, StoreHealth(backend=BACKEND_FILE))
     assert script.main([]) == script.EXIT_OK
     assert len(seen) == 1
+
+
+def test_a_season_the_fia_has_not_opened_yet_is_a_quiet_run(calls, capsys, recorded):
+    calls(SeasonNotListedError("the FIA documents index lists no 2027 season"))
+
+    assert script.main([]) == script.EXIT_OK
+    assert "Nothing to collect yet: the FIA documents index lists no 2027 season" in capsys.readouterr().out
+    assert recorded == []
+    assert script.main(["--year", "2027"]) == script.EXIT_UNREACHABLE

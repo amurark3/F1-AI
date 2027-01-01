@@ -12,7 +12,7 @@ import TelemetryLabPage, { metadata } from "./page";
 const raceControl = vi.hoisted(() => ({ getSchedule: vi.fn() }));
 
 vi.mock("@/app/hooks/useServerStatus", () => ({ useServerStatus: vi.fn() }));
-vi.mock("@/app/lib/server/raceControl", () => ({ ...raceControl, currentSeason: () => 2026 }));
+vi.mock("@/app/lib/server/raceControl", () => ({ ...raceControl, currentSeason: () => Promise.resolve(2026) }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(""),
   useRouter: () => ({ replace: vi.fn() }),

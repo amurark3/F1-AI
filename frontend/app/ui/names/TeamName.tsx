@@ -1,6 +1,6 @@
 "use client";
 
-import { directorySeason, useSeasonDirectory } from "@/app/race-control/profiles/EntityLinks";
+import { useSeasonDirectory } from "@/app/race-control/profiles/EntityLinks";
 
 import { teamLabel, type TeamIdentity, type TeamNameVariant } from "./names";
 
@@ -10,10 +10,9 @@ export interface TeamNameProps extends TeamIdentity {
   className?: string;
 }
 
-/** Whether this season's directory could say more than the payload does. */
+/** Whether the season's directory could say more than the payload does. */
 function readsDirectory(team: TeamIdentity, variant: TeamNameVariant): boolean {
-  const thisSeason = team.year === undefined || team.year === null || team.year === directorySeason();
-  return thisSeason && (variant === "name" || !team.fullName?.trim());
+  return variant === "name" || !team.fullName?.trim();
 }
 
 /**
@@ -22,6 +21,6 @@ function readsDirectory(team: TeamIdentity, variant: TeamNameVariant): boolean {
  * cannot place prints as the payload spells it.
  */
 export function TeamName({ variant = "name", className, ...team }: TeamNameProps) {
-  const directory = useSeasonDirectory(readsDirectory(team, variant));
+  const directory = useSeasonDirectory(readsDirectory(team, variant), team.year);
   return <span className={className}>{teamLabel(team, variant, directory)}</span>;
 }

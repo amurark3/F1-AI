@@ -76,6 +76,7 @@ Engineer on the right. Older top-level routes (`/calendar`, `/standings`, `/cham
 | **Race Debriefs**   | `/race-control/debriefs`                                              | Post-race debrief built from the classification: podium, biggest movers, constructor impact                                                                                                                                                                                                  |
 | **Race Rewind**     | `/race-control/rewind`                                                | Lap-by-lap running order of a finished race, played back, with the final classification beside it |
 | **Rules Search**    | `/race-control/rulebook`                                              | Semantic search of FIA regulations with reranking and page citations                                                                                                                                                                                                                         |
+| **Privacy** | `/privacy` | What the site collects, who processes it, how long it is kept and how to opt out; update it with any change to analytics, chat storage or providers |
 
 Colour tags a team; it never identifies a driver on its own. Every driver mark
 carries a code, and in a two-driver comparison a teammate (or a close livery)
@@ -204,7 +205,7 @@ cd frontend
 npm install
 cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:8000
 npm run dev
-# App available at http://localhost:3000  (static landing page; the app is /race-control)
+# App available at http://localhost:3000  (scroll through the circuit or go straight to /race-control)
 ```
 
 `npm run lint` must be clean before committing; CI runs it on every PR.
@@ -276,7 +277,7 @@ All endpoints are mounted under `/api`.
 | `GET`  | `/api/race-control/grid/{year}/{round_num}`           | Starting grid and the grid penalties applied to it                                               |
 | `GET`  | `/api/race-control/sessions/{year}/{round_num}`       | Every session the weekend ran                                                                    |
 | `GET`  | `/api/race-control/stints/{year}/{round_num}`         | Race tyre stints and pit stops                                                                   |
-| `GET`  | `/api/race-control/season-status`                     | In season or off-season, the season just finished and the next season's calendar                |
+| `GET`  | `/api/race-control/season-status`                     | The season the site is on, in or off-season, the one just finished and the next calendar                |
 | `GET`  | `/api/race-control/standings/{year}/progression`      | Every round's tables and the round each title was clinched                                       |
 | `GET`  | `/api/race-control/standings/{year}/clinch`           | What each title hangs on: decided (where) or what the leader must do next                        |
 | `GET`  | `/api/race-control/rewind/{year}/{round_num}`         | Lap-by-lap running order for Race Rewind                                                         |
@@ -469,7 +470,7 @@ backend/
 └── f1_cache/                 FastF1 disk cache
 
 frontend/app/
-├── page.tsx                  static landing page (fetches nothing); home/ holds its sections
+├── page.tsx                  prerendered homepage with a scroll-driven circuit and reduced-motion layout in home/
 ├── race-control/             Command Center (weekend/ holds its showcase panels),
 │                             offseason (between seasons), engineer, grand-prix,
 │                             telemetry (incl. energy view + ghost replay), standings

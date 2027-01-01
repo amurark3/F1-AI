@@ -101,9 +101,9 @@ def test_the_season_defaults_to_the_current_one(monkeypatch):
     monkeypatch.setattr(
         tool_module, "build_power_units", lambda year: seen.append(year) or {"available": False, "reason": "x"}
     )
+    monkeypatch.setattr(tool_module, "current_season", lambda: 2026)
     run()
-    assert seen
-    assert seen[0] >= 2026
+    assert seen == [2026]
 
 
 def test_a_failure_reaches_the_model_without_its_details(monkeypatch):

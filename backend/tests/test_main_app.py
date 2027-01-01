@@ -21,7 +21,6 @@ Two hazards shape how these tests are written:
 from __future__ import annotations
 
 import asyncio
-from datetime import UTC, datetime
 import importlib
 import os
 from pathlib import Path
@@ -38,6 +37,7 @@ from tests.route_paths import mounted_paths
 # `load_dotenv()` at main's module scope repopulates the credentials conftest
 # cleared. Restore the environment byte for byte the moment the import returns.
 _ENV_BEFORE_IMPORT = dict(os.environ)
+from app.data import season_status  # noqa: E402
 import main  # noqa: E402
 
 os.environ.clear()
@@ -101,12 +101,13 @@ def reloaded_main(monkeypatch):
 async def test_the_loop_waits_out_warm_up_then_runs_one_pass_per_interval(monkeypatch, sleep_stub):
     passes: list[int] = []
     _stub_self_improvement(monkeypatch, passes.append)
+    monkeypatch.setattr(season_status, "current_season", lambda: 2026)
     delays = sleep_stub(2)
 
     with pytest.raises(_LoopEscape):
         await main._self_improvement_loop()
 
-    assert passes == [datetime.now(UTC).year]
+    assert passes == [2026]
     # Zero-length sleeps from the `to_thread` stub are incidental.
     assert [delay for delay in delays if delay] == [main.PREFETCH_STARTUP_DELAY, main.PREFETCH_INTERVAL]
 
@@ -117,6 +118,7 @@ async def test_a_failing_self_improvement_pass_does_not_end_the_loop(monkeypatch
         raise RuntimeError("engine quota exhausted")
 
     _stub_self_improvement(monkeypatch, _explode)
+    monkeypatch.setattr(season_status, "current_season", lambda: 2026)
     delays = sleep_stub(2)
 
     with structlog.testing.capture_logs() as logs, pytest.raises(_LoopEscape):
@@ -145,6 +147,7 @@ async def test_a_fresh_boot_and_one_loop_pass_load_no_fastf1_session(monkeypatch
         monkeypatch.setattr(fastf1, entry_point, _fastf1_spy(fastf1_calls, entry_point))
     passes: list[int] = []
     _stub_self_improvement(monkeypatch, passes.append)
+    monkeypatch.setattr(season_status, "current_season", lambda: 2026)
     monkeypatch.setattr(main, "setup_logging", lambda: None)
     monkeypatch.setattr(main, "PREFETCH_STARTUP_DELAY", 0)
     monkeypatch.setattr(f1db_source, "sync_to_latest", lambda: None)
@@ -158,7 +161,7 @@ async def test_a_fresh_boot_and_one_loop_pass_load_no_fastf1_session(monkeypatch
             assert time.monotonic() < deadline, "warm-up or the first pass never finished"
             await asyncio.sleep(0.01)
 
-    assert passes == [datetime.now(UTC).year]
+    assert passes == [2026]
     assert fastf1_calls == [], "boot or the loop reached FastF1"
 
 

@@ -48,6 +48,8 @@ export interface NextSeason {
 
 /** `GET /api/race-control/season-status`. */
 export interface SeasonStatus {
+  /** The season the site reports on: the calendar year once f1db has its calendar, the newest season before that. */
+  current: number;
   mode: "off_season" | "season";
   /** The season of record: the latest year with a Grand Prix classification. */
   season: number;

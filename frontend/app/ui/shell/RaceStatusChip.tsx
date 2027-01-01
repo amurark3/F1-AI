@@ -1,7 +1,7 @@
 "use client";
 
 import { API_BASE } from "@/app/constants/api";
-import { useSeasonStatus } from "@/app/race-control/offseason/useSeasonStatus";
+import { useCurrentSeason, useSeasonStatus } from "@/app/race-control/offseason/useSeasonStatus";
 
 import { useSection } from "../section/useSection";
 import { Tooltip } from "../Tooltip";
@@ -39,10 +39,13 @@ const DOT: Record<RacePhase, string> = {
  */
 export function RaceStatusChip() {
   const now = useClock();
-  const year = new Date().getFullYear();
-  const { data } = useSection<ShellSegment>(`${API_BASE}/api/race-control/overview/${year}/shell`, {
-    config: SHELL_SWR,
-  });
+  const year = useCurrentSeason();
+  const { data } = useSection<ShellSegment>(
+    year === undefined ? null : `${API_BASE}/api/race-control/overview/${year}/shell`,
+    {
+      config: SHELL_SWR,
+    },
+  );
   const season = useSeasonStatus(null);
   const race = data?.race;
   if (now === null || !race || season.status === "pending" || season.data?.mode === "off_season") return null;

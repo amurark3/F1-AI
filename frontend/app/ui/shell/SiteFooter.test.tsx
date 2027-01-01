@@ -52,6 +52,12 @@ describe("SiteFooter", () => {
     expect(credits).toHaveTextContent("Data: f1db · OpenF1 · FastF1 · Open-Meteo · OpenWeatherMap");
   });
 
+  it("links the privacy page", () => {
+    render(<SiteFooter />);
+
+    expect(within(footer()).getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
+  });
+
   it("has no Cookie settings when Google Analytics is off", () => {
     consent.GA_ID = null;
     render(<SiteFooter />);
@@ -74,6 +80,12 @@ describe("F1DisclaimerLine", () => {
     render(<F1DisclaimerLine />);
 
     expect(screen.getByText(DISCLAIMER)).toHaveClass("text-[10px]", "text-rc-ink-3");
+  });
+
+  it("links the privacy page, as the AI Engineer has no footer", () => {
+    render(<F1DisclaimerLine />);
+
+    expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
   });
 
   it("takes the caller's spacing", () => {

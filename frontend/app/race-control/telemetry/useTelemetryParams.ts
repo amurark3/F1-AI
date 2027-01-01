@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 
 import { readRaceYear } from "@/app/ui/race-picker/raceUrl";
+import { useValidRaceYear } from "@/app/ui/race-picker/useValidRaceYear";
 
 import { TABS, type TabKey } from "./telemetryModel";
 
@@ -82,6 +83,7 @@ function toQuery(params: TelemetryParams): string {
 }
 
 export function useTelemetryParams(currentYear: number) {
+  useValidRaceYear(currentYear);
   const search = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();

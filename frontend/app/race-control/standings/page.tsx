@@ -1,4 +1,5 @@
 import { currentSeason, getOverviewSegment, getStandingsProgression, getTeams } from "@/app/lib/server/raceControl";
+import { InSeason } from "@/app/race-control/InSeason";
 
 import { StandingsView } from "./StandingsView";
 
@@ -19,15 +20,18 @@ export const metadata: Metadata = {
 
 /** Awaits nothing: the promises go to the sections, which take them up behind their own boundaries. */
 export default function StandingsPage() {
-  const year = currentSeason();
   return (
-    <StandingsView
-      year={year}
-      seeds={{
-        teams: getTeams(year),
-        shell: getOverviewSegment<OverviewShell>(year, "/shell"),
-        progression: getStandingsProgression(year),
-      }}
-    />
+    <InSeason year={currentSeason()}>
+      {(year) => (
+        <StandingsView
+          year={year}
+          seeds={{
+            teams: getTeams(year),
+            shell: getOverviewSegment<OverviewShell>(year, "/shell"),
+            progression: getStandingsProgression(year),
+          }}
+        />
+      )}
+    </InSeason>
   );
 }

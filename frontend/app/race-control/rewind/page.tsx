@@ -1,4 +1,5 @@
 import { currentSeason, getSchedule } from "@/app/lib/server/raceControl";
+import { InSeason } from "@/app/race-control/InSeason";
 
 import { Rewind } from "./Rewind";
 
@@ -15,6 +16,9 @@ export const metadata: Metadata = {
 
 /** Awaits nothing: the schedule's promise goes to the view, which takes it up behind its own boundary. */
 export default function RewindPage() {
-  const year = currentSeason();
-  return <Rewind year={year} seeds={{ schedule: getSchedule(year) }} />;
+  return (
+    <InSeason year={currentSeason()}>
+      {(year) => <Rewind year={year} seeds={{ schedule: getSchedule(year) }} />}
+    </InSeason>
+  );
 }

@@ -1,4 +1,5 @@
 import { currentSeason, getPowerUnits, getTeams } from "@/app/lib/server/raceControl";
+import { InSeason } from "@/app/race-control/InSeason";
 
 import { PowerUnitsView } from "./PowerUnitsView";
 
@@ -16,11 +17,14 @@ export const metadata: Metadata = {
 
 /** Awaits nothing: the promises go to the sections, which take them up behind their own boundaries. */
 export default function PowerUnitsPage() {
-  const year = currentSeason();
   return (
-    <PowerUnitsView
-      year={year}
-      seeds={{ powerUnits: getPowerUnits<PowerUnitsResponse>(year), teams: getTeams(year) }}
-    />
+    <InSeason year={currentSeason()}>
+      {(year) => (
+        <PowerUnitsView
+          year={year}
+          seeds={{ powerUnits: getPowerUnits<PowerUnitsResponse>(year), teams: getTeams(year) }}
+        />
+      )}
+    </InSeason>
   );
 }

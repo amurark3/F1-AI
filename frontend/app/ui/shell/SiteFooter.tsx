@@ -26,17 +26,30 @@ const DATA_SOURCES = [
 ];
 
 const QUIET_LINK = "transition-colors hover:text-rc-ink";
+const UNDERLINED_LINK = `${QUIET_LINK} underline decoration-rc-line underline-offset-[3px]`;
 
-/** Fine-print disclaimer for full-bleed workspaces that have no room for a footer. */
+function PrivacyLink() {
+  return (
+    <Link href="/privacy" className={UNDERLINED_LINK}>
+      Privacy
+    </Link>
+  );
+}
+
+/** Fine-print disclaimer and privacy link for full-bleed workspaces that have no room for a footer. */
 export function F1DisclaimerLine({ className = "" }: { className?: string }) {
-  return <p className={`text-[10px] leading-snug text-rc-ink-3 ${className}`}>{F1_DISCLAIMER}</p>;
+  return (
+    <p className={`text-[10px] leading-snug text-rc-ink-3 ${className}`}>
+      {F1_DISCLAIMER} <PrivacyLink />
+    </p>
+  );
 }
 
 /**
  * The foot of every page but the workspaces (the mockups' `footer`): the
  * screens from `navConfig`, the one source of the header's links too, then
- * the disclaimer beside the data credits and, when Google Analytics is on,
- * the button that brings its consent banner back.
+ * the disclaimer beside the data credits, the privacy link and, when Google
+ * Analytics is on, the button that brings its consent banner back.
  */
 export function SiteFooter() {
   return (
@@ -67,12 +80,9 @@ export function SiteFooter() {
                 </span>
               ))}
             </p>
+            <PrivacyLink />
             {GA_ID === null ? null : (
-              <button
-                type="button"
-                onClick={reopenConsent}
-                className={`${QUIET_LINK} underline decoration-rc-line underline-offset-[3px]`}
-              >
+              <button type="button" onClick={reopenConsent} className={UNDERLINED_LINK}>
                 Cookie settings
               </button>
             )}

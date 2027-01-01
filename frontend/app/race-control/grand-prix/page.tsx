@@ -7,6 +7,7 @@ import {
   getWeekendSessions,
   scheduleRaces,
 } from "@/app/lib/server/raceControl";
+import { InSeason } from "@/app/race-control/InSeason";
 
 import { GrandPrixHub } from "./GrandPrixHub";
 import { resolveDefaultRace } from "./predictionHelpers";
@@ -27,8 +28,7 @@ export const metadata: Metadata = {
 };
 
 export default function GrandPrixHubPage() {
-  const year = currentSeason();
-  return <GrandPrixHub year={year} seed={loadSeed(year)} />;
+  return <InSeason year={currentSeason()}>{(year) => <GrandPrixHub year={year} seed={loadSeed(year)} />}</InSeason>;
 }
 
 /** Nothing awaits this at page level: the hub streams in behind its own shell. */

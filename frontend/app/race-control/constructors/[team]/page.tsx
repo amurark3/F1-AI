@@ -2,6 +2,7 @@ import { Suspense } from "react";
 
 import { getDirectory } from "@/app/lib/server/profiles";
 import { currentSeason } from "@/app/lib/server/raceControl";
+import { InSeason } from "@/app/race-control/InSeason";
 import { teamLabel } from "@/app/ui/names/names";
 
 import { SeededTeamSwitch, SeededTeamView } from "./TeamSeeds";
@@ -23,14 +24,14 @@ export const revalidate = 900;
  * `dynamicParams` stays on, so a team added mid-season still renders on demand.
  */
 export async function generateStaticParams(): Promise<Array<{ team: string }>> {
-  const directory = await getDirectory(currentSeason());
+  const directory = await getDirectory(await currentSeason());
   return (directory?.teams ?? []).map((team) => ({ team: team.id }));
 }
 
 /** Reads only the directory, which the page and its static params share, so metadata never waits on the profile. */
 export async function generateMetadata({ params }: TeamPageProps): Promise<Metadata> {
   const { team: teamId } = await params;
-  const year = currentSeason();
+  const year = await currentSeason();
   const directory = await getDirectory(year);
   const team = directory?.teams.find((entry) => entry.id === teamId);
   if (!team) {
@@ -46,17 +47,20 @@ export async function generateMetadata({ params }: TeamPageProps): Promise<Metad
 /** Nothing here waits on the backend: each section paints its skeleton at once and its seed streams in. */
 export default async function TeamPage({ params }: TeamPageProps) {
   const { team: teamId } = await params;
-  const year = currentSeason();
   return (
-    <div>
-      <Suspense fallback={<TeamSwitch year={year} teamId={teamId} seed={null} />}>
-        <SeededTeamSwitch year={year} teamId={teamId} />
-      </Suspense>
-      <div className="mt-6">
-        <Suspense fallback={<TeamView year={year} teamId={teamId} seed={null} />}>
-          <SeededTeamView year={year} teamId={teamId} />
-        </Suspense>
-      </div>
-    </div>
+    <InSeason year={currentSeason()}>
+      {(year) => (
+        <div>
+          <Suspense fallback={<TeamSwitch year={year} teamId={teamId} seed={null} />}>
+            <SeededTeamSwitch year={year} teamId={teamId} />
+          </Suspense>
+          <div className="mt-6">
+            <Suspense fallback={<TeamView year={year} teamId={teamId} seed={null} />}>
+              <SeededTeamView year={year} teamId={teamId} />
+            </Suspense>
+          </div>
+        </div>
+      )}
+    </InSeason>
   );
 }

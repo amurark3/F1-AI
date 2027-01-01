@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { HomeHeader } from "@/app/home/HomeHeader";
 import { useServerStatus } from "@/app/hooks/useServerStatus";
 import { noticePhase } from "@/app/lib/serverStatus";
 
@@ -41,6 +42,12 @@ function StatusSlot({ pathname }: { pathname: string }) {
  * streak along its foot. It sticks to the top as the page scrolls.
  */
 export function SiteHeader({ pathname }: { pathname: string }) {
+  if (pathname === "/")
+    return (
+      <HomeHeader>
+        <StatusSlot pathname={pathname} />
+      </HomeHeader>
+    );
   return (
     <header className="sticky top-0 z-50 border-b border-rc-line bg-background/94">
       <div className={`${WRAP} flex h-15 items-center gap-10`}>

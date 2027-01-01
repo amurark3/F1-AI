@@ -1,4 +1,5 @@
 import { currentSeason, getDebrief, getSchedule, scheduleRaces } from "@/app/lib/server/raceControl";
+import { InSeason } from "@/app/race-control/InSeason";
 
 import { resolveDefaultDebriefRace } from "./debriefModel";
 import { Debriefs } from "./Debriefs";
@@ -17,7 +18,10 @@ export const metadata: Metadata = {
 
 /** Awaits nothing: the promises go to the sections, which take them up behind their own boundaries. */
 export default function DebriefsPage() {
-  const year = currentSeason();
+  return <InSeason year={currentSeason()}>{(year) => <SeasonDebriefs year={year} />}</InSeason>;
+}
+
+function SeasonDebriefs({ year }: { year: number }) {
   const schedule = getSchedule(year);
   const summary = schedule.then((response) => {
     const race = resolveDefaultDebriefRace(scheduleRaces(response));

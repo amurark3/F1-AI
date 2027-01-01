@@ -127,8 +127,9 @@ def _warm_model() -> None:
 def _warm_season() -> None:
     """Run one real query so the SQLite handle and schedule path are hot."""
     from app.data.f1db_results import race_schedule
+    from app.data.season_status import current_season
 
-    race_schedule(datetime.now(UTC).year)
+    race_schedule(current_season())
 
 
 def _warm_store() -> None:

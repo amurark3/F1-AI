@@ -27,6 +27,7 @@ from app.api.tools import provenance as provenance_module, reference as referenc
 from app.api.tools.reference import consult_rulebook, query_f1_database
 from app.data.f1db_query import QueryValidationError
 from app.rag import pgvector_store
+from app.services import rulebook
 from tests.tool_error_support import is_generic_failure
 
 
@@ -63,7 +64,7 @@ def _freeze_now(monkeypatch, moment: datetime) -> None:
             # asks for UTC, and the month/day it reads depend on getting it.
             return moment.astimezone(tz) if tz else moment
 
-    monkeypatch.setattr(reference_module, "datetime", _FrozenDatetime)
+    monkeypatch.setattr(rulebook, "datetime", _FrozenDatetime)
 
 
 # ---------------------------------------------------------------------------

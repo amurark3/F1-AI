@@ -17,7 +17,7 @@ const seasonStatus = vi.hoisted(() => ({ getSeasonStatus: vi.fn() }));
 vi.mock("@/app/hooks/useServerStatus", () => ({ useServerStatus: vi.fn() }));
 vi.mock("@/app/hooks/useLiveTiming", () => ({ useLiveTiming: vi.fn() }));
 vi.mock("@/app/lib/server/seasonStatus", () => seasonStatus);
-vi.mock("@/app/lib/server/raceControl", () => ({ ...raceControl, currentSeason: () => 2026 }));
+vi.mock("@/app/lib/server/raceControl", () => ({ ...raceControl, currentSeason: () => Promise.resolve(2026) }));
 
 const SEGMENTS = ["shell", "strategy", "predictions", "weather", "circuit"] as const;
 
